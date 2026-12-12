@@ -16,30 +16,17 @@ def get(url,ref=None,acc="*/*"):
 def show(label,url,**k):
     s,ct,b=get(url,**k);print(f"\n### {label}\n{url}\nstatus={s} type={ct} bytes={len(b)}\n{b[:600].decode('utf-8','replace')}",flush=True);time.sleep(2);return s,b
 
-import re
-B="https://www.nseindia.com/api/"
-def jget(url):
-    s,ct,b=get(url,ref="https://www.nseindia.com",acc="application/json");time.sleep(2)
-    try:return json.loads(b)
-    except Exception:print("not json",s,b[:200]);return None
-for sym in ("CROMPTON","EUREKAFORB"):
-    j=jget(B+"integrated-filing-results?index=equities&symbol="+sym+"&period_ended=all&type=Integrated%20Filing-%20Financials")
-    rows=j if isinstance(j,list) else (j or {}).get("data",[])
-    print("\n####",sym,len(rows))
-    for r in rows:print("  ",r.get("qe_Date"),r.get("consolidated"),r.get("audited"),r.get("type_Sub"),r.get("broadcast_Date"),r.get("xbrl"))
-    m=[r for r in rows if str(r.get("qe_Date","")).upper()=="31-MAR-2026"]
-    if sym=="CROMPTON" and m:
-        print("FULL",json.dumps(m[0]))
-        x=m[0].get("xbrl")
-        s2,ct,b=get(x,ref="https://www.nseindia.com");print("XBRL",s2,ct,len(b))
-        t=b.decode("utf-8","replace")
-        print("ROOT",t[:600])
-        ctx=re.findall(r'<xbrli:context id="([^"]+)">(.*?)</xbrli:context>',t,re.S)
-        print("CONTEXTS",len(ctx))
-        for cid,body in ctx[:40]:
-            d=re.findall(r'<xbrli:(startDate|endDate|instant)>([^<]+)<',body);dim="dim" if "explicitMember" in body or "typedMember" in body else ""
-            print("  ",cid,d,dim)
-        for n in ("RevenueFromOperations","ProfitLossForPeriod","DilutedEarningsPerShareFromContinuingOperations","OtherEquity","PaidUpValueOfEquityShareCapital","FinanceCosts","NatureOfReportStandaloneConsolidated","ReportingQuarter","DateOfEndOfReportingPeriod","Borrowings","EquityAttributableToOwnersOfParent","Equity"):
-            for mm in re.finditer(r'<([\w-]+):'+n+r'\b([^>]*)>([^<]*)<',t):print("  ",mm.group(1),n,re.search(r'contextRef="([^"]+)"',mm.group(2)).group(1),mm.group(3)[:60])
-        names=sorted(set(re.findall(r'<in-[\w-]+:(\w+)',t)));print("ELEMENTS",len(names),names[:400])
+def peek(label,url,ref="https://www.nseindia.com"):
+    s,ct,b=get(url,ref=ref);time.sleep(2)
+    t=b[:20000].decode("utf-8","replace")
+    print(f"\n### {label}\n{url}\nstatus={s} type={ct} bytes={len(b)}");print(t[:700])
+for u in ["https://niftyindices.com/IndexConstituent/ind_niftytotalmarket_list.csv",
+          "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv",
+          "https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv",
+          "https://nsearchives.nseindia.com/content/indices/ind_niftytotalmarket_list.csv",
+          "https://nsearchives.nseindia.com/content/indices/ind_niftymicrocap250_list.csv",
+          "https://www.nseindia.com/api/equity-stockIndices?index=NIFTY%20TOTAL%20MARKET",
+          "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv",
+          "https://nsearchives.nseindia.com/emerge/corporates/content/SME_EQUITY_L.csv"]:
+    peek(u.split("/")[-1][:40],u)
 import sys;sys.exit(0)
