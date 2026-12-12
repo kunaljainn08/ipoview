@@ -16,17 +16,25 @@ def get(url,ref=None,acc="*/*"):
 def show(label,url,**k):
     s,ct,b=get(url,**k);print(f"\n### {label}\n{url}\nstatus={s} type={ct} bytes={len(b)}\n{b[:600].decode('utf-8','replace')}",flush=True);time.sleep(2);return s,b
 
-def peek(label,url,ref="https://www.nseindia.com"):
-    s,ct,b=get(url,ref=ref);time.sleep(2)
-    t=b[:20000].decode("utf-8","replace")
-    print(f"\n### {label}\n{url}\nstatus={s} type={ct} bytes={len(b)}");print(t[:700])
-for u in ["https://niftyindices.com/IndexConstituent/ind_niftytotalmarket_list.csv",
-          "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv",
-          "https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv",
-          "https://nsearchives.nseindia.com/content/indices/ind_niftytotalmarket_list.csv",
-          "https://nsearchives.nseindia.com/content/indices/ind_niftymicrocap250_list.csv",
-          "https://www.nseindia.com/api/equity-stockIndices?index=NIFTY%20TOTAL%20MARKET",
-          "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv",
-          "https://nsearchives.nseindia.com/emerge/corporates/content/SME_EQUITY_L.csv"]:
-    peek(u.split("/")[-1][:40],u)
+import re
+B="https://www.nseindia.com/api/"
+def jget(url):
+    s,ct,b=get(url,ref="https://www.nseindia.com",acc="application/json");time.sleep(1.5)
+    try:return json.loads(b)
+    except Exception:print("not json",s,b[:200]);return []
+def dump(sym,want_q):
+    rows=jget(B+"integrated-filing-results?index=equities&symbol="+sym+"&period_ended=all&type=Integrated%20Filing-%20Financials")
+    rows=rows if isinstance(rows,list) else rows.get("data",[])
+    print("\n####",sym,len(rows),sorted(set((r.get("qe_Date"),r.get("consolidated")) for r in rows))[:12])
+    m=[r for r in rows if str(r.get("qe_Date","")).upper()==want_q and r.get("consolidated")=="Standalone"] or [r for r in rows if str(r.get("qe_Date","")).upper()==want_q]
+    if not m:return
+    s2,ct,b=get(m[0]["xbrl"],ref="https://www.nseindia.com");t=b.decode("utf-8","replace");time.sleep(1.5)
+    print("ROOT",re.findall(r'<!--[^>]*-->',t[:400]),len(t))
+    for cid,body in re.findall(r'<xbrli:context id="([^"]+)">(.*?)</xbrli:context>',t,re.S)[:8]:
+        print("  ctx",cid,re.findall(r'<xbrli:(startDate|endDate|instant)>([^<]+)<',body),"dim" if "Member" in body else "")
+    for mm in re.finditer(r'<in-[\w-]+:(\w+)\b([^>]*)>([^<]{1,40})<',t):
+        n,attrs,v=mm.groups();cr=re.search(r'contextRef="([^"]+)"',attrs)
+        if cr and cr.group(1) in ("FourD","OneD","OneI","FiveD") and re.match(r'^-?[0-9.]+$|^[A-Za-z ]+$',v):print("  ",cr.group(1),n,v)
+dump("KOTAKBANK","31-MAR-2026")
+dump("KSB","31-DEC-2025")
 import sys;sys.exit(0)
