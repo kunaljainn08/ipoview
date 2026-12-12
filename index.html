@@ -478,6 +478,9 @@ nav.site .links a.cta{background:var(--brand);color:var(--brand-ink)}
 .rep2 .vpm-fy{font-size:10.5px;font-weight:600;color:#8A9896;margin-left:4px}
 .rep2 .kv2 li{font-size:12px}.rep2 .kv2 li b{text-align:right}.rep2 .box2 .small2{font-size:11px;line-height:1.4}.rep2 .t3{font-size:12px}
 .rep2 .r-foot{position:absolute;left:36px;right:36px;bottom:14px;display:flex;justify-content:space-between;font-size:11.5px;color:#8A9896;border-top:2px solid var(--c1);padding-top:5px}
+.rep2 .r-foot .r-li{color:#6B7A78}.rep2 .r-foot .r-li a{color:var(--c1);text-decoration:none;font-weight:600}
+.rep2 .rp>.wm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-32deg);pointer-events:none;user-select:none;z-index:50;opacity:.09;color:var(--c1);text-align:center;line-height:1;white-space:nowrap}
+.rep2 .rp>.wm b{display:block;font:700 118px/1 Georgia,"Times New Roman",serif;letter-spacing:2px}.rep2 .rp>.wm span{display:block;font:600 40px/1.3 Georgia,"Times New Roman",serif;letter-spacing:8px;text-transform:uppercase}
 .rep2 .r-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8A9896;padding-bottom:6px;border-bottom:1px solid #E1E7E6}
 .rep2 .r-mini{display:flex;align-items:center;gap:8px;color:var(--c1);font-size:13px}.rep2 .r-mini img{max-height:20px;max-width:70px}
 .rep2 .r-h{display:flex;gap:14px;align-items:center;margin:14px 0 12px}
@@ -3202,6 +3205,15 @@ function renderScore(){
 }
 
 const LOGO_SVG=`<svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><path d="M2.5 17Q17 4 31.5 17Q17 30 2.5 17Z" fill="none" stroke="#0E5A5F" stroke-width="2.6" stroke-linejoin="round"/><rect x="11.5" y="13" width="3" height="8" rx="1" fill="#0E5A5F"/><rect x="15.5" y="10.5" width="3" height="10.5" rx="1" fill="#E0A030"/><rect x="19.5" y="15" width="3" height="6" rx="1" fill="#E0674A"/></svg>`;
+const LINKEDIN="https://www.linkedin.com/in/kunaljainkj/";
+// a faint, slanted "IPOView · Kunal Jain" drawn over the whole page, so boxes and tables can't hide it
+function stampWatermark(pdf,color){try{const ang=32,rad=ang*Math.PI/180,cx=397,cy=561;
+  const hex=/^#?[0-9a-f]{6}$/i.test(color)?color.replace("#",""):"0E5A5F";const rgb=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16));
+  const put=(txt,size,off,cs)=>{pdf.setFontSize(size);if(pdf.setCharSpace)pdf.setCharSpace(cs||0);const w=pdf.getTextWidth(txt);
+    const ox=cx+Math.sin(rad)*off,oy=cy+Math.cos(rad)*off;pdf.text(txt,ox-Math.cos(rad)*w/2,oy+Math.sin(rad)*w/2,{angle:ang})};
+  pdf.saveGraphicsState();if(pdf.GState)pdf.setGState(new pdf.GState({opacity:0.08}));pdf.setTextColor(rgb[0],rgb[1],rgb[2]);
+  pdf.setFont("times","bold");put("IPOView",118,0,2);pdf.setFont("times","normal");put("KUNAL JAIN",38,58,8);if(pdf.setCharSpace)pdf.setCharSpace(0);pdf.restoreGraphicsState()}catch(e){console.warn("watermark",e)}}
+
 async function downloadPdf(btn){
   const JP=window.jspdf&&window.jspdf.jsPDF;
   if(!window.html2canvas||!JP){alert("The PDF maker needs an internet connection. Reload the page and try again.");return}
@@ -3217,16 +3229,19 @@ async function downloadPdf(btn){
     frame=document.createElement("iframe");frame.setAttribute("aria-hidden","true");frame.style.cssText="position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-10";
     document.body.appendChild(frame);const fd=frame.contentDocument;
     const heads=[...document.querySelectorAll('head style, head link[rel="stylesheet"]')].map(n=>n.outerHTML).join("");
-    fd.open();fd.write(`<!doctype html><html><head><meta charset="utf-8">${heads}<style>html,body{margin:0;padding:0;background:#fff;width:794px;overflow:hidden}.pgx{width:794px;height:1122px;overflow:hidden;background:#fff;position:relative}</style></head><body><div class="report r2wrap"><div class="rep2" id="pgHost"></div></div></body></html>`);fd.close();
+    fd.open();fd.write(`<!doctype html><html><head><meta charset="utf-8">${heads}<style>html,body{margin:0;padding:0;background:#fff;width:794px;overflow:hidden}.pgx{width:794px;height:1122px;overflow:hidden;background:#fff;position:relative}.pgx .wm{display:none!important}</style></head><body><div class="report r2wrap"><div class="rep2" id="pgHost"></div></div></body></html>`);fd.close();
     const rstyle=box.querySelector("style");if(rstyle)fd.querySelector(".r2wrap").prepend(rstyle.cloneNode(true));
     if(fd.fonts&&fd.fonts.ready){await Promise.race([fd.fonts.ready,new Promise(r=>setTimeout(r,3000))])}
     const host=fd.getElementById("pgHost");
     const pdf=new JP({unit:"px",format:[794,1122],orientation:"portrait",hotfixes:["px_scaling"],compress:true});
+    const wmColor=(getComputedStyle(fd.querySelector(".rep2")).getPropertyValue("--c1")||"").trim()||"#0E5A5F";
     for(let i=0;i<pages.length;i++){say(`Making page ${i+1} of ${pages.length}…`);
       host.innerHTML="";const w=fd.createElement("div");w.className="pgx";w.appendChild(fd.importNode(pages[i],true));host.appendChild(w);
       await new Promise(r=>requestAnimationFrame(()=>r()));
       const c=await html2canvas(w,{scale:2,backgroundColor:"#FFFFFF",useCORS:true,logging:false,width:794,height:1122,windowWidth:794,windowHeight:1122,scrollX:0,scrollY:0,x:0,y:0});
-      if(i)pdf.addPage([794,1122],"portrait");pdf.addImage(c.toDataURL("image/jpeg",0.9),"JPEG",0,0,794,1122,undefined,"FAST")}
+      if(i)pdf.addPage([794,1122],"portrait");pdf.addImage(c.toDataURL("image/jpeg",0.9),"JPEG",0,0,794,1122,undefined,"FAST");
+      stampWatermark(pdf,wmColor);
+      const li=w.querySelector(".r-li a");if(li&&pdf.link){const a2=li.getBoundingClientRect(),b2=w.getBoundingClientRect();pdf.link(a2.left-b2.left,a2.top-b2.top,a2.width,a2.height,{url:LINKEDIN})}}
     say("Saving…");pdf.save(fileBase()+"_IPO_Note.pdf")
   }catch(e){console.error(e);alert("The PDF could not be created in this browser. Try Chrome or Edge on a laptop.")}
   finally{holder.remove();if(frame)frame.remove();if(btn){btn.disabled=false;btn.textContent=label}}
@@ -3311,7 +3326,7 @@ function reportHTML(){
   const band=fin(hi)?(fin(lo)&&lo!==hi?`₹${nf(lo,0)} – ₹${nf(hi,0)}`:`₹${nf(hi,0)}${W.src&&W.src.hi==="anchor"?" (anchor price)":""}`):(F&&F.band.v)||"—";
   const row=(k,val)=>`<tr><td>${k}</td><td>${val||"—"}</td></tr>`;
   const al=W.alloc||{qib:50,nii:15,retail:35};
-  let pn=1;const foot=()=>`<div class="r-foot"><span>IPOView · ${esc(co)} · IPO Note</span><span>${pn} / __PAGES__</span></div>`;
+  let pn=1;const foot=()=>`<div class="r-foot"><span>IPOView · ${esc(co)} · IPO Note</span><span class="r-li">Prepared by Kunal Jain · <a href="${LINKEDIN}" target="_blank" rel="noopener">linkedin.com/in/kunaljainkj</a></span><span>${pn} / __PAGES__</span></div>`;
   const head2=(n,title,kick)=>`${(pn++,"")}<div class="r-top"><span class="r-mini">${W.brand&&W.brand.logo?`<img src="${W.brand.logo}" alt="">`:""}<b>${esc(co)}</b></span><span>IPO Note · ${today}</span></div><div class="r-h"><span class="r-num">${String(pn).padStart(2,"0")}</span><div><span class="r-kick">${kick||""}</span><h2>${title}</h2></div></div>`;
   const vpill=(term,Tt,V)=>`<div class="vp"><span>${term}</span><b>${Tt.value==null?"—":nf(Tt.value,1)}<small>/10</small></b><i style="background:${V.c}">${esc(V.t)}</i></div>`;
   const risks=D?(D.risks.some(r=>r.star)?D.risks.filter(r=>r.star):D.risks.slice(0,8)).slice(0,8):[];
@@ -3521,7 +3536,7 @@ function renderReportTab(){
 // move whatever doesn't fit on a report page to a continuation page, then number the pages
 function paginateReport(root){const rep=root&&root.querySelector(".rep2");if(!rep)return 0;
   rep.querySelectorAll(".html2pdf__page-break").forEach(b=>b.remove());
-  const isFix=c=>c.matches(".r-top,.r-h,.r-foot");const content=pg=>[...pg.children].filter(c=>!isFix(c)&&c.tagName!=="STYLE");
+  const isFix=c=>c.matches(".r-top,.r-h,.r-foot,.wm");const content=pg=>[...pg.children].filter(c=>!isFix(c)&&c.tagName!=="STYLE");
   const limit=pg=>{const f=pg.querySelector(":scope > .r-foot");return f?f.offsetTop-10:pg.clientHeight-40};
   const bottom=pg=>Math.max(0,...content(pg).map(c=>c.offsetTop+c.offsetHeight+(parseFloat(getComputedStyle(c).marginBottom)||0)));
   const over=pg=>bottom(pg)>limit(pg)+0.5;
@@ -3546,7 +3561,8 @@ function paginateReport(root){const rep=root&&root.querySelector(".rep2");if(!re
       putFirst(nx,last)}
     // no heading left alone at the foot of a page
     if(pg._cont){const bl=content(pg);const l=bl[bl.length-1];if(l&&l.matches("h3,.mh")&&bl.length>1)putFirst(pg._cont,l)}}
-  pages=[...rep.querySelectorAll(":scope > .rp")];pages.forEach((p,i)=>{const f=p.querySelector(":scope > .r-foot span:last-child");if(f)f.textContent=`${i+1} / ${pages.length}`});
+  pages=[...rep.querySelectorAll(":scope > .rp")];pages.forEach((p,i)=>{const f=p.querySelector(":scope > .r-foot span:last-child");if(f)f.textContent=`${i+1} / ${pages.length}`;
+    if(!p.querySelector(":scope > .wm")){const w=document.createElement("div");w.className="wm";w.setAttribute("aria-hidden","true");w.innerHTML="<b>IPOView</b><span>Kunal Jain</span>";p.appendChild(w)}});
   return pages.length}
 function renderReportPreview(){
   const el=$("rptPrev");if(!el)return;
