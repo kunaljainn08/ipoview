@@ -121,9 +121,7 @@ def fetch_prices(cli):
 
 # ---------------------------------------------------------------- results
 def nse_session(cli):
-    cli.get("https://www.nseindia.com/", accept="text/html")
-    cli.get("https://www.nseindia.com/companies-listing/corporate-filings-financial-results", accept="text/html",
-            referer="https://www.nseindia.com/")
+    cli.get("https://www.nseindia.com/", accept="text/html", tries=1)
 
 
 def parse_date(s):
@@ -163,16 +161,23 @@ def fetch_results(cli, company):
         log(f"{company.get('name')}: no NSE symbol in peers.json, skipped")
         return []
     entries = []
-    for period in ("Annual", "Quarterly"):
+    for period in ("Annual",):
         url = ("https://www.nseindia.com/api/corporates-financial-results?index=equities&symbol="
                + urllib.parse.quote(sym) + "&period=" + period)
         try:
-            j = json.loads(cli.get(url, referer="https://www.nseindia.com/companies-listing/corporate-filings-financial-results",
-                                   accept="application/json"))
+            j = json.loads(cli.get(url, referer="https://www.nseindia.com", accept="application/json"))
             items = j if isinstance(j, list) else j.get("data", [])
             entries += items
         except Exception as e:  # noqa: BLE001
             log(f"{sym}: results list ({period}) failed: {type(e).__name__}")
+    if not pick_annual(entries):
+        url = ("https://www.nseindia.com/api/corporates-financial-results?index=equities&symbol="
+               + urllib.parse.quote(sym) + "&period=Quarterly")
+        try:
+            j = json.loads(cli.get(url, referer="https://www.nseindia.com", accept="application/json"))
+            entries += j if isinstance(j, list) else j.get("data", [])
+        except Exception as e:  # noqa: BLE001
+            log(f"{sym}: results list (Quarterly) failed: {type(e).__name__}")
     saved = []
     for p in pick_annual(entries):
         fy = f"FY{str(p['to'].year)[2:]}"
@@ -217,8 +222,8 @@ def main():
     try:
         nse_session(cli)
     except Exception as e:  # noqa: BLE001
-        log(f"NSE session failed: {type(e).__name__}; results not refreshed this run")
-        companies = {}
+        # NSE's home page refuses GitHub's servers, but the results listing still answers directly
+        log(f"NSE home page not reachable ({type(e).__name__}); asking the results listing directly")
     for sym, c in companies.items():
         got = fetch_results(cli, c)
         if got:
