@@ -1,6 +1,6 @@
 {
  "items": [],
- "updated": "2026-12-12T15:20+05:30",
+ "updated": "2026-12-12T15:27+05:30",
  "log": [
   "NSE bhavcopy 20261211: 3462 prices",
   "NSE session failed: HTTPError; results not refreshed this run"
