@@ -1,8 +1,142 @@
 {
- "items": [],
- "updated": "2026-12-12T15:27+05:30",
+ "items": [
+  {
+   "name": "Crompton Greaves Consumer Electricals Limited",
+   "nse": "CROMPTON",
+   "basis": "Consolidated",
+   "fy": "FY24",
+   "periodEnd": "2024-03-31",
+   "filed": "16-May-2024 17:55",
+   "file": "data/results/CROMPTON_Consolidated_FY24.xml",
+   "source": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_106113_1126960_16052024055509.xml"
+  },
+  {
+   "name": "Crompton Greaves Consumer Electricals Limited",
+   "nse": "CROMPTON",
+   "basis": "Standalone",
+   "fy": "FY24",
+   "periodEnd": "2024-03-31",
+   "filed": "16-May-2024 17:53",
+   "file": "data/results/CROMPTON_Standalone_FY24.xml",
+   "source": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_106109_1126939_16052024055316.xml"
+  },
+  {
+   "name": "Havells India Limited",
+   "nse": "HAVELLS",
+   "basis": "Consolidated",
+   "fy": "FY24",
+   "periodEnd": "2024-03-31",
+   "filed": "01-May-2024 15:16",
+   "file": "data/results/HAVELLS_Consolidated_FY24.xml",
+   "source": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_105107_1113151_01052024031652.xml"
+  },
+  {
+   "name": "Havells India Limited",
+   "nse": "HAVELLS",
+   "basis": "Standalone",
+   "fy": "FY24",
+   "periodEnd": "2024-03-31",
+   "filed": "01-May-2024 15:02",
+   "file": "data/results/HAVELLS_Standalone_FY24.xml",
+   "source": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_105106_1113143_01052024030242.xml"
+  },
+  {
+   "name": "Bajaj Electricals Limited",
+   "nse": "BAJAJELEC",
+   "basis": "Consolidated",
+   "fy": "FY24",
+   "periodEnd": "2024-03-31",
+   "filed": "14-May-2024 17:45",
+   "file": "data/results/BAJAJELEC_Consolidated_FY24.xml",
+   "source": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_105847_1123766_14052024054555.xml"
+  },
+  {
+   "name": "Bajaj Electricals Limited",
+   "nse": "BAJAJELEC",
+   "basis": "Standalone",
+   "fy": "FY24",
+   "periodEnd": "2024-03-31",
+   "filed": "14-May-2024 17:42",
+   "file": "data/results/BAJAJELEC_Standalone_FY24.xml",
+   "source": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_105846_1123758_14052024054257.xml"
+  },
+  {
+   "name": "Orient Electric Limited",
+   "nse": "ORIENTELEC",
+   "basis": "Standalone",
+   "fy": "FY24",
+   "periodEnd": "2024-03-31",
+   "filed": "09-May-2024 18:16",
+   "file": "data/results/ORIENTELEC_Standalone_FY24.xml",
+   "source": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_105541_1119258_09052024061609.xml"
+  },
+  {
+   "name": "V-Guard Industries Limited",
+   "nse": "VGUARD",
+   "basis": "Consolidated",
+   "fy": "FY24",
+   "periodEnd": "2024-03-31",
+   "filed": "16-May-2024 21:04",
+   "file": "data/results/VGUARD_Consolidated_FY24.xml",
+   "source": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_106161_1127442_16052024090448.xml"
+  },
+  {
+   "name": "V-Guard Industries Limited",
+   "nse": "VGUARD",
+   "basis": "Standalone",
+   "fy": "FY24",
+   "periodEnd": "2024-03-31",
+   "filed": "16-May-2024 21:02",
+   "file": "data/results/VGUARD_Standalone_FY24.xml",
+   "source": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_106160_1127439_16052024090205.xml"
+  },
+  {
+   "name": "Butterfly Gandhimathi Appliances Limited",
+   "nse": "BUTTERFLY",
+   "basis": "Standalone",
+   "fy": "FY24",
+   "periodEnd": "2024-03-31",
+   "filed": "14-May-2024 19:30",
+   "file": "data/results/BUTTERFLY_Standalone_FY24.xml",
+   "source": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_105884_1124127_14052024073003.xml"
+  },
+  {
+   "name": "TTK Prestige Limited",
+   "nse": "TTKPRESTIG",
+   "basis": "Consolidated",
+   "fy": "FY24",
+   "periodEnd": "2024-03-31",
+   "filed": "28-May-2024 17:52",
+   "file": "data/results/TTKPRESTIG_Consolidated_FY24.xml",
+   "source": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_107551_1142253_28052024055220.xml"
+  },
+  {
+   "name": "TTK Prestige Limited",
+   "nse": "TTKPRESTIG",
+   "basis": "Standalone",
+   "fy": "FY24",
+   "periodEnd": "2024-03-31",
+   "filed": "28-May-2024 17:48",
+   "file": "data/results/TTKPRESTIG_Standalone_FY24.xml",
+   "source": "https://nsearchives.nseindia.in/corporate/xbrl/INDAS_107548_1142225_28052024054816.xml"
+  }
+ ],
+ "updated": "2026-12-12T15:35+05:30",
  "log": [
   "NSE bhavcopy 20261211: 3462 prices",
-  "NSE session failed: HTTPError; results not refreshed this run"
+  "NSE home page not reachable (HTTPError); asking the results listing directly",
+  "CROMPTON: saved Consolidated FY24",
+  "CROMPTON: saved Standalone FY24",
+  "HAVELLS: saved Consolidated FY24",
+  "HAVELLS: saved Standalone FY24",
+  "BAJAJELEC: saved Consolidated FY24",
+  "BAJAJELEC: saved Standalone FY24",
+  "ORIENTELEC: saved Standalone FY24",
+  "VGUARD: saved Consolidated FY24",
+  "VGUARD: saved Standalone FY24",
+  "BUTTERFLY: saved Standalone FY24",
+  "TTKPRESTIG: saved Consolidated FY24",
+  "TTKPRESTIG: saved Standalone FY24",
+  "EUREKAFORB: no annual XBRL found this run; earlier files, if any, are kept"
  ]
 }
