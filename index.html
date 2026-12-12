@@ -1776,6 +1776,10 @@ function parseResultsXbrl(xml,file,want){want=want||"Consolidated";const out={fi
     eps:num2(["DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations","DilutedEarningsLossPerShareFromContinuingOperations","DilutedEarningsPerShare"],cy),cap:cr(num2(["PaidUpValueOfEquityShareCapital"],cy)),fv:num2(["FaceValueOfEquityShareCapital"],cy)};
   x.te=cr(num2(["Equity","EquityAttributableToOwnersOfParent","TotalEquity"],cy,true));const bn=num2(["BorrowingsNoncurrent","NoncurrentBorrowings"],cy,true),bc=num2(["BorrowingsCurrent","CurrentBorrowings"],cy,true);x.borr=bn!=null||bc!=null?cr((bn||0)+(bc||0)):null;x.cash=cr(num2(["CashAndCashEquivalents"],cy,true));
   if(x.te==null){const oe=num2(["OtherEquity"],cy,true)??num2(["OtherEquity"],cy);if(oe!=null&&x.cap!=null)x.te=x.cap+cr(oe)}
+  // a filing sometimes carries face value 0 or blank; work it out from owners' profit ÷ EPS (shares), snapped to a usual face value
+  if(!(x.fv>0)&&x.cap>0&&x.eps){const po=num2(["ProfitOrLossAttributableToOwnersOfParent"],cy)??(x.pat!=null?x.pat*1e7:null);
+    if(po){const sh=po/x.eps;const f0=x.cap*1e7/sh;const fv=[1,2,5,10,100].find(v=>Math.abs(f0/v-1)<0.03);
+      if(fv&&sh>0){x.fv=fv;out.warn.push(`The filing gives face value as ${num2(["FaceValueOfEquityShareCapital"],cy)??"blank"}; ₹${fv} is worked out from profit ÷ EPS (share capital ₹${x.cap.toFixed(2)} cr).`)}}}
   out.fy="FY"+String(new Date(cy.e).getFullYear()).slice(2);out.x=x;return finishResult(out)}
 
 // load filings, keep them on the workbench, and push their figures into the peer table
