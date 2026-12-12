@@ -1776,25 +1776,33 @@ function parseResultsXbrl(xml,file,want){want=want||"Consolidated";const out={fi
   const days=c=>c.s&&c.e?(new Date(c.e)-new Date(c.s))/864e5:null;
   // NSE / BSE results XBRL names its periods: OneD current quarter, TwoD previous quarter, ThreeD same quarter last year,
   // FourD year to date, FiveD previous year to date. Their dates are not always the full year, so the names come first.
-  const revF=(facts.RevenueFromOperations||[]).filter(f=>!f.c.dim);const byId=id=>{const f=revF.find(x=>x.c.id===id);return f?f.c:null};
-  let cy=null,py=null;const ym=end=>end?new Date(end).getMonth()===2:false;
-  if(byId("FourD")&&ym(byId("FourD").e)){cy=byId("FourD");py=byId("FiveD")}
+  // banks file in the banking format: revenue is total income (interest earned + other income)
+  const nd=n=>(facts[n]||[]).some(f=>!f.c.dim);const bank=!nd("RevenueFromOperations")&&nd("InterestEarned");const revName=bank?(nd("Income")?"Income":"InterestEarned"):"RevenueFromOperations";
+  const revF=(facts[revName]||[]).filter(f=>!f.c.dim);const byId=id=>{const f=revF.find(x=>x.c.id===id);return f?f.c:null};const rv=c=>{const f=c&&revF.find(x=>x.c.id===c.id);return f&&isFinite(+f.v)?+f.v:null};
+  let cy=null,py=null;const ym=end=>end?new Date(end).getMonth()===2:false;const fd=byId("FourD"),od=byId("OneD");
+  // older NSE files give the full year (FourD) the quarter's dates; accept that only when FourD is clearly larger than the quarter,
+  // because for a company whose year ends in December, a March FourD really is one quarter
+  const shortOk=!!(fd&&ym(fd.e)&&(days(fd)||0)<350&&rv(fd)!=null&&(!od||rv(od)==null||Math.abs(rv(fd))>1.5*Math.abs(rv(od))));
+  if(fd&&((days(fd)||0)>=350||shortOk)){cy=fd;py=byId("FiveD")}
   else{const yr=revF.map(f=>f.c).filter(c=>days(c)>=350).sort((a,b)=>String(b.e).localeCompare(String(a.e)));if(yr.length){cy=yr[0];py=yr.find(c=>c.e<cy.e)||null}
     else if(revF.length&&(nat||"")&&/annual|year/i.test(txt("ReportingQuarter")||txt("TypeOfReportingPeriod")||"")){cy=revF.map(f=>f.c).sort((a,b)=>String(b.e).localeCompare(String(a.e)))[0]}}
-  if(!cy){out.error="No full-year figures in this XBRL file. Use the filing for the quarter ended March (it includes the full year).";return out}
+  if(!cy){out.error="No full-year figures in this XBRL file. Use the filing for the last quarter of the company’s financial year (the quarter ended March for most companies, December for calendar-year companies): it includes the full year.";return out}
   const num2=(names,c,inst)=>{for(const n of names){const fs=(facts[n]||[]).filter(f=>!f.c.dim&&f.v!==""&&isFinite(+f.v));const f=inst?fs.find(f=>f.c.inst&&f.c.e===c.e)||fs.find(f=>f.c.id===c.id):fs.find(f=>f.c.id===c.id)||fs.find(f=>!f.c.inst&&f.c.s===c.s&&f.c.e===c.e&&!/^(?:One|Two|Three)D$/.test(f.c.id||""));if(f)return +f.v}return null};
   const cr=v2=>v2==null?null:v2/1e7;
-  const x={rev:cr(num2(["RevenueFromOperations"],cy)),revP:py?cr(num2(["RevenueFromOperations"],py)):null,oi:cr(num2(["OtherIncome"],cy)),fin:cr(num2(["FinanceCosts"],cy)),dep:cr(num2(["DepreciationDepletionAndAmortisationExpense","DepreciationAndAmortisationExpense"],cy)),
+  const x={rev:cr(num2([revName],cy)),revP:py?cr(num2([revName],py)):null,oi:cr(num2(["OtherIncome"],cy)),fin:cr(num2(["FinanceCosts"],cy)),dep:cr(num2(["DepreciationDepletionAndAmortisationExpense","DepreciationAndAmortisationExpense"],cy)),
     pbe:cr(num2(["ProfitBeforeExceptionalItemsAndTax"],cy)),pbt:cr(num2(["ProfitBeforeTax"],cy)),pat:cr(num2(["ProfitLossForPeriod","ProfitLossForThePeriod","ProfitLossForPeriodFromContinuingOperations"],cy)),
     mat:cr(num2(["CostOfMaterialsConsumed"],cy)),pur:cr(num2(["PurchasesOfStockInTrade"],cy)),inv:cr(num2(["ChangesInInventoriesOfFinishedGoodsWorkInProgressAndStockInTrade"],cy)),
     eps:num2(["DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations","DilutedEarningsLossPerShareFromContinuingOperations","DilutedEarningsPerShare"],cy),cap:cr(num2(["PaidUpValueOfEquityShareCapital"],cy)),fv:num2(["FaceValueOfEquityShareCapital"],cy)};
-  x.te=cr(num2(["Equity","EquityAttributableToOwnersOfParent","TotalEquity"],cy,true));const bn=num2(["BorrowingsNoncurrent","NoncurrentBorrowings"],cy,true),bc=num2(["BorrowingsCurrent","CurrentBorrowings"],cy,true);x.borr=bn!=null||bc!=null?cr((bn||0)+(bc||0)):null;x.cash=cr(num2(["CashAndCashEquivalents"],cy,true));
+  if(bank){x.pbe=cr(num2(["ProfitBeforeExtraordinaryItemsAndTax","ProfitLossFromOrdinaryActivitiesBeforeTax"],cy));x.pbt=cr(num2(["ProfitLossFromOrdinaryActivitiesBeforeTax","ProfitBeforeExtraordinaryItemsAndTax"],cy));
+    x.pat=cr(num2(["ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates","ProfitLossForThePeriod","ProfitLossForPeriod"],cy));x.eps=num2(["DilutedEarningsPerShareAfterExtraordinaryItems","DilutedEarningsPerShareBeforeExtraordinaryItems"],cy);x.fin=x.dep=x.oi=null}
+  x.te=cr(num2(["Equity","EquityAttributableToOwnersOfParent","TotalEquity"],cy,true));
+  if(bank&&x.te==null){const c0=num2(["Capital"],cy,true),r0=num2(["ReservesAndSurplus"],cy,true);if(c0!=null&&r0!=null)x.te=cr(c0+r0)}const bn=num2(["BorrowingsNoncurrent","NoncurrentBorrowings"],cy,true),bc=num2(["BorrowingsCurrent","CurrentBorrowings"],cy,true);x.borr=bn!=null||bc!=null?cr((bn||0)+(bc||0)):null;x.cash=cr(num2(["CashAndCashEquivalents"],cy,true));if(bank){x.borr=null;x.bank=true;out.warn.push("Bank: revenue is total income (interest earned plus other income); EBITDA, ROCE and debt/equity don’t apply.")}
   if(x.te==null){const oe=num2(["OtherEquity"],cy,true)??num2(["OtherEquity"],cy);if(oe!=null&&x.cap!=null)x.te=x.cap+cr(oe)}
   // a filing sometimes carries face value 0 or blank; work it out from owners' profit ÷ EPS (shares), snapped to a usual face value
   if(!(x.fv>0)&&x.cap>0&&x.eps){const po=num2(["ProfitOrLossAttributableToOwnersOfParent"],cy)??(x.pat!=null?x.pat*1e7:null);
     if(po){const sh=po/x.eps;const f0=x.cap*1e7/sh;const fv=[1,2,5,10,100].find(v=>Math.abs(f0/v-1)<0.03);
       if(fv&&sh>0){x.fv=fv;out.warn.push(`The filing gives face value as ${num2(["FaceValueOfEquityShareCapital"],cy)??"blank"}; ₹${fv} is worked out from profit ÷ EPS (share capital ₹${x.cap.toFixed(2)} cr).`)}}}
-  out.fy="FY"+String(new Date(cy.e).getFullYear()).slice(2);out.x=x;return finishResult(out)}
+  out.fy=(new Date(cy.e).getMonth()===11?"CY":"FY")+String(new Date(cy.e).getFullYear()).slice(2);out.x=x;return finishResult(out)}
 
 // load filings, keep them on the workbench, and push their figures into the peer table
 async function loadResultsFiles(files){const st=$("rsStatus");const say=t=>{if(st)st.textContent=t};W.results=W.results||[];let ok=0,bad=[];
