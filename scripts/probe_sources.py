@@ -16,28 +16,30 @@ def get(url,ref=None,acc="*/*"):
 def show(label,url,**k):
     s,ct,b=get(url,**k);print(f"\n### {label}\n{url}\nstatus={s} type={ct} bytes={len(b)}\n{b[:600].decode('utf-8','replace')}",flush=True);time.sleep(2);return s,b
 
-from collections import Counter
-def summ(label,url):
-    s,ct,b=get(url,ref="https://www.nseindia.com",acc="application/json")
-    print(f"\n### {label}\n{url}\nstatus={s} bytes={len(b)}",flush=True)
-    try:
-        j=json.loads(b);rows=j if isinstance(j,list) else (j.get("data") or j)
-        if isinstance(rows,dict):print("KEYS",list(rows)[:20]);print(json.dumps(rows)[:800]);return
-        print("ENTRIES",len(rows))
-        if rows:print("FIRST",json.dumps(rows[0])[:900])
-        ds=Counter(str(r.get("toDate") or r.get("qe_Date") or r.get("period") or "") for r in rows if isinstance(r,dict))
-        print("PERIODS",sorted(ds.items(),key=lambda x:x[0])[-40:])
-    except Exception as e:print("parse",e,b[:400])
-    time.sleep(2)
+import re
 B="https://www.nseindia.com/api/"
-for per in ("Quarterly","Annual"):
-    summ("results "+per,B+"corporates-financial-results?index=equities&symbol=CROMPTON&period="+per)
-    summ("results "+per+" dated",B+"corporates-financial-results?index=equities&symbol=CROMPTON&period="+per+"&from_date=01-01-2025&to_date=12-12-2026")
-summ("integrated filing A",B+"integrated-filing-results?index=equities&symbol=CROMPTON&period_ended=all&type=Integrated%20Filing-%20Financials")
-summ("integrated filing B",B+"integrated-filing-results?index=equities&symbol=CROMPTON")
-summ("integrated filing C",B+"corporates-integrated-filing?index=equities&symbol=CROMPTON")
-summ("integrated filing D",B+"integrated-filing-results?index=equities&type=Integrated%20Filing-%20Financials&from_date=01-05-2026&to_date=31-05-2026")
-summ("Eureka search",B+"search/autocomplete?q=eureka%20forbes")
-summ("Eureka results",B+"corporates-financial-results?index=equities&symbol=EUREKAFORB&period=Quarterly")
-summ("Eureka quote",B+"quote-equity?symbol=EUREKAFORB")
+def jget(url):
+    s,ct,b=get(url,ref="https://www.nseindia.com",acc="application/json");time.sleep(2)
+    try:return json.loads(b)
+    except Exception:print("not json",s,b[:200]);return None
+for sym in ("CROMPTON","EUREKAFORB"):
+    j=jget(B+"integrated-filing-results?index=equities&symbol="+sym+"&period_ended=all&type=Integrated%20Filing-%20Financials")
+    rows=j if isinstance(j,list) else (j or {}).get("data",[])
+    print("\n####",sym,len(rows))
+    for r in rows:print("  ",r.get("qe_Date"),r.get("consolidated"),r.get("audited"),r.get("type_Sub"),r.get("broadcast_Date"),r.get("xbrl"))
+    m=[r for r in rows if str(r.get("qe_Date","")).upper()=="31-MAR-2026"]
+    if sym=="CROMPTON" and m:
+        print("FULL",json.dumps(m[0]))
+        x=m[0].get("xbrl")
+        s2,ct,b=get(x,ref="https://www.nseindia.com");print("XBRL",s2,ct,len(b))
+        t=b.decode("utf-8","replace")
+        print("ROOT",t[:600])
+        ctx=re.findall(r'<xbrli:context id="([^"]+)">(.*?)</xbrli:context>',t,re.S)
+        print("CONTEXTS",len(ctx))
+        for cid,body in ctx[:40]:
+            d=re.findall(r'<xbrli:(startDate|endDate|instant)>([^<]+)<',body);dim="dim" if "explicitMember" in body or "typedMember" in body else ""
+            print("  ",cid,d,dim)
+        for n in ("RevenueFromOperations","ProfitLossForPeriod","DilutedEarningsPerShareFromContinuingOperations","OtherEquity","PaidUpValueOfEquityShareCapital","FinanceCosts","NatureOfReportStandaloneConsolidated","ReportingQuarter","DateOfEndOfReportingPeriod","Borrowings","EquityAttributableToOwnersOfParent","Equity"):
+            for mm in re.finditer(r'<([\w-]+):'+n+r'\b([^>]*)>([^<]*)<',t):print("  ",mm.group(1),n,re.search(r'contextRef="([^"]+)"',mm.group(2)).group(1),mm.group(3)[:60])
+        names=sorted(set(re.findall(r'<in-[\w-]+:(\w+)',t)));print("ELEMENTS",len(names),names[:400])
 import sys;sys.exit(0)
