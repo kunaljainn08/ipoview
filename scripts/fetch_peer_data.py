@@ -149,7 +149,7 @@ def filed_at(s):
     return dt.datetime.min
 
 
-def pick_annual(entries, keep=2):
+def pick_annual(entries, keep=2, month=3):
     """From NSE results listings, keep the latest filings for periods ending in March (the financial year end),
     per basis (consolidated / standalone), newest first. A fourth-quarter filing is preferred to the annual one for
     the same year: it carries both this year's and last year's full-year figures."""
@@ -159,7 +159,7 @@ def pick_annual(entries, keep=2):
         if not xbrl:
             continue
         to = parse_date(e.get("toDate") or e.get("to_date") or e.get("qe_Date") or "")
-        if not to or to.month != 3:
+        if not to or to.month != month:
             continue
         cons = str(e.get("consolidated") or "").lower()
         basis = "Standalone" if ("non" in cons or "standalone" in cons) else ("Consolidated" if "consol" in cons else "Standalone")
@@ -228,11 +228,26 @@ def parse_xbrl(blob):
         except Exception:  # noqa: BLE001
             return None
 
-    rev_f = [f for f in facts.get("RevenueFromOperations", []) if not f["c"].get("dim")]
+    # banks file in the banking format: revenue is total income (interest earned + other income)
+    bank = not any(not f["c"].get("dim") for f in facts.get("RevenueFromOperations", [])) and any(
+        not f["c"].get("dim") for f in facts.get("InterestEarned", []))
+    rev_name = "Income" if bank and any(not f["c"].get("dim") for f in facts.get("Income", [])) else ("InterestEarned" if bank else "RevenueFromOperations")
+    rev_f = [f for f in facts.get(rev_name, []) if not f["c"].get("dim")]
     by_id = {f["c"].get("id"): f["c"] for f in rev_f}
     cy = py = None
     fd = by_id.get("FourD")
-    if fd and fd.get("e") and fd["e"][5:7] == "03":
+    def rv(c):
+        f = next((f for f in rev_f if f["c"].get("id") == c.get("id")), None)
+        try:
+            return float(f["v"]) if f else None
+        except ValueError:
+            return None
+    od = by_id.get("OneD")
+    # older NSE files give the full year (FourD) the quarter's dates; accept that only when FourD is clearly larger
+    # than the quarter, because for a company whose year ends in December, a March FourD really is one quarter
+    short_ok = bool(fd and fd.get("e") and fd["e"][5:7] == "03" and (days(fd) or 0) < 350 and rv(fd) is not None
+                    and (od is None or rv(od) is None or abs(rv(fd)) > 1.5 * abs(rv(od))))
+    if fd and fd.get("e") and ((days(fd) or 0) >= 350 or short_ok):
         cy, py = fd, by_id.get("FiveD")
     else:
         yr = sorted([f["c"] for f in rev_f if (days(f["c"]) or 0) >= 350], key=lambda c: c["e"], reverse=True)
@@ -262,7 +277,7 @@ def parse_xbrl(blob):
         return None
 
     cr = lambda v: None if v is None else round(v / 1e7, 4)  # noqa: E731
-    x = {"rev": cr(num(["RevenueFromOperations"], cy)), "revP": cr(num(["RevenueFromOperations"], py)) if py else None,
+    x = {"rev": cr(num([rev_name], cy)), "revP": cr(num([rev_name], py)) if py else None,
          "oi": cr(num(["OtherIncome"], cy)), "fin": cr(num(["FinanceCosts"], cy)),
          "dep": cr(num(["DepreciationDepletionAndAmortisationExpense", "DepreciationAndAmortisationExpense"], cy)),
          "pbe": cr(num(["ProfitBeforeExceptionalItemsAndTax"], cy)), "pbt": cr(num(["ProfitBeforeTax"], cy)),
@@ -271,10 +286,23 @@ def parse_xbrl(blob):
          "inv": cr(num(["ChangesInInventoriesOfFinishedGoodsWorkInProgressAndStockInTrade"], cy)),
          "eps": num(["DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations", "DilutedEarningsLossPerShareFromContinuingOperations", "DilutedEarningsPerShare"], cy),
          "cap": cr(num(["PaidUpValueOfEquityShareCapital"], cy)), "fv": num(["FaceValueOfEquityShareCapital"], cy)}
+    if bank:
+        x["pbe"] = cr(num(["ProfitBeforeExtraordinaryItemsAndTax", "ProfitLossFromOrdinaryActivitiesBeforeTax"], cy))
+        x["pbt"] = cr(num(["ProfitLossFromOrdinaryActivitiesBeforeTax", "ProfitBeforeExtraordinaryItemsAndTax"], cy))
+        x["pat"] = cr(num(["ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates", "ProfitLossForThePeriod", "ProfitLossForPeriod"], cy))
+        x["eps"] = num(["DilutedEarningsPerShareAfterExtraordinaryItems", "DilutedEarningsPerShareBeforeExtraordinaryItems"], cy)
+        x["fin"] = x["dep"] = x["oi"] = None  # interest is a bank's cost of goods: EBITDA, ROCE and debt/equity don't apply
     x["te"] = cr(num(["Equity", "EquityAttributableToOwnersOfParent", "TotalEquity"], cy, True))
+    if bank and x["te"] is None:
+        c0, r0 = num(["Capital"], cy, True), num(["ReservesAndSurplus"], cy, True)
+        if c0 is not None and r0 is not None:
+            x["te"] = cr(c0 + r0)
     bn = num(["BorrowingsNoncurrent", "NoncurrentBorrowings"], cy, True)
     bc = num(["BorrowingsCurrent", "CurrentBorrowings"], cy, True)
     x["borr"] = cr((bn or 0) + (bc or 0)) if (bn is not None or bc is not None) else None
+    if bank:
+        x["borr"] = None
+        x["bank"] = True
     x["cash"] = cr(num(["CashAndCashEquivalents"], cy, True))
     warn = []
     if x["te"] is None:
@@ -283,6 +311,8 @@ def parse_xbrl(blob):
             oe = num(["OtherEquity"], cy)
         if oe is not None and x["cap"] is not None:
             x["te"] = round(x["cap"] + oe / 1e7, 4)
+    if bank:
+        warn.append("Bank: revenue is total income (interest earned plus other income); EBITDA, ROCE and debt/equity don't apply.")
     if not (x["fv"] and x["fv"] > 0) and x["cap"] and x["eps"]:
         po = num(["ProfitOrLossAttributableToOwnersOfParent"], cy)
         if po is None and x["pat"] is not None:
@@ -297,7 +327,7 @@ def parse_xbrl(blob):
     nat = txt("NatureOfReportStandaloneConsolidated") or txt("WhetherResultsAreStandaloneOrConsolidated") or ""
     return {"name": txt("NameOfTheCompany") or txt("NameOfCompany"), "symbol": txt("Symbol"),
             "basis": "Consolidated" if re.search("consol", nat, re.I) else "Standalone",
-            "fy": "FY" + cy["e"][2:4], "periodEnd": cy["e"], "x": x, "warn": warn}
+            "fy": ("CY" if cy["e"][5:7] == "12" else "FY") + cy["e"][2:4], "periodEnd": cy["e"], "x": x, "warn": warn}
 
 
 # ---------------------------------------------------------------- companies
@@ -305,7 +335,7 @@ def fsafe(sym):
     return re.sub(r"[^A-Za-z0-9]", "_", sym)
 
 
-def listings(cli, sym):
+def listings(cli, sym, month=3):
     """Year-end filings with XBRL: the integrated listing (2025 onwards) first; the older results listing
     only when the integrated one doesn't already give two year-ends."""
     q = urllib.parse.quote(sym)
@@ -319,7 +349,7 @@ def listings(cli, sym):
     except Exception:  # noqa: BLE001
         fails += 1
     time.sleep(0.8)
-    picked = pick_annual(entries)
+    picked = pick_annual(entries, month=month)
     per = {}
     for p in picked:
         per[p["basis"]] = per.get(p["basis"], 0) + 1
@@ -332,14 +362,20 @@ def listings(cli, sym):
             except Exception:  # noqa: BLE001
                 fails += 1
             time.sleep(0.8)
-            picked = pick_annual(entries)
+            picked = pick_annual(entries, month=month)
             if picked and len(picked) >= 2:
                 break
-    return picked, fails
+    return entries, fails
+
+
+def fy_label(d):
+    return ("CY" if d.month == 12 else "FY") + str(d.year)[2:]
 
 
 def update_company(cli, sym, meta):
-    """Refresh one company's figures. Returns (status, info) where status is ok / none / fail."""
+    """Refresh one company's figures. Returns (status, info) where status is ok / none / fail.
+    The year-end month is March for most companies; December (and June or September) are tried when a March
+    filing doesn't carry a full year, and the month found is remembered."""
     path = os.path.join(FUND, fsafe(sym) + ".json")
     old = {}
     if os.path.exists(path):
@@ -348,27 +384,43 @@ def update_company(cli, sym, meta):
                 old = json.load(f)
         except Exception:  # noqa: BLE001
             old = {}
-    picked, fails = listings(cli, sym)
-    if not picked:
+    ye = int(meta.get("ye") or old.get("ye") or 3)
+    entries, fails = listings(cli, sym, ye)
+    if not entries:
         return ("fail" if fails >= 2 else "none"), old
     prev = {(y["basis"], y["fy"]): y for b in (old.get("bases") or {}).values() for y in b}
+    months = [ye] + [m for m in (3, 12, 6, 9) if m != ye]
     bases = {}
-    for p in picked:
-        fy = f"FY{str(p['to'].year)[2:]}"
-        o = prev.get((p["basis"], fy))
-        if not (o and o.get("source") == p["xbrl"]):
-            try:
-                blob = cli.get(p["xbrl"], referer="https://www.nseindia.com/", tries=2)
-                fig = parse_xbrl(blob)
-                o = {"fy": fig["fy"], "periodEnd": fig["periodEnd"], "basis": p["basis"], "filed": p["filed"],
-                     "filing": ("Integrated filing" + (" (revised)" if p["revision"] else "")) if p["integ"] else ("Q4 filing" if p["q4"] else "Annual filing"),
-                     "source": p["xbrl"], "x": fig["x"], "warn": fig["warn"], "xname": fig["name"]}
-            except Exception as e:  # noqa: BLE001
-                log(f"{sym}: {p['basis']} {fy} not read ({type(e).__name__}: {str(e)[:60]})")
-                o = prev.get((p["basis"], fy))
-            time.sleep(0.8)
-        if o:
-            bases.setdefault(p["basis"], []).append(o)
+    for month in months:
+        picked = pick_annual(entries, month=month)
+        if not picked:
+            continue
+        nofull = tried = 0
+        for p in picked:
+            fy = fy_label(p["to"])
+            o = prev.get((p["basis"], fy))
+            if not (o and o.get("source") == p["xbrl"]):
+                tried += 1
+                try:
+                    blob = cli.get(p["xbrl"], referer="https://www.nseindia.com/", tries=2)
+                    fig = parse_xbrl(blob)
+                    o = {"fy": fig["fy"], "periodEnd": fig["periodEnd"], "basis": p["basis"], "filed": p["filed"],
+                         "filing": ("Integrated filing" + (" (revised)" if p["revision"] else "")) if p["integ"] else ("Q4 filing" if p["q4"] else "Annual filing"),
+                         "source": p["xbrl"], "x": fig["x"], "warn": fig["warn"], "xname": fig["name"]}
+                except Exception as e:  # noqa: BLE001
+                    if "no full-year" in str(e):
+                        nofull += 1
+                    else:
+                        log(f"{sym}: {p['basis']} {fy} not read ({type(e).__name__}: {str(e)[:60]})")
+                    o = prev.get((p["basis"], fy))
+                time.sleep(0.8)
+            if o:
+                bases.setdefault(p["basis"], []).append(o)
+        if bases:
+            ye = month
+            break
+        if not (tried and nofull == tried):
+            break  # failed for another reason: don't try other months
     if not bases:
         return "none", old
     for b in bases:
@@ -381,8 +433,9 @@ def update_company(cli, sym, meta):
     elif mname and not mname.isupper():
         name = mname
     else:
-        name = (xname or mname or sym).title().replace(" Ltd", " Ltd").replace(" Limited", " Limited")
-    out = {"sym": sym, "name": name, "industry": meta.get("i", ""), "checked": dt.datetime.now(IST).isoformat(timespec="minutes"), "bases": bases}
+        name = (xname or mname or sym).title()
+    out = {"sym": sym, "name": name, "industry": meta.get("i", ""), "ye": ye,
+           "checked": dt.datetime.now(IST).isoformat(timespec="minutes"), "bases": bases}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     return "ok", out
@@ -437,6 +490,12 @@ def main():
     except Exception:  # noqa: BLE001
         index = {"items": {}}
     items = index.setdefault("items", {})
+    if index.get("ver", 1) < 2:
+        # the reader now handles banks and non-March year-ends: check again those that had no figures
+        for v in items.values():
+            if not v.get("f"):
+                v.pop("ck", None)
+        index["ver"] = 2
 
     uni, big = universe(cli, prices)
     for sym, m in uni.items():
@@ -486,7 +545,7 @@ def main():
             break
         if not due(sym):
             continue
-        status, out = update_company(cli, sym, {"n": items[sym].get("n"), "i": items[sym].get("i", "")})
+        status, out = update_company(cli, sym, {"n": items[sym].get("n"), "i": items[sym].get("i", ""), "ye": items[sym].get("ye")})
         it = items[sym]
         if status == "fail":
             fail += 1
@@ -502,7 +561,9 @@ def main():
             ok += 1
             b = out["bases"]
             latest = max((y["periodEnd"] for v in b.values() for y in v), default="")
-            it["fy"] = "FY" + latest[2:4] if latest else ""
+            it["fy"] = (("CY" if latest[5:7] == "12" else "FY") + latest[2:4]) if latest else ""
+            if out.get("ye") and out["ye"] != 3:
+                it["ye"] = out["ye"]
             it["b"] = "".join(k[0] for k in sorted(b))
             it["f"] = "data/fund/" + fsafe(sym) + ".json"
             pref = b.get("Consolidated") or b.get("Standalone") or []
