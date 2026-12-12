@@ -14,8 +14,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{
   --bg:#F2F5F5;--surface:#FFFFFF;--soft:#F6F8F8;--ink:#13221F;--muted:#5A6B68;--line:#D8E0DF;
@@ -500,6 +500,14 @@ nav.site .links a.cta{background:var(--brand);color:var(--brand-ink)}
 .rep2 .t2 tr:nth-child(even) td{background:var(--t2)}
 .rep2 .t2 td i{color:#8A9896;font-style:normal;font-size:11.5px}
 .rep2 .t2.peer{table-layout:fixed}.rep2 .t2.peer th{font-size:11.5px;line-height:1.2;vertical-align:bottom}.rep2 .t2.peer th:first-child{width:140px}
+.rep2 .t2.peer2{table-layout:fixed;margin-bottom:10px}
+.rep2 .t2.peer2 th{font-size:11.5px;line-height:1.2;vertical-align:bottom;white-space:normal}
+.rep2 .t2.peer2 th i{display:block;color:rgba(255,255,255,.78);font-style:normal;font-weight:400;font-size:10.5px}
+.rep2 .t2.peer2 th:first-child{width:210px}
+.rep2 .t2.peer2 td{font-size:12.5px;padding:4px 8px}
+.rep2 .t2.peer2 td:first-child{white-space:normal;line-height:1.25}
+.rep2 .t2.peer2 tr.me td{background:var(--a1)!important;font-weight:700}
+.rep2 .t2.peer2 tr.med td{border-top:1.5px solid var(--c1);font-weight:600;background:#fff!important}
 .rep2 .t2 .me{background:var(--a1)!important;font-weight:700}.rep2 .t2 th.me{background:var(--c2)!important;color:#16202A}
 .rep2 .fvb{display:flex;justify-content:center;border:1px solid #E1E7E6;border-radius:10px;padding:4px 0}
 .rep2 .small2{font-size:12.5px;color:#5A6B68;margin:6px 0 0}
@@ -581,6 +589,11 @@ td input.auto{background:var(--good-soft);border-color:#9BD3B4}
 .small.good{color:var(--good)}.small.bad{color:var(--warn)}
 .pf textarea{min-height:90px;width:100%}.pf select{font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .pf .psbar.site{border-style:solid;background:var(--brand-soft,#E6F1F1)}
+.psbar.find{border-style:solid;border-color:var(--brand,#0E5A5F);background:var(--surface)}
+.psbar.find input{font:inherit;font-size:12.5px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.fpick{margin:-4px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft,#F6F8F8)}
+.fpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 14px;max-height:260px;overflow:auto;margin-top:6px;font-size:12.5px}
+.fpl label{display:flex;gap:6px;align-items:baseline;padding:2px 0}.fpl i{color:var(--muted);font-style:normal;font-size:11.5px}
 .pf .psbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}.pf .psbar select,.pf .psbar input{font:inherit;font-size:12.5px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}.pf .psdiv{width:1px;height:22px;background:var(--line)}.pf .psrc{font-style:normal;font-size:10px;color:var(--ok,#1E6B3A)}
 .pf .rsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;margin-top:10px}
 .pf .rsc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface)}
@@ -614,7 +627,7 @@ button.link:hover{color:var(--ink)}
     <ul>
       <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Every finding links to its page in the document, so you can check it.</span></li>
       <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The PDF is read inside your browser. Nothing is uploaded anywhere.</span></li>
-      <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Download the report as a designed PDF or an editable Word file, plus Excel.</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Download the report as a designed PDF.</span></li>
     </ul>
   </div>
   <div class="upload">
@@ -656,7 +669,7 @@ button.link:hover{color:var(--ink)}
   <div class="app">
     <div class="doc-head">
       <div><h3 id="docName">No document loaded</h3><div class="meta" id="docMeta">Upload a DRHP or RHP above, or start with the sample numbers.</div></div>
-      <div class="acts"><button class="btn primary" id="btnPdf">Download PDF</button><button class="btn" id="btnDocx">Download Word</button><button class="btn" id="btnXlsx">Download Excel</button></div>
+      <div class="acts"><button class="btn primary" id="btnPdf">Download PDF</button></div>
     </div>
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="false" data-tab="report" class="tab-report">📄 Report</button>
@@ -1071,6 +1084,7 @@ async function loadFile(file){
   detectFromPdf(pdf).then(b=>{if(b){W.brand={c1:b.c1,c2:b.c2||W.brand.c2||"#E0A030",logo:b.logo,src:"Picked up from the logo on the RHP cover (page 1). Adjust if needed."};renderStudio();renderReportTab()}else{W.brand.src="No coloured logo found on the cover. Upload the logo or pick colours."}}).catch(()=>{});
   st(`Done: ${pages.length} pages read.${FIN?" Financials found for "+FIN.rows.map(r=>r.label).join(", ")+".":" Financials need to be entered in the Workbench."}`);
   safe(()=>renderAll());
+  siteData().then(()=>autoRhpPeers()).catch(e=>console.warn(e));
   openTab("report");
   document.getElementById("analyser").scrollIntoView({behavior:"smooth"});
 }
@@ -1845,29 +1859,65 @@ async function loadBhav(file){const st=$("rsStatus");const say=t=>{if(st)st.text
 /* ---- data kept up to date by the scheduled GitHub job (data/prices.json, data/peers.json, data/results/) ---- */
 let SITE=null;
 async function siteData(){if(SITE)return SITE;const get=async u=>{try{const r=await fetch(u,{cache:"no-store"});if(!r.ok)return null;return await r.json()}catch(e){return null}};
-  const [prices,peers,index]=await Promise.all([get("data/prices.json"),get("data/peers.json"),get("data/results/index.json")]);SITE={prices,peers,index};return SITE}
+  const [prices,peers,fund]=await Promise.all([get("data/prices.json"),get("data/peers.json"),get("data/fund/index.json")]);SITE={prices,peers,fund,index:fund};return SITE}
 const fmtPD=d=>{const x=new Date(d);return isNaN(x)?String(d||""):x.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})};
 // the job's price list, in the same shape as an uploaded bhavcopy
 const siteBhav=P=>({rows:Object.entries(P.prices||{}).map(([sym,v2])=>({sym,code:v2.code||"",name:v2.n||"",ser:"",close:v2.c,date:P.date,isin:v2.isin||""})),date:fmtPD(P.date),src:P.exchange||"NSE",file:"data/prices.json"});
 function fillPrices(B,keepTyped){let n=0;const miss=[];(W.results||[]).forEach(r=>{if(keepTyped&&num(r.price)&&!r.priceSrc)return;const h=bhavMatch(B,r);if(h){r.price=String(h.close);r.priceDate=B.date;r.priceSrc=`${B.src} bhavcopy`;if(h.sym&&!r.sym)r.sym=h.sym;n++}else miss.push(r.name)});return {n,miss}}
-async function loadSiteSet(name){const st=$("rsStatus");const say=t=>{if(st)st.textContent=t};const S=await siteData();const list=(S.peers&&S.peers.sets&&S.peers.sets[name])||[];const items=(S.index&&S.index.items)||[];
-  W.results=W.results||[];let n=0;const miss=[];
-  for(const c of list){const files=items.filter(i=>i.nse===c.nse);if(!files.length){miss.push(c.name||c.nse);continue}
-    const r={id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:c.name||c.nse,sym:c.nse,kind:"xbrl",byBasis:{},man:{},price:"",priceDate:""};
-    // newest year per basis is used; the year before supplies last year's revenue when the newest filing lacks it
-    for(const basis of ["Consolidated","Standalone"]){const fs=files.filter(f=>f.basis===basis).sort((a,b)=>String(b.periodEnd||b.fy).localeCompare(String(a.periodEnd||a.fy)));if(!fs.length)continue;
-      const parsed=[];for(const f of fs.slice(0,2)){say(`Loading ${c.nse} (${basis.toLowerCase()} ${f.fy})…`);try{const t=await (await fetch(f.file,{cache:"no-store"})).text();const o=parseResultsXbrl(t,f.file.split("/").pop(),basis);if(!o.error){o.filed=f.filed;o.sourceUrl=f.source;parsed.push(o)}else console.warn(f.file,o.error)}catch(e){console.warn(e)}}
-      if(!parsed.length)continue;const o=parsed[0];const prev=parsed[1];
-      if(!fin(o.x.revP)&&prev&&fin(prev.x.rev)&&+String(prev.fy).slice(2)===+String(o.fy).slice(2)-1){o.x={...o.x,revP:prev.x.rev};o.revPFrom=prev.file;const o2=finishResult(o);Object.assign(o,o2)}
-      r.byBasis[o.basis]=o;if(!r.fy||o.basis===resWant()){r.fy=o.fy;r.file=o.file;r.x=o.x}}
-    if(!Object.keys(r.byBasis).length){miss.push(c.name||c.nse);continue}
-    const i=W.results.findIndex(x=>sameCo(x.name,r.name));if(i>=0){const o=W.results[i];W.results[i]={...r,id:o.id,man:o.man||{},price:o.price,priceDate:o.priceDate,priceSrc:o.priceSrc}}else W.results.push(r);n++}
-  let pm="";if(S.prices){const f=fillPrices(siteBhav(S.prices),true);pm=` Prices: ${S.prices.exchange} close on ${fmtPD(S.prices.date)} (${f.n} matched).`}
-  W.peerSetName=name;applyResults(true);renderComp();const s2=$("rsStatus");if(s2)s2.textContent=`Loaded ${n} of ${list.length} companies in “${name}” from the auto-updated data${S.index&&S.index.updated?` (results checked ${fmtPD(S.index.updated)})`:""}.${pm}${miss.length?` Not available yet: ${miss.join(", ")}.`:""}`}
-function siteBar(){if(!SITE)return "";const sets=SITE.peers&&SITE.peers.sets?Object.keys(SITE.peers.sets):[];if(!sets.length&&!SITE.prices)return "";
-  return `<div class="psbar site"><label class="small">Auto-updated sets <select id="ssPick">${sets.map(n=>`<option value="${esc(n)}">${esc(n)} (${SITE.peers.sets[n].length})</option>`).join("")}</select></label><button class="btn sm primary" id="ssLoad"${sets.length?"":" disabled"}>Load With Latest Figures</button>
+const newRid=()=>"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+// one company's year-end figures, read by the scheduled job from its NSE filings (data/fund/SYMBOL.json)
+async function loadFund(sym){const S=await siteData();const it=S.fund&&S.fund.items&&S.fund.items[sym];if(!it||!it.f)return null;
+  let j;try{const res=await fetch(it.f,{cache:"no-store"});if(!res.ok)return null;j=await res.json()}catch(e){console.warn(e);return null}
+  const r={id:newRid(),name:j.name||it.n||sym,sym,kind:"xbrl",byBasis:{},man:{},price:"",priceDate:"",industry:j.industry||it.i||"",auto:true};
+  for(const [basis,ys] of Object.entries(j.bases||{})){const y=ys&&ys[0];if(!y||!y.x)continue;const prev=ys[1];
+    const o={file:`NSE ${y.filing||"filing"}, ${y.fy}`,kind:"xbrl",warn:(y.warn||[]).map(t=>t.replace(/\bRs /g,"₹")),name:r.name,symbol:sym,sym,basis,fy:y.fy,x:{...y.x},filed:y.filed,sourceUrl:y.source};
+    if(!fin(o.x.revP)&&prev&&prev.x&&fin(prev.x.rev)&&+String(prev.fy).slice(2)===+String(y.fy).slice(2)-1){o.x.revP=prev.x.rev;o.revPFrom=prev.fy}
+    r.byBasis[basis]=finishResult(o)}
+  if(!Object.keys(r.byBasis).length)return null;const c=r.byBasis[resWant()]||Object.values(r.byBasis)[0];r.fy=c.fy;r.file=c.file;r.x=c.x;return r}
+// company name → NSE symbol in the data, by words in the name (Ltd/Limited/India and punctuation ignored)
+const coWords=n=>String(n||"").toLowerCase().replace(/&/g," and ").replace(/\(.*?\)/g," ").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w&&!/^(the|limited|ltd|pvt|private|co|company|corporation|corp|inc|plc|india|indian|and|of)$/.test(w));
+function symFor(name){const S=SITE;if(!S||!S.fund||!S.fund.items)return null;const q=coWords(name);if(!q.length)return null;
+  const up=String(name).trim().toUpperCase();if(S.fund.items[up])return up;
+  let best=null,bs=0,second=0;
+  for(const [sym,it] of Object.entries(S.fund.items)){const w=coWords(it.n);if(!w.length)continue;
+    let hit=0;const used=new Set();for(const a of q){const j=w.findIndex((b,k)=>!used.has(k)&&(a===b||(a.length>=3&&b.length>=3&&(a.startsWith(b)||b.startsWith(a)))));if(j>=0){used.add(j);hit++}}
+    const sc=hit/Math.max(q.length,w.length)+(it.f?0.01:0)+(w[0]&&q[0]&&(w[0]===q[0]||w[0].startsWith(q[0])||q[0].startsWith(w[0]))?0.05:0);
+    if(sc>bs){second=bs;bs=sc;best=sym}else if(sc>second)second=sc}
+  return bs>=0.6&&bs-second>0.04?best:null}
+function addResult(r){W.results=W.results||[];const i=W.results.findIndex(x=>(x.sym&&r.sym&&String(x.sym).toUpperCase()===r.sym)||sameCo(x.name,r.name));
+  if(i>=0){const o=W.results[i];W.results[i]={...r,id:o.id,man:o.man||{},price:o.price,priceDate:o.priceDate,priceSrc:o.priceSrc,name:o.nameEdited?o.name:r.name,nameEdited:o.nameEdited}}else W.results.push(r)}
+// add companies by NSE symbol with their latest filed figures and the latest NSE close
+async function addSyms(list,label){const st=$("rsStatus");const say=t=>{if(st)st.textContent=t};const S=await siteData();
+  if(!S.fund||!S.fund.items){say("The company data isn’t on the website yet. It appears after the scheduled job’s first run on GitHub.");return}
+  let n=0;const miss=[];for(const c of list){const sym=c.sym;if(!sym){miss.push(`${c.name} (not matched to an NSE company)`);continue}
+    say(`Loading ${sym}…`);const r=await loadFund(sym);if(!r){const it=S.fund.items[sym];miss.push(`${c.name||(it&&it.n)||sym}${it&&it.ck?" (no year-end figures found in its NSE filings)":" (not added by the job yet)"}`);continue}
+    if(c.name&&c.keepName)r.name=c.name;addResult(r);n++}
+  let pm="";if(S.prices){const f=fillPrices(siteBhav(S.prices),true);pm=` Prices: ${S.prices.exchange} close on ${fmtPD(S.prices.date)}.`}
+  W.rsMsg=`${label?label+": ":""}added ${n} of ${list.length} from their NSE filings.${pm}${miss.length?` Not added: ${miss.join("; ")}. For these, upload the results PDF or XBRL, or pick another company.`:""}`;
+  applyResults(true);renderComp()}
+async function loadSiteSet(name){const S=await siteData();const list=(S.peers&&S.peers.sets&&S.peers.sets[name])||[];W.peerSetName=name;
+  await addSyms(list.map(c=>({name:c.name,sym:String(c.nse||"").toUpperCase()})),`“${name}”`)}
+// the listed peers the RHP names in its basis for offer price
+function rhpPeerList(){if(!SITE||!SITE.fund)return [];return (W.peers||[]).filter(p=>p.name&&!(W.company&&sameCo(p.name,W.company))&&!/^peer\s*\d*$/i.test(p.name)).map(p=>({name:p.name,sym:symFor(p.name),keepName:true}))}
+async function autoRhpPeers(){const S=await siteData();if(!S||!S.fund||(W.results||[]).length)return;const L=rhpPeerList();if(!L.length)return;W.autoDone=true;await addSyms(L,"Peers named in the RHP")}
+function fundIndustries(){const it=(SITE&&SITE.fund&&SITE.fund.items)||{};const m={};Object.values(it).forEach(v2=>{if(v2.i&&v2.f)m[v2.i]=(m[v2.i]||0)+1});return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0]))}
+function ensureFundList(){if(!SITE||!SITE.fund||!SITE.fund.items||document.getElementById("fpList"))return;const dl=document.createElement("datalist");dl.id="fpList";
+  dl.innerHTML=Object.entries(SITE.fund.items).filter(([,v2])=>v2.f).sort((a,b)=>String(a[1].n).localeCompare(String(b[1].n))).map(([k,v2])=>`<option value="${esc(v2.n)} — ${esc(k)}">`).join("");document.body.appendChild(dl)}
+function findBar(){if(!SITE||!SITE.fund||!SITE.fund.items)return `<div class="psbar find"><b>Find peers</b><span class="small muted">Company figures from NSE filings appear here after the scheduled job’s first run on GitHub.</span></div>`;
+  ensureFundList();const F2=SITE.fund;const rp=rhpPeerList();const inds=fundIndustries();const ind=W.fpInd||"";
+  const inInd=ind?Object.entries(F2.items).filter(([,v2])=>v2.i===ind&&v2.f).sort((a,b)=>(b[1].r||0)-(a[1].r||0)):[];const have=new Set((W.results||[]).map(r=>String(r.sym||"").toUpperCase()));
+  return `<div class="psbar find"><b>Find peers</b>
+    ${rp.length?`<button class="btn sm primary" id="fpRhp" title="${esc(rp.map(c=>`${c.name} → ${c.sym||"not matched"}`).join("\n"))}">Load the ${rp.length} Peers Named in the RHP</button>`:D&&D.peerImport&&D.peerImport.none?`<span class="small muted">The RHP says it has no listed peers. Pick the closest companies by industry or name.</span>`:""}
+    <label class="small">Industry <select id="fpInd"><option value="">Choose…</option>${inds.map(([n,c])=>`<option value="${esc(n)}"${n===ind?" selected":""}>${esc(n)} (${c})</option>`).join("")}</select></label>
+    <label class="small">Company <input id="fpQ" list="fpList" placeholder="Type a name or NSE symbol" style="min-width:240px"></label><button class="btn sm" id="fpAdd">Add</button>
+    ${(W.results||[]).length?`<button class="btn sm ghost" id="fpClear">Remove All Peers</button>`:""}
+    <span class="small muted">Figures ready for ${nf(F2.have||0,0)} NSE companies${F2.total&&F2.have<F2.total?` (the scheduled job is still adding the rest of the ${nf(F2.total,0)})`:""}${F2.updated?`; checked ${esc(fmtPD(F2.updated))}`:""}.</span></div>
+  ${ind?`<div class="fpick"><div class="small"><b>${esc(ind)}</b>: ${inInd.length} companies with filed figures, largest revenue first. Tick the ones that do the same business, then add them. <button class="btn sm primary" id="fpAddSel">Add Ticked</button> <button class="btn sm ghost" id="fpIndX">Close</button></div>
+    <div class="fpl">${inInd.map(([k,v2])=>`<label><input type="checkbox" data-fps="${esc(k)}"${have.has(k)?" checked disabled":""}> ${esc(v2.n)} <i>${esc(k)} · ${esc(v2.fy||"")}${fin(v2.r)?` · ₹${nf(v2.r,0)} cr`:""}</i></label>`).join("")}</div></div>`:""}`}
+function siteBar(){if(!SITE)return "";const sets=SITE.peers&&SITE.peers.sets?Object.keys(SITE.peers.sets):[];if(!sets.length&&!SITE.prices)return findBar();
+  return findBar()+`<div class="psbar site"><label class="small">Ready-made sets <select id="ssPick">${sets.map(n=>`<option value="${esc(n)}">${esc(n)} (${SITE.peers.sets[n].length})</option>`).join("")}</select></label><button class="btn sm primary" id="ssLoad"${sets.length?"":" disabled"}>Load Set</button>
     ${SITE.prices&&(W.results||[]).length?`<button class="btn sm" id="ssPrices">Use ${esc(SITE.prices.exchange)} Close of ${esc(fmtPD(SITE.prices.date))}</button>`:""}${(W.results||[]).length?`<button class="btn sm ghost" id="psGh" title="Copy these companies in the format of data/peers.json">Copy for GitHub</button>`:""}
-    <span class="small muted">${SITE.index&&SITE.index.updated?`Results checked ${esc(fmtPD(SITE.index.updated))}. `:""}Kept up to date by the scheduled job on GitHub.</span></div>`}
+    <span class="small muted">Sets live in data/peers.json on GitHub.</span></div>`}
 function githubSnippet(){const nm=W.peerSetName||(($("psName")||{}).value||"").trim()||"My peer set";return `"${nm.replace(/"/g,"'")}": [\n`+(W.results||[]).map(r=>`  {"name": ${JSON.stringify(r.name)}, "nse": ${JSON.stringify(String(r.sym||r.symbol||"").toUpperCase())}}`).join(",\n")+"\n]"}
 /* ---- saved peer sets (this browser), with download and upload to move them between devices ---- */
 const PSKEY="ipoview.peerSets";
@@ -1896,7 +1946,7 @@ function resultsBox(){if(!SITE)siteData().then(S=>{if(S&&(S.peers||S.prices))ren
   ${siteBar()}${peerSetBar()}
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label class="btn sm primary" style="cursor:pointer">📄 Upload Results (PDF or XBRL)<input type="file" id="rsFile" accept=".pdf,.xml,.xbrl,application/pdf,text/xml,application/xml" multiple hidden></label>
   ${(W.results||[]).length?`<label class="btn sm" style="cursor:pointer">💹 Upload Bhavcopy (prices)<input type="file" id="bhFile" accept=".csv,.zip,text/csv,application/zip" hidden></label>`:""}
-  <label class="small">Compare on <select id="rsBasis"><option value="Consolidated"${w==="Consolidated"?" selected":""}>Consolidated</option><option value="Standalone"${w==="Standalone"?" selected":""}>Standalone</option></select></label>${D&&D.basis?`<span class="small muted">The RHP’s restated figures are ${esc(D.basis.toLowerCase())}.</span>`:""}<span class="small muted" id="rsStatus" aria-live="polite"></span></div>
+  <label class="small">Compare on <select id="rsBasis"><option value="Consolidated"${w==="Consolidated"?" selected":""}>Consolidated</option><option value="Standalone"${w==="Standalone"?" selected":""}>Standalone</option></select></label>${D&&D.basis?`<span class="small muted">The RHP’s restated figures are ${esc(D.basis.toLowerCase())}.</span>`:""}<span class="small muted" id="rsStatus" aria-live="polite">${esc(W.rsMsg||"")}</span></div>
   ${R.length?`<div class="rsg">${R.map(card).join("")}</div>
   <p class="note">EBITDA = profit before exceptional items and tax + finance costs + depreciation − other income. Gross margin = (revenue − materials − purchases − change in inventories) ÷ revenue. ROE = profit ÷ closing total equity; ROCE = EBIT ÷ (equity + borrowings); D/E = borrowings (excluding lease liabilities) ÷ equity. P/E = price ÷ diluted EPS; market cap = price × shares (paid-up capital ÷ face value); EV = market cap + borrowings − cash.</p>`:""}</div>`}
 let PFS=null;
@@ -2164,6 +2214,20 @@ function timeline(){
   if(!close)return null;
   return [["Anchor bidding",anchor],["Issue opens",open],["Issue closes",close],["Basis of allotment",addWorkdays(close,1)],["Refunds and demat credit",addWorkdays(close,2)],["Listing (T+3)",addWorkdays(close,3)]].filter(x=>x[1]);
 }
+// report: peer comparison with one company per row (the IPO first), metrics in tables of up to six columns, and the peer median
+function peerTablesHTML(CD){const mets=METRICS.filter(([k])=>CD.some(c=>fin(c.v[k])));if(!mets.length)return "";
+  const short=n=>String(n||"").replace(/\s+(Limited|Ltd\.?)$/i,"").replace(/\s+/g," ").trim();
+  const dp=k=>k==="de"?2:(k==="rev"||k==="mcap")?0:1;const cell=(k,v2)=>fin(v2)?(v2<0&&(k==="pe"||k==="evE")?"n.m.":nf(v2,dp(k))):"—";
+  const groups=[];const per=mets.length>6?Math.ceil(mets.length/2):mets.length;for(let i=0;i<mets.length;i+=per)groups.push(mets.slice(i,i+per));
+  const R=W.results||[];const fys=[...new Set(R.map(r=>{const c=resCur(r);return c&&c.fy}).filter(Boolean))];const bases=[...new Set(R.map(r=>{const c=resCur(r);return c&&c.basis}).filter(Boolean))];
+  const pd=[...new Set(R.map(r=>r.priceDate).filter(Boolean))];const auto=R.some(r=>r.auto||r.kind==="xbrl");
+  const src=R.length?`Peers: ${fys.join(", ")} figures from ${auto?"their year-end results filed with NSE":"their results filings"}${bases.length?` (${bases.join(" / ").toLowerCase()})`:""}${pd.length?`; prices as of ${esc(pd.join(", "))}`:""}. `:"Peer figures as entered or imported. ";
+  const own=CD[0]&&CD[0].me?`${esc(short(CD[0].name))}: restated ${esc(lastFY())} figures from the RHP${CD[0].ov&&Object.keys(CD[0].ov).length?", with the RHP industry report’s figures where the peers are measured the same way":""}; valuation at the upper band. `:"";
+  const blk=CD.length<=14;
+  return (blk?`<div class="peerblk">`:"")+`<h3 class="mh">Peer Comparison <span style="font-size:13px;font-weight:400;color:#6B7A78">· latest financial year</span></h3>`+groups.map(G=>`<table class="t2 peer2"><thead><tr><th>Company</th>${G.map(([k,l,u])=>`<th>${esc(l)}<i>${esc(u)}</i></th>`).join("")}</tr></thead><tbody>
+    ${CD.map(c=>`<tr class="${c.me?"me":""}"><td>${esc(short(c.name))}</td>${G.map(([k])=>`<td>${cell(k,c.v[k])}</td>`).join("")}</tr>`).join("")}
+    <tr class="med"><td>Peer median</td>${G.map(([k])=>`<td>${cell(k,peerMedian(CD,k))}</td>`).join("")}</tr></tbody></table>`).join("")+
+    `<p style="font-size:11.5px;color:#6B7A78;margin:4px 0 0">${own}${src}n.m. = not meaningful (loss).</p>`+(blk?`</div>`:"")}
 function deep(A,S,R,M,CD){
   const L=A.lr,y=W.years[W.years.length-1];const O=W.offer;
   const sh=num(O.shares),lo=num(W.priceLow)||(D&&D.F.band.lo)||null,hi=fin(A.price)?A.price:null;
@@ -2177,13 +2241,16 @@ function deep(A,S,R,M,CD){
   const bHNI=fin(lotCost)?{lots:Math.floor(1000000/lotCost)+1,amt:(Math.floor(1000000/lotCost)+1)*lotCost}:null;
   // fair value band
   const pem=peerMedian(CD,"pe"),evm=peerMedian(CD,"evE");
-  const fvPE=fin(eps)&&fin(pem)?eps*pem:null;
-  const netDebtPost=(debt||0)-(cash||0)-fresh;const fvEV=fin(eb)&&fin(evm)&&fin(sh)?(eb*evm-netDebtPost)/sh:null;
+  // peer multiples are applied only where they mean something: positive earnings / EBITDA and a positive result
+  const fvPE=fin(eps)&&eps>0&&fin(pem)&&pem>0?eps*pem:null;
+  const netDebtPost=(debt||0)-(cash||0)-fresh;let fvEV=fin(eb)&&eb>0&&fin(evm)&&evm>0&&fin(sh)?(eb*evm-netDebtPost)/sh:null;if(fin(fvEV)&&fvEV<=0)fvEV=null;
+  const psm=median(CD.filter(c=>!c.me).map(c=>fin(c.v.mcap)&&fin(c.v.rev)&&c.v.rev>0?c.v.mcap/c.v.rev:null));
   const fvs=[fvPE,fvEV].filter(fin);const fv=fvs.length?{lo:Math.min(...fvs),hi:Math.max(...fvs),mid:fvs.reduce((a,b)=>a+b,0)/fvs.length,pe:fvPE,ev:fvEV}:null;
   if(fv&&fin(hi))fv.updown=fv.mid/hi-1;
+  const lossNote=!fv&&(fin(pem)||fin(evm))?{loss:fin(pat)&&pat<=0,ebNeg:fin(eb)&&eb<=0,psm,ps:bands.hi&&bands.hi.ps}:null;
   // growth priced in
   const pe=bands.hi&&bands.hi.pe;let impliedG=null,yearsToPeer=null;
-  if(fin(pe)&&fin(pem)&&pem>0){impliedG=pe>pem?Math.pow(pe/pem,1/3)-1:0;const g=fin(A.patCagr)&&A.patCagr>0?A.patCagr:null;if(pe>pem&&g)yearsToPeer=Math.log(pe/pem)/Math.log(1+g)}
+  if(fin(pe)&&pe>0&&fin(pem)&&pem>0){impliedG=pe>pem?Math.pow(pe/pem,1/3)-1:0;const g=fin(A.patCagr)&&A.patCagr>0?A.patCagr:null;if(pe>pem&&g)yearsToPeer=Math.log(pe/pem)/Math.log(1+g)}
   // 3-year scenarios
   const gUser=num(W.assume&&W.assume.g);const baseG=fin(gUser)?gUser/100:fin(A.patCagr)?Math.max(0,Math.min(0.3,A.patCagr)):null;
   const exitUser=num(W.assume&&W.assume.exitPE);const baseExit=fin(exitUser)?exitUser:fin(pem)?pem:pe;
@@ -2217,7 +2284,7 @@ function deep(A,S,R,M,CD){
   if(fin(A.promPost))track.push(`Promoter holding staying at ${nf(A.promPost,1)}% after lock-in expiry`);
   if(D&&D.risks.some(r=>r.star))track.push("Updates on the starred risk factors in quarterly results");
   track.push("Quarterly results versus the run-rate implied by the IPO valuation");
-  return {bands,minInv,maxRetailLots,sHNI,bHNI,fv,pem,evm,impliedG,yearsToPeer,scen,baseG,baseExit,listing,pro,q,grades,questions,track,eps,lot};
+  return {bands,minInv,maxRetailLots,sHNI,bHNI,fv,lossNote,pem,evm,impliedG,yearsToPeer,scen,baseG,baseExit,listing,pro,q,grades,questions,track,eps,lot};
 }
 
 /* ================= anchor book ================= */
@@ -3121,32 +3188,40 @@ function renderScore(){
       <label class="fld" style="margin-bottom:10px">Analyst’s note (appears handwritten in the report)<textarea data-view="thesis" placeholder="Write it like you’d explain it to a friend: what you like, what worries you, what would change your mind">${esc(W.view.thesis)}</textarea></label>
       <label class="fld">Your name<input data-view="analyst" value="${esc(W.view.analyst)}" placeholder="Signed by"></label>
     </div>
-    <div class="dl-row"><button class="btn primary" data-act="pdf">Download PDF Report</button><button class="btn" data-act="docx">Download Word (DOCX)</button></div>
+    <div class="dl-row"><button class="btn primary" data-act="pdf">Download PDF Report</button></div>
   </div></div>
   <details class="box" style="margin-top:12px"><summary><b>All ${S.C.length} Checks in Detail</b></summary><div style="margin-top:8px">${S.C.map(c=>`<div class="crit"><span class="pill ${c.g}">${{s:"Strong",o:"Fair",w:"Weak",n:"No data"}[c.g]}</span><div><b style="font-weight:600">${esc(c.name)}</b><div class="small muted">${esc(c.why)}</div></div><span class="small">${esc(c.shown)}</span></div>`).join("")}</div></details>`;
 }
 
 const LOGO_SVG=`<svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><path d="M2.5 17Q17 4 31.5 17Q17 30 2.5 17Z" fill="none" stroke="#0E5A5F" stroke-width="2.6" stroke-linejoin="round"/><rect x="11.5" y="13" width="3" height="8" rx="1" fill="#0E5A5F"/><rect x="15.5" y="10.5" width="3" height="10.5" rx="1" fill="#E0A030"/><rect x="19.5" y="15" width="3" height="6" rx="1" fill="#E0674A"/></svg>`;
 async function downloadPdf(btn){
-  if(!window.html2pdf){alert("The PDF maker needs an internet connection. Reload the page and try again.");return}
-  const label=btn?btn.textContent:"";if(btn){btn.disabled=true;btn.textContent="Preparing your report…"}
+  const JP=window.jspdf&&window.jspdf.jsPDF;
+  if(!window.html2canvas||!JP){alert("The PDF maker needs an internet connection. Reload the page and try again.");return}
+  const label=btn?btn.textContent:"";const say=t=>{if(btn)btn.textContent=t};if(btn)btn.disabled=true;say("Preparing your report…");
   const box=document.createElement("div");box.className="report r2wrap";box.innerHTML=reportHTML();
   const holder=document.createElement("div");holder.style.cssText="position:absolute;left:0;top:0;width:794px;z-index:-5;opacity:0;pointer-events:none";holder.appendChild(box);document.body.appendChild(holder);
+  let frame=null;
   try{
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
     paginateReport(box);
-    // one PDF page per report page: no stray breaks, no blank pages
-    const style=box.querySelector("style");const pages=[...box.querySelectorAll(".rep2 > .rp")];
-    const wrap=pg=>{const w=document.createElement("div");w.className="report r2wrap";w.style.cssText="width:794px;height:1122px;overflow:hidden;background:#fff";if(style)w.appendChild(style.cloneNode(true));const r=document.createElement("div");r.className="rep2";r.appendChild(pg.cloneNode(true));w.appendChild(r);return w};
-    const opt={margin:0,filename:fileBase()+"_IPO_Note.pdf",image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,backgroundColor:"#FFFFFF",useCORS:true,scrollX:0,scrollY:0,windowWidth:794,width:794,height:1122},jsPDF:{unit:"px",format:[794,1122],orientation:"portrait",hotfixes:["px_scaling"]},pagebreak:{mode:[]}};
-    try{let wk=html2pdf().set(opt).from(wrap(pages[0])).toPdf();
-      for(let i=1;i<pages.length;i++){const el=wrap(pages[i]);wk=wk.get("pdf").then(pdf=>{pdf.addPage([794,1122],"portrait")}).from(el).toContainer().toCanvas().toPdf()}
-      await wk.save()}
-    catch(e1){console.warn("page-by-page export failed, using single pass",e1);
-      const rep=box.querySelector(".rep2");[...rep.querySelectorAll(":scope > .rp")].forEach((pg,i)=>{if(i){const br=document.createElement("div");br.className="html2pdf__page-break";pg.before(br)}});
-      await html2pdf().set({...opt,html2canvas:{scale:2,backgroundColor:"#FFFFFF",useCORS:true,scrollX:0,scrollY:0},pagebreak:{mode:["legacy"]}}).from(box).save()}
+    const pages=[...box.querySelectorAll(".rep2 > .rp")];
+    // each page is drawn inside its own small A4-sized frame, so the app's layout, the window size, zoom and scrolling can't shift or crop it
+    frame=document.createElement("iframe");frame.setAttribute("aria-hidden","true");frame.style.cssText="position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-10";
+    document.body.appendChild(frame);const fd=frame.contentDocument;
+    const heads=[...document.querySelectorAll('head style, head link[rel="stylesheet"]')].map(n=>n.outerHTML).join("");
+    fd.open();fd.write(`<!doctype html><html><head><meta charset="utf-8">${heads}<style>html,body{margin:0;padding:0;background:#fff;width:794px;overflow:hidden}.pgx{width:794px;height:1122px;overflow:hidden;background:#fff;position:relative}</style></head><body><div class="report r2wrap"><div class="rep2" id="pgHost"></div></div></body></html>`);fd.close();
+    const rstyle=box.querySelector("style");if(rstyle)fd.querySelector(".r2wrap").prepend(rstyle.cloneNode(true));
+    if(fd.fonts&&fd.fonts.ready){await Promise.race([fd.fonts.ready,new Promise(r=>setTimeout(r,3000))])}
+    const host=fd.getElementById("pgHost");
+    const pdf=new JP({unit:"px",format:[794,1122],orientation:"portrait",hotfixes:["px_scaling"],compress:true});
+    for(let i=0;i<pages.length;i++){say(`Making page ${i+1} of ${pages.length}…`);
+      host.innerHTML="";const w=fd.createElement("div");w.className="pgx";w.appendChild(fd.importNode(pages[i],true));host.appendChild(w);
+      await new Promise(r=>requestAnimationFrame(()=>r()));
+      const c=await html2canvas(w,{scale:2,backgroundColor:"#FFFFFF",useCORS:true,logging:false,width:794,height:1122,windowWidth:794,windowHeight:1122,scrollX:0,scrollY:0,x:0,y:0});
+      if(i)pdf.addPage([794,1122],"portrait");pdf.addImage(c.toDataURL("image/jpeg",0.9),"JPEG",0,0,794,1122,undefined,"FAST")}
+    say("Saving…");pdf.save(fileBase()+"_IPO_Note.pdf")
   }catch(e){console.error(e);alert("The PDF could not be created in this browser. Try Chrome or Edge on a laptop.")}
-  finally{holder.remove();if(btn){btn.disabled=false;btn.textContent=label}}
+  finally{holder.remove();if(frame)frame.remove();if(btn){btn.disabled=false;btn.textContent=label}}
 }
 
 /* ================= Word (DOCX) report ================= */
@@ -3273,8 +3348,9 @@ function reportHTML(){
     ${[["Market capitalisation (₹ cr)","mc",0],["P/E on latest-year earnings (x)","pe",1],["Price / book, post issue (x)","pb",2],["EV / EBITDA (x)","ev",1],["Market cap / sales (x)","ps",2]].map(([l,k,d])=>{const f=b=>!b||!fin(b[k])?"—":(k==="pe"||k==="ev")&&b[k]<=0?"n.m. (loss)":nf(b[k],d);return `<tr><td>${l}</td><td>${f(X.bands.lo)}</td><td>${f(X.bands.hi)}</td></tr>`}).join("")}
     <tr><td>Minimum application (₹)</td><td>${fin(X.minInv.lo)?nf(X.minInv.lo,0):"—"}</td><td>${fin(X.minInv.hi)?nf(X.minInv.hi,0):"—"}</td></tr></tbody></table>
     ${X.fv?`<h3 class="mh">Peer-Implied Value <span class="only">Only in IPOView</span></h3><div class="fvb">${tFairBar(T,X,640)}</div><p class="small2">Applying the listed peers’ median P/E (${xx(X.pem)}) to earnings gives ₹${nf(X.fv.pe,0)} a share${fin(X.fv.ev)?`; applying their median EV/EBITDA (${xx(X.evm)}) after adjusting for debt, cash and the fresh issue gives ₹${nf(X.fv.ev,0)}`:""}. The midpoint is ${X.fv.updown>=0?nf(X.fv.updown*100,0)+"% above":nf(-X.fv.updown*100,0)+"% below"} the upper band.</p>`:""}
+    ${X.lossNote?`<div class="callout2"><b>Peer multiples don’t apply.</b> ${esc(W.company||"The company")} ${X.lossNote.loss?`made a loss in ${esc(lastFY())}`:"has no positive earnings to compare"}${X.lossNote.ebNeg?" and its EBITDA was negative":""}, so the peers’ P/E${X.lossNote.ebNeg?" and EV/EBITDA":""} can’t give it a value.${fin(X.lossNote.ps)&&fin(X.lossNote.psm)?` On sales instead: at the upper band it is valued at <b>${nf(X.lossNote.ps,1)}x</b> its latest revenue, against a peer median of <b>${nf(X.lossNote.psm,1)}x</b>${X.lossNote.ps>X.lossNote.psm?` (${nf(X.lossNote.ps/X.lossNote.psm,1)} times the peers)`:""}.`:""}</div>`:""}
     ${fin(X.impliedG)?`<div class="callout2"><b>Growth already priced in.</b> ${X.impliedG>0?`To fall to the peer median P/E within three years, earnings must grow about <b>${pct(X.impliedG,0)} a year</b> with no change in price.${fin(X.yearsToPeer)?` At its historical profit growth, that takes about <b>${nf(X.yearsToPeer,1)} years</b>.`:""}`:"The issue is priced at or below the peer median P/E, so it doesn’t need above-peer growth to justify the price."}</div>`:""}
-    ${CD.length>1?`<h3 class="mh">Peer Comparison <span style="font-size:13px;font-weight:400;color:#6B7A78">· ${esc(lastFY())} figures</span></h3><table class="t2 peer"><thead><tr><th>Metric</th>${CD.map(c=>`<th class="${c.me?"me":""}" style="white-space:normal;line-height:1.15;vertical-align:bottom">${esc(c.name.replace(/\s+(Limited|Ltd\.?)$/i,"").slice(0,28))}</th>`).join("")}</tr></thead><tbody>${METRICS.filter(([k])=>CD.some(c=>fin(c.v[k]))).map(([k,l,u])=>`<tr><td>${l} <i>${u}</i></td>${CD.map(c=>`<td class="${c.me?"me":""}">${fin(c.v[k])?nf(c.v[k],k==="de"||k==="pe"||k==="evE"?2:1):"—"}</td>`).join("")}</tr>`).join("")}</tbody></table><p style="font-size:11.5px;color:#6B7A78;margin:4px 0 0">${CD[0].ov&&Object.keys(CD[0].ov).length?`${esc(CD[0].name.replace(/\s+(Limited|Ltd\.?)$/i,""))}: figures on the same basis as the peers (RHP industry report) where available. `:""}Peer figures as entered or imported; see each source.</p>`:""}
+    ${CD.length>1?peerTablesHTML(CD):""}
     ${foot()}</div>
   <div class="html2pdf__page-break"></div>
   <div class="rp">${head2(5,"Beyond the Broker Note","The analysis most IPO notes leave out")}
@@ -3356,8 +3432,8 @@ function renderStudio(){
       <label class="fld">Exit P/E in 3 years, x<input inputmode="decimal" data-as="exitPE" value="${esc(W.assume&&W.assume.exitPE||"")}" placeholder="default: peer median"></label>
       <label class="fld">QIB / NII / Retail split, %<input data-alloc="1" value="${al.qib} / ${al.nii} / ${al.retail}"></label></div></div>
   </div><div>
-    <div class="box"><h4>Report Preview</h4><div class="prev" id="prev"></div><p class="note">The PDF and Word reports use these colours for the header, section bars, tables and charts.</p>
-      <div class="dl-row"><button class="btn primary" data-act="pdf">Download PDF Report</button><button class="btn" data-act="docx">Download Word (DOCX)</button></div></div>
+    <div class="box"><h4>Report Preview</h4><div class="prev" id="prev"></div><p class="note">The PDF report uses these colours for the header, section bars, tables and charts.</p>
+      <div class="dl-row"><button class="btn primary" data-act="pdf">Download PDF Report</button></div></div>
     <div class="box"><h4>What’s Inside the Report</h4><ol class="inside"><li><b>IPO note:</b> brand header, key data strip, issue table, T+3 timeline, composition, shareholding, both verdicts and the crux</li><li><b>Rationale and concerns</b> with four brand-coloured financial charts</li><li><b>Valuation</b> at both ends of the band, peer-implied value and the growth already priced in</li><li><b>Beyond the broker note:</b> report-card grades, 3-year return scenarios, listing-day scenarios, allotment maths, post-IPO balance sheet, quality of earnings</li><li><b>Competitive edge:</b> stickers, radar, KPIs, questions for management, what to track</li><li><b>Risks, financial summary, your note and the disclaimer</b></li></ol></div>
   </div></div>`;
   renderPreview();
@@ -3368,81 +3444,6 @@ function renderPreview(){const p=$("prev");if(!p)return;const T=theme();const co
 /* ================= themed Word (DOCX) report ================= */
 function dataUrlBytes(u){const b=atob(u.split(",")[1]);const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
 function imgSize(u){return new Promise(r=>{const i=new Image();i.onload=()=>r([i.width,i.height]);i.onerror=()=>r([200,80]);i.src=u})}
-async function downloadDocx(btn){
-  if(!window.docx){alert("The Word maker needs an internet connection. Reload the page and try again.");return}
-  const label=btn?btn.textContent:"";if(btn){btn.disabled=true;btn.textContent="Preparing Word file…"}
-  try{
-  const C0=ctx();const {A,S,R,VS,VL,M,gb,lines,CD}=C0;const X=deep(A,S,R,M,CD);const T=theme();const d=window.docx;
-  const {Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,ImageRun,AlignmentType,ShadingType,BorderStyle,PageBreak,Header,Footer,PageNumber}=d;
-  const co=(W.company||"IPO Analysis").replace(/\s*\(illustrative\)/i,"");const F=D?D.F:null;const who=(W.view.analyst||"").trim();
-  const today=new Date().toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"});
-  const h=c=>c.replace("#","");const C1=h(T.c1),C2=h(T.c2),TT=h(T.t1);
-  const P=(t,o={})=>new Paragraph({spacing:{after:o.after??100},alignment:o.align,children:[new TextRun({text:t,bold:o.bold,italics:o.italics,size:o.size||21,color:o.color,font:o.font})]});
-  const Hd=(t)=>new Paragraph({spacing:{before:260,after:100},border:{bottom:{style:BorderStyle.SINGLE,size:12,color:C1,space:2}},children:[new TextRun({text:t.toUpperCase(),color:C1,bold:true,size:24})]});
-  const bullets=a=>a.map(t=>new Paragraph({bullet:{level:0},spacing:{after:50},children:[new TextRun({text:t,size:20})]}));
-  const cell=(t,o={})=>new TableCell({shading:o.fill?{type:ShadingType.CLEAR,color:"auto",fill:o.fill}:undefined,margins:{top:50,bottom:50,left:90,right:90},width:o.w?{size:o.w,type:WidthType.PERCENTAGE}:undefined,children:(Array.isArray(t)?t:[new Paragraph({alignment:o.align,children:[new TextRun({text:String(t),bold:o.bold,size:o.size||18,color:o.color})]})])});
-  const tbl=(head,rows)=>new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({tableHeader:true,children:head.map((x,i)=>cell(x,{bold:true,fill:C1,color:"FFFFFF",align:i?AlignmentType.RIGHT:undefined}))}),...rows.map((r,ri)=>new TableRow({children:r.map((c,i)=>cell(c,{align:i?AlignmentType.RIGHT:undefined,fill:ri%2?h(T.t2):undefined}))}))]});
-  const img=async(svg,w,hh)=>new ImageRun({data:await svgToPng(svg,w,hh),transformation:{width:w,height:hh}});
-  const kids=[];
-  // header band
-  const logoRun=W.brand&&W.brand.logo?await (async()=>{const [iw,ih]=await imgSize(W.brand.logo);const hh=48,ww=Math.min(150,Math.round(iw/ih*hh));return new ImageRun({data:dataUrlBytes(W.brand.logo),transformation:{width:ww,height:hh}})})():null;
-  kids.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({children:[
-    ...(logoRun?[new TableCell({width:{size:22,type:WidthType.PERCENTAGE},shading:{type:ShadingType.CLEAR,color:"auto",fill:"FFFFFF"},margins:{top:120,bottom:120,left:120,right:120},children:[new Paragraph({alignment:AlignmentType.CENTER,children:[logoRun]})]})]:[]),
-    new TableCell({shading:{type:ShadingType.CLEAR,color:"auto",fill:C1},margins:{top:160,bottom:160,left:200,right:200},children:[new Paragraph({children:[new TextRun({text:`IPO NOTE · ${F?F.type:"ANALYSIS"}`,bold:true,size:18,color:"FFFFFF"})]}),new Paragraph({children:[new TextRun({text:co,bold:true,size:40,color:"FFFFFF",font:"Georgia"})]}),new Paragraph({children:[new TextRun({text:`${today} · Prepared with IPOView by Kunal Jain${who&&!/^kunal jain$/i.test(who)?" · Analyst: "+who:""}`,size:18,color:"FFFFFF"})]})]})]})]}));
-  const total=(num(W.offer.fresh)||0)+(num(W.offer.ofs)||0);const TL=timeline();const lo=X.bands.lo&&X.bands.lo.p,hi=X.bands.hi&&X.bands.hi.p;
-  const strip=[["Price band",fin(hi)?(fin(lo)&&lo!==hi?`₹${nf(lo,0)}–${nf(hi,0)}`:`₹${nf(hi,0)}`):"—"],["Lot",fin(X.lot)?nf(X.lot,0)+" sh":"—"],["Min. investment",fin(X.minInv.hi)?"₹"+nf(X.minInv.hi,0):"—"],["Issue size",total?cr(total,0):"—"],["Listing",TL?fmtD(TL[TL.length-1][1]):"—"]];
-  kids.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({children:strip.map(([k,v2])=>cell([new Paragraph({children:[new TextRun({text:k,size:15,color:"5A6B68"})]}),new Paragraph({children:[new TextRun({text:v2,bold:true,size:20,color:C1})]})],{fill:TT}))})]}));
-  kids.push(P("",{after:120}));
-  const ringST=await img(ratingRing(R.st.value,160),95,95),ringLT=await img(ratingRing(R.lt.value,160),95,95);
-  const vcell=(term,ring,V,own)=>new TableCell({margins:{top:100,bottom:100,left:140,right:140},children:[new Paragraph({children:[new TextRun({text:term.toUpperCase(),bold:true,size:17,color:"5A6B68"})]}),new Paragraph({children:[ring]}),new Paragraph({children:[new TextRun({text:V.t,bold:true,size:26,color:h(V.c)})]}),new Paragraph({children:[new TextRun({text:V.line,size:19})]}),...(own&&own!==V.t?[new Paragraph({children:[new TextRun({text:"Analyst’s own call: "+own,italics:true,size:18,color:"5A6B68"})]})]:[])]});
-  kids.push(Hd("Our View"));kids.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({children:[vcell("⚡ Listing day",ringST,VS,W.view.callST),vcell("🌱 Long term",ringLT,VL,W.view.callLT)]})]}));
-  kids.push(Hd("About the Company"));kids.push(P((W.about||"").trim()||"—"));
-  kids.push(Hd("The Crux"));lines.forEach(l=>kids.push(P(l)));
-  const BZ=D&&D.biz?D.biz:{strengths:[],strategies:[],objects:[]};
-  if(BZ.strengths.length){kids.push(Hd("What the Company Says It Does Well"));kids.push(...bullets(BZ.strengths))}
-  if(BZ.strategies.length){kids.push(Hd("Where It’s Headed"));kids.push(...bullets(BZ.strategies))}
-  if(BZ.objects.length){kids.push(Hd("Use of the Money"));const U=D&&D.uses;const base=U&&fin(U.gross)?U.gross:num(W.offer.fresh);kids.push(tbl(["Object","₹ crore","% of fresh issue"],BZ.objects.map(o=>[o.label,fin(o.amt)?nf(o.amt,o.amt%1?2:0):o.tbd?"To be fixed":"—",fin(o.amt)&&fin(base)&&base>0?pct(o.amt/base,1):o.tbd&&U&&U.gcpCap?"≤ "+U.gcpCap+"%":""])));if(fin(base))kids.push(P("Fresh issue (gross proceeds): "+cr(base,0)+(U&&U.page?". Source: Utilisation of Net Proceeds, p. "+U.page:"")+". General corporate purposes and offer expenses are fixed only in the final prospectus."))}
-  if(D&&D.risks.length){const c={};D.risks.forEach(r=>c[r.cat]=(c[r.cat]||0)+1);kids.push(Hd(`What the ${D.risks.length} Risk Factors Talk About`));kids.push(tbl(["Theme","Risk factors"],Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,n])=>[k,String(n)])))}
-  kids.push(Hd("Issue Details"));
-  const al=W.alloc||{qib:50,nii:15,retail:35};
-  kids.push(tbl(["Item","Detail"],[["Price band",strip[0][1]],["Face value",F&&fin(F.fv.v)?"₹"+F.fv.v:"—"],["Issue size",total?cr(total,1):"—"],["Fresh issue / OFS",`${cr(num(W.offer.fresh),1)} / ${fin(num(W.offer.ofs))?cr(num(W.offer.ofs),1):"Nil"}`],["Lot size",strip[1][1]],["Market cap at upper band",X.bands.hi?cr(X.bands.hi.mc,0):"—"],["Listing on",F&&F.listing.v?F.listing.v:"—"],["Category split (QIB / NII / Retail)",`${al.qib}% / ${al.nii}% / ${al.retail}%`],["Promoter holding pre → post",`${fin(num(W.offer.promPre))?nf(num(W.offer.promPre),1)+"%":"—"} → ${fin(num(W.offer.promPost))?nf(num(W.offer.promPost),1)+"%":"—"}`],["Lead managers",F&&F.brlms.v?F.brlms.v:"—"],["Registrar",F&&F.registrar.v?F.registrar.v:"—"]]));
-  if(TL){kids.push(Hd("Indicative Timeline"));kids.push(tbl(["Event","Date"],TL.map(([k,dt])=>[k,fmtD(dt)])));kids.push(P("Post-close dates estimated on SEBI’s T+3 timeline (working days).",{size:16,color:"5A6B68",italics:true}))}
-  kids.push(new Paragraph({children:[new PageBreak()]}));
-  kids.push(Hd("Why It Could Work"));kids.push(...bullets(gb.good.length?gb.good:["Not enough data yet."]));
-  const risks=D?(D.risks.some(r=>r.star)?D.risks.filter(r=>r.star):D.risks.slice(0,6)).slice(0,8):[];
-  kids.push(Hd("What Could Go Wrong"));kids.push(...bullets([...gb.bad,...risks.slice(0,3).map(r=>r.title+` (p. ${r.page})`)].slice(0,10).concat(gb.bad.length||risks.length?[]:["Nothing flagged."])));
-  kids.push(Hd("Financial Snapshot"));
-  kids.push(new Paragraph({children:[await img(tChartFin(T,330),330,208),new TextRun("  "),await img(tChartLines(T,330,[{n:"EBITDA margin",v:A.rows.map(r=>fin(r.ebm)?r.ebm*100:null),c:T.c1},{n:"PAT margin",v:A.rows.map(r=>fin(r.patm)?r.patm*100:null),c:T.c2}],"%","Margins"),300,160)]}));
-  kids.push(tbl(["₹ crore",...W.years.map(y=>y.label)],YKEYS.map(([k,l])=>[l,...W.years.map(y=>fin(v(y,k))?nf(v(y,k),1):"—")])));
-  kids.push(new Paragraph({children:[new PageBreak()]}));
-  kids.push(Hd("Valuation"));
-  kids.push(tbl(["At the price band",`Lower ₹${fin(lo)?nf(lo,0):"—"}`,`Upper ₹${fin(hi)?nf(hi,0):"—"}`],[["Market cap (₹ cr)","mc",0],["P/E (x)","pe",1],["Price / book (x)","pb",2],["EV / EBITDA (x)","ev",1],["Market cap / sales (x)","ps",2]].map(([l,k,dd])=>[l,X.bands.lo?nf(X.bands.lo[k],dd):"—",X.bands.hi?nf(X.bands.hi[k],dd):"—"]).concat([["Minimum application (₹)",fin(X.minInv.lo)?nf(X.minInv.lo,0):"—",fin(X.minInv.hi)?nf(X.minInv.hi,0):"—"]])));
-  if(X.fv){kids.push(P("",{after:60}));kids.push(new Paragraph({children:[await img(tFairBar(T,X,620),560,99)]}));kids.push(P(`Peer-implied value: ₹${nf(X.fv.lo,0)} – ₹${nf(X.fv.hi,0)} a share (midpoint ${X.fv.updown>=0?nf(X.fv.updown*100,0)+"% above":nf(-X.fv.updown*100,0)+"% below"} the upper band).`,{bold:true,color:C1}))}
-  if(fin(X.impliedG))kids.push(P(X.impliedG>0?`Growth priced in: earnings must grow about ${pct(X.impliedG,0)} a year for three years to reach the peer median P/E at today’s price${fin(X.yearsToPeer)?`; at historical growth that takes about ${nf(X.yearsToPeer,1)} years`:""}.`:"Priced at or below the peer median P/E.",{italics:true}));
-  if(CD.length>1){kids.push(Hd("Peer Comparison"));kids.push(tbl(["Metric",...CD.map(c=>c.name.replace(/\s+(Limited|Ltd\.?)$/i,""))],METRICS.filter(([k])=>CD.some(c=>fin(c.v[k]))).map(([k,l,u])=>[l+" ("+u+")",...CD.map(c=>fin(c.v[k])?nf(c.v[k],k==="de"||k==="pe"||k==="evE"?2:1):"—")])));kids.push(new Paragraph({spacing:{before:120},children:[await img(radar(CD,300),280,261)]}))}
-  const aw=awards(CD);if(aw.length)kids.push(P("Stickers earned: "+aw.map(x=>x[0]).join(" · "),{bold:true,color:C1}));
-  kids.push(new Paragraph({children:[new PageBreak()]}));
-  kids.push(Hd("Beyond the Broker Note"));
-  kids.push(tbl(["Area","Grade"],X.grades.map(g=>[g.l,g.g])));
-  {const Y=W.years;const ks=[["Operating (CFO)","cfo"],["Investing (CFI)","cfi"],["Financing (CFF)","cff"],["Capex (PP&E bought)","capex"]].filter(([,k])=>Y.some(y=>fin(v(y,k))));if(ks.length){kids.push(P("Cash flows (₹ crore, restated)",{bold:true,color:C1}));const fcf=y=>fin(v(y,"cfo"))&&fin(v(y,"capex"))?v(y,"cfo")-Math.abs(v(y,"capex")):null;const rows=ks.map(([l,k])=>[l,...Y.map(y=>fin(v(y,k))?nf(v(y,k),1):"—")]);if(Y.some(y=>fin(fcf(y))))rows.push(["Free cash flow (CFO − capex)",...Y.map(y=>fin(fcf(y))?nf(fcf(y),1):"—")]);kids.push(tbl(["",...Y.map(y=>y.label)],rows))}}
-  if(fin(M.gmpPct)&&fin(num(W.offer.price))){kids.push(P("",{after:40}));kids.push(P("Listing-day signal: at the unlisted price of ₹"+nf(num(W.pulse.unl),0)+" (unofficial, entered by the analyst) the premium is "+(M.gmpPct>=0?"+":"")+pct(M.gmpPct,0)+".",{}))}
-  kids.push(P("",{after:40}));kids.push(tbl(["Allotment maths","Value"],[["Retail odds for one lot",fin(M.odds)?(M.odds>=1?"High":"≈ 1 in "+nf(1/M.odds,0)):"—"],["Max retail lots within ₹2 lakh",fin(X.maxRetailLots)?String(X.maxRetailLots):"—"],["Small-NII minimum",X.sHNI?nf(X.sHNI.lots,0)+" lots (₹"+nf(X.sHNI.amt,0)+")":"—"],["Big-NII minimum",X.bHNI?nf(X.bHNI.lots,0)+" lots (₹"+nf(X.bHNI.amt,0)+")":"—"]]));
-  if(X.pro){kids.push(P("",{after:40}));kids.push(tbl(["Debt after the IPO",""],[...(X.pro.out!=null?[["Borrowings on "+(X.pro.outAsOf||"")+" (p. "+X.pro.outPage+")",cr(X.pro.out,1)]]:[]),["To be repaid from the issue",X.pro.repay!=null?cr(X.pro.repay,1):"Not an object"],...(X.pro.out2!=null?[["Left after repayment",cr(X.pro.out2,1)]]:[]),["Debt / equity, "+X.pro.fyLabel,xx(X.pro.de1)+(fin(X.pro.de2)?" → "+xx(X.pro.de2):"")],["Net debt / EBITDA, "+X.pro.fyLabel,X.pro.ebNeg?"n.m. (EBITDA negative)":xx(X.pro.ndE)],["Interest saved a year",X.pro.save?cr(X.pro.save[0],1)+(Math.abs(X.pro.save[1]-X.pro.save[0])>=0.05?"–"+nf(X.pro.save[1],1):""):"—"]]))}
-  kids.push(P("",{after:40}));kids.push(tbl(["Quality of earnings","Value"],[["Operating cash ÷ profit (all years)",fin(X.q.cfoPat)?nf(X.q.cfoPat,2)+"x":"—"],["Cash conversion of EBITDA",pct(X.q.cash,0)],["Receivable days change",fin(X.q.recTrend)?(X.q.recTrend>0?"+":"")+nf(X.q.recTrend,0)+" days":"—"],["Interest cover",xx(X.q.icr)]]));
-  const ABd=anchorStats();if(ABd){kids.push(Hd("Anchor Book"));kids.push(new Paragraph({children:[await img(anchorDonut(ABd,170),150,150)]}));kids.push(tbl(["Measure","Value"],[["Anchor book",cr(ABd.total,1)+` (${ABd.n} investors)`],["Share of the issue",fin(ABd.pctIssue)?pct(ABd.pctIssue,0):"—"],...ACATS.filter(([k])=>ABd.by[k]>0).map(([k,l])=>[l,pct(ABd.by[k]/ABd.total,0)]),["Long-only share",pct(ABd.longOnly,0)],["Top-5 share",pct(ABd.top5,0)],["Marquee names",ABd.marquee.join(", ")||"—"],["50% lock-in ends",ABd.unlock30?fmtD(ABd.unlock30):"30 days after allotment"],["Remaining 50% lock-in ends",ABd.unlock90?fmtD(ABd.unlock90):"90 days after allotment"]]));kids.push(P("",{after:40}));kids.push(tbl(["Top anchors","Type","₹ cr"],ABd.sorted.slice(0,10).map(r=>[r.name,ACAT[r.cat||"oth"].l,nf(num(r.amt),1)])))}
-  kids.push(Hd("Questions We’d Ask Management"));(X.questions.length?X.questions:["What will drive growth over the next three years?"]).forEach((q,i)=>kids.push(P(`${i+1}. ${q}`)));
-  kids.push(Hd("What to Track After Listing"));kids.push(...bullets(X.track));
-  if(risks.length){kids.push(Hd("Key Risk Factors"));risks.forEach((r,i)=>kids.push(P(`${i+1}. ${r.title} (p. ${r.page})`)))}
-  if(D){const fl=D.flags.filter(f=>f.nonNil>0);if(fl.length){kids.push(Hd("Red Flags to Read in the Document"));kids.push(...bullets(fl.map(f=>`${f.label}: pages ${f.pages.filter(x=>!x.nil).slice(0,6).map(x=>x.page).join(", ")}`)))}}
-  kids.push(P("“Calculated risk hai toh ishq hai.” — a twist on Harshad Mehta’s line in Scam 1992. Love the line; remember how that story ended. Read the RHP first.",{italics:true,color:h(T.c2)}));
-  kids.push(Hd("In My Own Words"));kids.push(P(W.view.thesis||"No note was written for this report.",{italics:true,size:24,color:"1F2F6B",font:"Segoe Script"}));kids.push(P("— "+(who||"Kunal Jain")+", "+today,{align:AlignmentType.RIGHT,italics:true,color:"1F2F6B"}));
-  kids.push(Hd("Sources"));{const tmp2=document.createElement("div");tmp2.innerHTML=sourcesHTML();kids.push(tbl(["Item","Detail"],[...tmp2.querySelectorAll("tr")].map(tr=>[...tr.children].map(td=>td.textContent))))}
-  kids.push(Hd("Disclaimer"));const tmp=document.createElement("div");tmp.innerHTML=DISCLAIMER;[...tmp.querySelectorAll("p")].forEach(p=>kids.push(P(p.textContent,{size:16,color:"5A6B68"})));
-  const doc=new Document({creator:"Kunal Jain (IPOView)",title:co+" IPO note",styles:{default:{document:{run:{font:"Calibri",size:21}}}},sections:[{properties:{page:{margin:{top:900,bottom:900,left:1000,right:1000}}},footers:{default:new Footer({children:[new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:`IPOView · ${co} · IPO Note · For learning, not investment advice`,size:15,color:"8A9896"})]})]})},children:kids}]});
-  const blob=await Packer.toBlob(doc);const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fileBase()+"_IPO_Note.docx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
-  }catch(e){console.error(e);alert("The Word file could not be created in this browser. Try Chrome or Edge on a laptop.")}
-  finally{if(btn){btn.disabled=false;btn.textContent=label}}
-}
 
 function riskThemes(){if(!D||!D.risks.length)return "";const c={};D.risks.forEach(r=>c[r.cat]=(c[r.cat]||0)+1);const arr=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8);const mx=arr[0][1];
   return `<div class="themes">${arr.map(([k,n])=>`<div><span>${esc(k)}</span><i><b style="width:${n/mx*100}%"></b></i><em>${n}</em></div>`).join("")}</div>`}
@@ -3502,7 +3503,7 @@ function renderReportTab(){
   const C=checklist();const bad=C.filter(c=>c.st==="bad").length;
   const X=ctx();
   el.innerHTML=`<div class="rt-head"><div><h4 style="margin:0">Your IPO Report</h4><p class="note" style="margin-top:4px">${D||W.sample?"Built from everything IPOView read and everything you entered. Fix anything marked in the checklist and the report updates.":"Upload an RHP or DRHP at the top of the page (and the anchor book if you have it). The report builds itself here."}</p></div>
-    <div class="acts2"><button class="btn primary" data-act="pdf">Download PDF</button><button class="btn" data-act="docx">Download Word</button><button class="btn" id="rtXlsx">Excel</button></div></div>
+    <div class="acts2"><button class="btn primary" data-act="pdf">Download PDF</button></div></div>
   <div class="rt-sum"><div class="rt-v"><span>⚡ Listing day</span><b>${X.R.st.value==null?"—":nf(X.R.st.value,1)}<small>/10</small></b><i style="background:${X.VS.c}">${esc(X.VS.t)}</i></div><div class="rt-v"><span>🌱 Long term</span><b>${X.R.lt.value==null?"—":nf(X.R.lt.value,1)}<small>/10</small></b><i style="background:${X.VL.c}">${esc(X.VL.t)}</i></div>
   <details class="rt-check" ${bad?"open":""}><summary><b>What IPOView found</b> <span class="muted small">${C.filter(c=>c.st==="ok").length} of ${C.length} ready${bad?` · ${bad} need${bad>1?"":"s"} your input`:""}</span></summary><ul>${C.map(c=>`<li class="${c.st}"><span class="ic">${{ok:"✓",warn:"!",bad:"✕",opt:"+"}[c.st]}</span><div><b>${esc(c.l)}</b><span>${c.d}</span></div>${c.st!=="ok"?`<button class="link" data-goto="${c.tab}">${c.st==="opt"?"Add":"Fix"}</button>`:""}</li>`).join("")}</ul></details></div>
   ${quickForm()}
@@ -3708,6 +3709,12 @@ document.addEventListener("click",e=>{
   if(t.dataset.star){const r=D.risks.find(x=>x.n===+t.dataset.star);r.star=!r.star;renderRisks();return}
   if(t.id==="addPeer"){W.peers.push(bp());renderComp();return}
   if(t.id==="ssLoad"){const v2=($("ssPick")||{}).value;if(v2)loadSiteSet(v2);return}
+  if(t.id==="fpRhp"){addSyms(rhpPeerList(),"Peers named in the RHP");return}
+  if(t.id==="fpAdd"){const q=(($("fpQ")||{}).value||"").trim();if(!q)return;const m=q.match(/—\s*([A-Z0-9&\-_.]+)\s*$/);const sym=m?m[1]:(SITE&&SITE.fund&&SITE.fund.items[q.toUpperCase()]?q.toUpperCase():symFor(q));
+    if(!sym){const s2=$("rsStatus");if(s2)s2.textContent=`“${q}” didn’t match a company in the NSE data. Pick it from the list as you type.`;return}addSyms([{name:q.replace(/\s*—.*$/,""),sym}]);return}
+  if(t.id==="fpAddSel"){const L=[...document.querySelectorAll("[data-fps]:checked:not(:disabled)")].map(c=>({sym:c.dataset.fps}));if(!L.length)return;W.fpInd="";addSyms(L,"From the industry list");return}
+  if(t.id==="fpIndX"){W.fpInd="";renderComp();return}
+  if(t.id==="fpClear"){if(!confirm("Remove all peers and their figures from this comparison?"))return;const ids=new Set((W.results||[]).map(r=>r.id));W.peers=(W.peers||[]).filter(p=>!(p.resId&&ids.has(p.resId))&&!(W.results||[]).some(r=>sameCo(p.name,r.name)));if(!W.peers.length)W.peers=[bp()];W.results=[];W.peerSetName="";applyResults(true);renderComp();return}
   if(t.id==="ssPrices"&&SITE&&SITE.prices){const f=fillPrices(siteBhav(SITE.prices),false);applyResults(true);const s2=$("rsStatus");if(s2)s2.textContent=`Closing prices for ${fmtPD(SITE.prices.date)} filled for ${f.n} of ${(W.results||[]).length} peers from the ${SITE.prices.exchange} price file.${f.miss.length?` Not found: ${f.miss.join(", ")}. Type their NSE symbol in the card.`:""}`;return}
   if(t.id==="psGh"){const txt=githubSnippet();const done=()=>{const s2=$("rsStatus");if(s2)s2.textContent="Copied. On GitHub, open data/peers.json, paste it inside \"sets\" (add a comma after the set above it) and commit. The scheduled job then keeps these companies up to date."};if(navigator.clipboard)navigator.clipboard.writeText(txt).then(done,()=>prompt("Copy this into data/peers.json:",txt));else prompt("Copy this into data/peers.json:",txt);return}
   if(t.id==="psSave"){const nm=(($("psName")||{}).value||"").trim();if(!nm){alert("Give the set a name first, for example the sector.");return}const S=peerSets();if(S[nm]&&!confirm(`Replace the saved set “${nm}”?`))return;
@@ -3727,12 +3734,10 @@ document.addEventListener("click",e=>{
   if(t.id==="addKpi"){W.kpis.push({name:"",vals:[]});renderComp();return}
   if(t.dataset.rmkpi){W.kpis.splice(+t.dataset.rmkpi,1);renderComp();return}
   if(t.dataset.call){const k="call"+t.dataset.call;W.view[k]=W.view[k]===t.dataset.v?"":t.dataset.v;renderScore();return}
-  if(t.dataset.act==="docx"||t.id==="btnDocx"){downloadDocx(t);return}
   if(t.id==="qfClip"){fillFromClipboard("qf");return}
   if(t.id==="pasteClip"){fillFromClipboard("pulse");return}
   if(t.id==="qfGo"){W.qfOpen=true;const got=parsePaste(($("qfPaste")||{}).value||"");deriveOffer();const out=got.length?"✓ Filled: "+got.join(", ")+". Anything still blank wasn’t on that page: type it in.":"Nothing recognised on that page. Type the numbers in the boxes instead.";renderReportTab();const o=$("qfOut");if(o){o.textContent=out;o.className="small "+(got.length?"good":"bad")}return}
   if(t.dataset.goto){openTab(t.dataset.goto);$("analyser").scrollIntoView({behavior:"smooth"});return}
-  if(t.id==="rtXlsx"){saveXlsx();return}
   if(t.id==="aParse"){const rows=parseAnchorText($("aPaste").value);if(rows.length){W.anchor={rows,file:"Pasted table"};renderAnchor()}else $("aStatus").textContent="Couldn’t find investor rows. Each row needs a name and the amount or shares.";return}
   if(t.id==="aClear"){W.anchor={rows:[],file:""};renderAnchor();return}
   if(t.id==="aAdd"){W.anchor.rows.push({name:"",amt:"",cat:"mf"});renderAnchor();return}
@@ -3743,7 +3748,6 @@ document.addEventListener("click",e=>{
   if(t.dataset.rate){W.view.rating=W.view.rating===t.dataset.rate?"":t.dataset.rate;renderScore();return}
   if(t.id==="btnPdf"||t.dataset.act==="pdf"){downloadPdf(t);return}
   if(t.id==="pasteGo"){const got=parsePaste($("pasteBox").value);$("pasteOut").textContent=got.length?"Filled: "+got.join(", ")+". Check them above.":"Couldn’t recognise anything. Type the numbers instead.";const keep=$("pasteBox").value;renderWorkbench();renderPulse();$("pasteBox").value=keep;$("pasteOut").textContent=got.length?"Filled: "+got.join(", ")+". Check them above.":"Couldn’t recognise anything. Type the numbers instead.";return}
-  if(t.id==="btnXlsx"){saveXlsx();return}
   if(t.id==="vClose"){closeViewer();return}
   if(t.id==="vPrev"){openPage(vPage-1);return}
   if(t.id==="vNext"){openPage(vPage+1);return}
@@ -3780,7 +3784,7 @@ document.addEventListener("input",e=>{
     else if(k==="open"||k==="close"){W.dates=W.dates||{};W.dates[k]=val}
     deriveOffer();renderHead();return}
 });
-document.addEventListener("change",e=>{if(e.target.id==="pfImg"&&e.target.files.length){ocrImages(e.target.files);e.target.value="";return}if(e.target.id==="rsFile"&&e.target.files.length){loadResultsFiles(e.target.files);e.target.value="";return}if(e.target.id==="rsBasis"){W.resBasis=e.target.value;applyResults(true);return}
+document.addEventListener("change",e=>{if(e.target.id==="fpInd"){W.fpInd=e.target.value;renderComp();return}if(e.target.id==="fpQ"&&/—\s*[A-Z0-9&\-_.]+\s*$/.test(e.target.value)){const b2=$("fpAdd");if(b2)b2.click();return}if(e.target.id==="pfImg"&&e.target.files.length){ocrImages(e.target.files);e.target.value="";return}if(e.target.id==="rsFile"&&e.target.files.length){loadResultsFiles(e.target.files);e.target.value="";return}if(e.target.id==="rsBasis"){W.resBasis=e.target.value;applyResults(true);return}
   if(e.target.id==="bhFile"&&e.target.files.length){loadBhav(e.target.files[0]);e.target.value="";return}
   if(e.target.id==="psName"){W.peerSetName=e.target.value;return}
   if(e.target.id==="psImport"&&e.target.files.length){const f=e.target.files[0];e.target.value="";f.text().then(t=>{let o;try{o=JSON.parse(t)}catch(er){alert("That file isn’t an IPOView peer-set file.");return}const sets=o&&o.ipoviewPeerSets;if(!sets){alert("That file isn’t an IPOView peer-set file.");return}const S=peerSets();Object.assign(S,sets);savePeerSets(S);renderComp();const s2=$("rsStatus");if(s2)s2.textContent=`Added ${Object.keys(sets).length} peer set${Object.keys(sets).length>1?"s":""}.`});return}

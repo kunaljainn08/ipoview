@@ -4,6 +4,8 @@ on:
   schedule:
     # 13:45 UTC = 7:15 pm IST, Monday to Friday, after the exchanges publish the day's price file
     - cron: "45 13 * * 1-5"
+    # every two hours: company figures are checked in turns (about 40 minutes per run)
+    - cron: "20 */2 * * *"
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -19,13 +21,15 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Fetch prices and results
+      - name: Fetch prices and company figures
+        env:
+          FUND_BUDGET: "2400"
         run: python scripts/fetch_peer_data.py
       - name: Commit changes
         run: |
@@ -35,6 +39,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes"
           else
-            git commit -m "Peer data update $(date -u +%F)"
+            git commit -q -m "Peer data update $(date -u +'%F %H:%M') UTC"
+            git pull -q --rebase -X theirs origin main || git pull -q --no-rebase origin main
             git push
           fi
