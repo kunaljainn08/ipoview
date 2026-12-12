@@ -4,20 +4,23 @@ IPOView peer data fetcher (runs on GitHub Actions; standard library only).
 
 1. Prices: downloads the latest official end-of-day price file ("bhavcopy")
    from NSE, falling back to BSE, and writes data/prices.json.
-2. Results: for every company listed in data/peers.json, finds the latest
-   annual financial results filed with NSE (the filing for the period ending
-   in March, which contains the full financial year) and saves the XBRL file
-   for each basis (consolidated and standalone) in data/results/.
-   data/results/index.json lists what was saved and where it came from.
+2. Company figures: for NSE-listed companies, finds the latest two year-end
+   results filed with NSE (the filings for periods ending in March, which carry
+   the full financial year), reads the figures from the XBRL as the exchange
+   published them, and writes one small file per company to data/fund/.
+   data/fund/index.json lists every company with its name and industry.
+   Companies are checked in turns, within a time budget per run, so the whole
+   market is covered over a day of runs and then kept up to date.
 
-Nothing is estimated: files are saved exactly as the exchange published them.
-If a download fails, the previous files are kept and the failure is logged.
+Nothing is estimated: figures are read exactly as filed. If a download fails,
+the previous figures are kept and the failure is logged.
 """
 import csv, datetime as dt, gzip, http.cookiejar, io, json, os, re, sys, time, urllib.parse, urllib.request, zipfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DATA = os.path.join(ROOT, "data")
-RES = os.path.join(DATA, "results")
+FUND = os.path.join(DATA, "fund")
+import xml.etree.ElementTree as ET
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -77,9 +80,11 @@ def first_csv_in_zip(blob):
 
 
 # ---------------------------------------------------------------- prices
-def fetch_prices(cli):
-    """Latest NSE bhavcopy (UDiFF format), else BSE. Returns dict or None."""
+def fetch_prices(cli, since=None):
+    """Latest NSE bhavcopy (UDiFF format), else BSE, newer than `since`. Returns dict or None."""
     for d in weekdays_back(8):
+        if since and d <= since:
+            break
         ymd = d.strftime("%Y%m%d")
         url = f"https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{ymd}_F_0000.csv.zip"
         try:
@@ -99,6 +104,8 @@ def fetch_prices(cli):
             log(f"NSE bhavcopy {ymd}: {len(out)} prices")
             return {"exchange": "NSE", "date": d.isoformat(), "source": url, "prices": out}
     for d in weekdays_back(8):
+        if since and d <= since:
+            break
         ymd = d.strftime("%Y%m%d")
         url = f"https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_{ymd}_F_0000.CSV"
         try:
@@ -178,100 +185,345 @@ def pick_annual(entries, keep=2):
     return out
 
 
-def fetch_results(cli, company):
-    sym = company.get("nse")
-    if not sym:
-        log(f"{company.get('name')}: no NSE symbol in peers.json, skipped")
-        return []
-    entries = []
-    # since early 2025, results are filed as "Integrated Filing - Financials"; older years are in the results listing
-    url = ("https://www.nseindia.com/api/integrated-filing-results?index=equities&symbol=" + urllib.parse.quote(sym)
-           + "&period_ended=all&type=" + urllib.parse.quote("Integrated Filing- Financials"))
+
+# ---------------------------------------------------------------- reading XBRL
+def _local(tag):
+    return tag.rsplit("}", 1)[-1] if "}" in tag else tag.split(":")[-1]
+
+
+def parse_xbrl(blob):
+    """Full-year figures from an NSE results XBRL (old results format or integrated filing).
+    Amounts in crore (EPS and face value in rupees). Returns dict or raises ValueError."""
+    root = ET.fromstring(blob)
+    ctx = {}
+    for c in root.iter():
+        if _local(c.tag) != "context":
+            continue
+        cid = c.get("id")
+        d = {"id": cid, "s": None, "e": None, "inst": False, "dim": False}
+        for e in c.iter():
+            n = _local(e.tag)
+            if n == "startDate":
+                d["s"] = (e.text or "").strip()
+            elif n == "endDate":
+                d["e"] = (e.text or "").strip()
+            elif n == "instant":
+                d["e"] = (e.text or "").strip(); d["inst"] = True
+            elif n in ("explicitMember", "typedMember"):
+                d["dim"] = True
+        ctx[cid] = d
+    facts = {}
+    for el in list(root):
+        cr = el.get("contextRef")
+        if not cr:
+            continue
+        facts.setdefault(_local(el.tag), []).append({"c": ctx.get(cr, {}), "v": (el.text or "").strip()})
+
+    def txt(n):
+        return next((f["v"] for f in facts.get(n, []) if f["v"]), None)
+
+    def days(c):
+        try:
+            return (dt.date.fromisoformat(c["e"]) - dt.date.fromisoformat(c["s"])).days
+        except Exception:  # noqa: BLE001
+            return None
+
+    rev_f = [f for f in facts.get("RevenueFromOperations", []) if not f["c"].get("dim")]
+    by_id = {f["c"].get("id"): f["c"] for f in rev_f}
+    cy = py = None
+    fd = by_id.get("FourD")
+    if fd and fd.get("e") and fd["e"][5:7] == "03":
+        cy, py = fd, by_id.get("FiveD")
+    else:
+        yr = sorted([f["c"] for f in rev_f if (days(f["c"]) or 0) >= 350], key=lambda c: c["e"], reverse=True)
+        if yr:
+            cy = yr[0]
+            py = next((c for c in yr if c["e"] < cy["e"]), None)
+    if not cy:
+        raise ValueError("no full-year figures")
+
+    def isnum(v):
+        try:
+            float(v); return True
+        except ValueError:
+            return False
+
+    def num(names, c, inst=False):
+        for n in names:
+            fs = [f for f in facts.get(n, []) if not f["c"].get("dim") and f["v"] != "" and isnum(f["v"])]
+            if inst:
+                f = next((f for f in fs if f["c"].get("inst") and f["c"].get("e") == c["e"]), None) or next((f for f in fs if f["c"].get("id") == c["id"]), None)
+            else:
+                f = next((f for f in fs if f["c"].get("id") == c["id"]), None) or next(
+                    (f for f in fs if not f["c"].get("inst") and f["c"].get("s") == c["s"] and f["c"].get("e") == c["e"]
+                     and not re.fullmatch(r"(?:One|Two|Three)D", f["c"].get("id") or "")), None)
+            if f:
+                return float(f["v"])
+        return None
+
+    cr = lambda v: None if v is None else round(v / 1e7, 4)  # noqa: E731
+    x = {"rev": cr(num(["RevenueFromOperations"], cy)), "revP": cr(num(["RevenueFromOperations"], py)) if py else None,
+         "oi": cr(num(["OtherIncome"], cy)), "fin": cr(num(["FinanceCosts"], cy)),
+         "dep": cr(num(["DepreciationDepletionAndAmortisationExpense", "DepreciationAndAmortisationExpense"], cy)),
+         "pbe": cr(num(["ProfitBeforeExceptionalItemsAndTax"], cy)), "pbt": cr(num(["ProfitBeforeTax"], cy)),
+         "pat": cr(num(["ProfitLossForPeriod", "ProfitLossForThePeriod", "ProfitLossForPeriodFromContinuingOperations"], cy)),
+         "mat": cr(num(["CostOfMaterialsConsumed"], cy)), "pur": cr(num(["PurchasesOfStockInTrade"], cy)),
+         "inv": cr(num(["ChangesInInventoriesOfFinishedGoodsWorkInProgressAndStockInTrade"], cy)),
+         "eps": num(["DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations", "DilutedEarningsLossPerShareFromContinuingOperations", "DilutedEarningsPerShare"], cy),
+         "cap": cr(num(["PaidUpValueOfEquityShareCapital"], cy)), "fv": num(["FaceValueOfEquityShareCapital"], cy)}
+    x["te"] = cr(num(["Equity", "EquityAttributableToOwnersOfParent", "TotalEquity"], cy, True))
+    bn = num(["BorrowingsNoncurrent", "NoncurrentBorrowings"], cy, True)
+    bc = num(["BorrowingsCurrent", "CurrentBorrowings"], cy, True)
+    x["borr"] = cr((bn or 0) + (bc or 0)) if (bn is not None or bc is not None) else None
+    x["cash"] = cr(num(["CashAndCashEquivalents"], cy, True))
+    warn = []
+    if x["te"] is None:
+        oe = num(["OtherEquity"], cy, True)
+        if oe is None:
+            oe = num(["OtherEquity"], cy)
+        if oe is not None and x["cap"] is not None:
+            x["te"] = round(x["cap"] + oe / 1e7, 4)
+    if not (x["fv"] and x["fv"] > 0) and x["cap"] and x["eps"]:
+        po = num(["ProfitOrLossAttributableToOwnersOfParent"], cy)
+        if po is None and x["pat"] is not None:
+            po = x["pat"] * 1e7
+        if po:
+            sh = po / x["eps"]
+            f0 = x["cap"] * 1e7 / sh if sh else 0
+            fv = next((v for v in (1, 2, 5, 10, 100) if abs(f0 / v - 1) < 0.03), None)
+            if fv and sh > 0:
+                warn.append(f"The filing gives face value as {x['fv'] if x['fv'] is not None else 'blank'}; ₹{fv} is worked out from profit ÷ EPS.")
+                x["fv"] = fv
+    nat = txt("NatureOfReportStandaloneConsolidated") or txt("WhetherResultsAreStandaloneOrConsolidated") or ""
+    return {"name": txt("NameOfTheCompany") or txt("NameOfCompany"), "symbol": txt("Symbol"),
+            "basis": "Consolidated" if re.search("consol", nat, re.I) else "Standalone",
+            "fy": "FY" + cy["e"][2:4], "periodEnd": cy["e"], "x": x, "warn": warn}
+
+
+# ---------------------------------------------------------------- companies
+def fsafe(sym):
+    return re.sub(r"[^A-Za-z0-9]", "_", sym)
+
+
+def listings(cli, sym):
+    """Year-end filings with XBRL: the integrated listing (2025 onwards) first; the older results listing
+    only when the integrated one doesn't already give two year-ends."""
+    q = urllib.parse.quote(sym)
+    entries, fails = [], 0
     try:
-        j = json.loads(cli.get(url, referer="https://www.nseindia.com", accept="application/json"))
+        j = json.loads(cli.get("https://www.nseindia.com/api/integrated-filing-results?index=equities&symbol=" + q
+                               + "&period_ended=all&type=" + urllib.parse.quote("Integrated Filing- Financials"),
+                               referer="https://www.nseindia.com", accept="application/json", tries=2))
         rows = j if isinstance(j, list) else j.get("data", [])
         entries += [r for r in rows if "financial" in str(r.get("type") or "financial").lower()]
-    except Exception as e:  # noqa: BLE001
-        log(f"{sym}: integrated filings list failed: {type(e).__name__}")
-    time.sleep(1)
-    for period in ("Annual", "Quarterly"):
-        url = ("https://www.nseindia.com/api/corporates-financial-results?index=equities&symbol="
-               + urllib.parse.quote(sym) + "&period=" + period)
+    except Exception:  # noqa: BLE001
+        fails += 1
+    time.sleep(0.8)
+    picked = pick_annual(entries)
+    per = {}
+    for p in picked:
+        per[p["basis"]] = per.get(p["basis"], 0) + 1
+    if not picked or min(per.values()) < 2:
+        for period in ("Quarterly", "Annual"):
+            try:
+                j = json.loads(cli.get("https://www.nseindia.com/api/corporates-financial-results?index=equities&symbol=" + q
+                                       + "&period=" + period, referer="https://www.nseindia.com", accept="application/json", tries=2))
+                entries += j if isinstance(j, list) else j.get("data", [])
+            except Exception:  # noqa: BLE001
+                fails += 1
+            time.sleep(0.8)
+            picked = pick_annual(entries)
+            if picked and len(picked) >= 2:
+                break
+    return picked, fails
+
+
+def update_company(cli, sym, meta):
+    """Refresh one company's figures. Returns (status, info) where status is ok / none / fail."""
+    path = os.path.join(FUND, fsafe(sym) + ".json")
+    old = {}
+    if os.path.exists(path):
         try:
-            j = json.loads(cli.get(url, referer="https://www.nseindia.com", accept="application/json"))
-            entries += j if isinstance(j, list) else j.get("data", [])
-        except Exception as e:  # noqa: BLE001
-            log(f"{sym}: results list ({period}) failed: {type(e).__name__}")
-        time.sleep(1)
-    saved = []
-    for p in pick_annual(entries):
+            with open(path, encoding="utf-8") as f:
+                old = json.load(f)
+        except Exception:  # noqa: BLE001
+            old = {}
+    picked, fails = listings(cli, sym)
+    if not picked:
+        return ("fail" if fails >= 2 else "none"), old
+    prev = {(y["basis"], y["fy"]): y for b in (old.get("bases") or {}).values() for y in b}
+    bases = {}
+    for p in picked:
         fy = f"FY{str(p['to'].year)[2:]}"
-        fname = f"{sym}_{p['basis']}_{fy}.xml"
-        path = os.path.join(RES, fname)
-        try:
-            blob = cli.get(p["xbrl"], referer="https://www.nseindia.com/")
-            if b"<" not in blob[:200]:
-                raise ValueError("not XML")
-            with open(path, "wb") as f:
-                f.write(blob)
-            saved.append({"name": company.get("name", sym), "nse": sym, "basis": p["basis"], "fy": fy,
-                          "periodEnd": p["to"].isoformat(), "filed": p["filed"], "filing": ("Integrated filing" + (" (revised)" if p["revision"] else "")) if p["integ"] else ("Q4 (includes full year)" if p["q4"] else "Annual"),
-                          "file": "data/results/" + fname, "source": p["xbrl"]})
-            log(f"{sym}: saved {p['basis']} {fy} ({'integrated' + (' revised' if p['revision'] else '') if p['integ'] else ('Q4' if p['q4'] else 'annual')} filing)")
-        except Exception as e:  # noqa: BLE001
-            log(f"{sym}: XBRL download failed ({p['basis']} {fy}): {type(e).__name__}")
-        time.sleep(1)
-    if not saved:
-        log(f"{sym}: no March filing with XBRL found this run; earlier files, if any, are kept")
-    return saved
+        o = prev.get((p["basis"], fy))
+        if not (o and o.get("source") == p["xbrl"]):
+            try:
+                blob = cli.get(p["xbrl"], referer="https://www.nseindia.com/", tries=2)
+                fig = parse_xbrl(blob)
+                o = {"fy": fig["fy"], "periodEnd": fig["periodEnd"], "basis": p["basis"], "filed": p["filed"],
+                     "filing": ("Integrated filing" + (" (revised)" if p["revision"] else "")) if p["integ"] else ("Q4 filing" if p["q4"] else "Annual filing"),
+                     "source": p["xbrl"], "x": fig["x"], "warn": fig["warn"], "xname": fig["name"]}
+            except Exception as e:  # noqa: BLE001
+                log(f"{sym}: {p['basis']} {fy} not read ({type(e).__name__}: {str(e)[:60]})")
+                o = prev.get((p["basis"], fy))
+            time.sleep(0.8)
+        if o:
+            bases.setdefault(p["basis"], []).append(o)
+    if not bases:
+        return "none", old
+    for b in bases:
+        bases[b].sort(key=lambda y: y["periodEnd"], reverse=True)
+        bases[b] = bases[b][:2]
+    xname = next((y.get("xname") for b in bases.values() for y in b if y.get("xname")), None)
+    mname = meta.get("n") or ""
+    if xname and not xname.isupper():
+        name = xname
+    elif mname and not mname.isupper():
+        name = mname
+    else:
+        name = (xname or mname or sym).title().replace(" Ltd", " Ltd").replace(" Limited", " Limited")
+    out = {"sym": sym, "name": name, "industry": meta.get("i", ""), "checked": dt.datetime.now(IST).isoformat(timespec="minutes"), "bases": bases}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    return "ok", out
+
+
+def universe(cli, prices):
+    """Every NSE equity in today's price file, with industries from NSE's Nifty Total Market list."""
+    uni, ind = {}, {}
+    try:
+        rows = read_csv(cli.get("https://nsearchives.nseindia.com/content/indices/ind_niftytotalmarket_list.csv",
+                                referer="https://www.nseindia.com/", tries=2).decode("utf-8", "replace"))
+        for r in rows:
+            if r.get("Symbol"):
+                ind[r["Symbol"]] = (r.get("Industry", ""), r.get("Company Name", ""))
+        log(f"Industry list: {len(ind)} companies (Nifty Total Market)")
+    except Exception as e:  # noqa: BLE001
+        log(f"Industry list not reachable ({type(e).__name__}); industries kept from earlier runs")
+    for sym, v in ((prices or {}).get("prices") or {}).items():
+        uni[sym] = {"n": v.get("n") or sym, "i": ""}
+    for sym, (i, n) in ind.items():
+        uni.setdefault(sym, {"n": n, "i": ""})
+        uni[sym]["i"] = i
+        if n:
+            uni[sym]["n"] = n
+    return uni, set(ind)
 
 
 def main():
-    os.makedirs(RES, exist_ok=True)
-    cfg_path = os.path.join(DATA, "peers.json")
-    cfg = json.load(open(cfg_path, encoding="utf-8")) if os.path.exists(cfg_path) else {"sets": {}}
-    companies = {}
-    for items in cfg.get("sets", {}).values():
-        for c in items:
-            if c.get("nse"):
-                companies[c["nse"]] = c
+    os.makedirs(FUND, exist_ok=True)
+    budget = float(os.environ.get("FUND_BUDGET", "2400"))
+    t0 = time.time()
     cli = Client()
 
-    prices = fetch_prices(cli)
+    try:
+        with open(os.path.join(DATA, "prices.json"), encoding="utf-8") as f:
+            have_prices = json.load(f)
+        since = dt.date.fromisoformat(have_prices["date"])
+    except Exception:  # noqa: BLE001
+        have_prices, since = None, None
+    prices = fetch_prices(cli, since)
     if prices:
-        json.dump(prices, open(os.path.join(DATA, "prices.json"), "w", encoding="utf-8"), separators=(",", ":"))
+        with open(os.path.join(DATA, "prices.json"), "w", encoding="utf-8") as f:
+            json.dump(prices, f, ensure_ascii=False, separators=(",", ":"))
     else:
-        log("No price file could be downloaded; data/prices.json left unchanged")
+        log(f"No newer price file than {since}; data/prices.json kept" if since else "No price file could be downloaded")
+        prices = have_prices
 
-    idx_path = os.path.join(RES, "index.json")
-    index = json.load(open(idx_path, encoding="utf-8")) if os.path.exists(idx_path) else {"items": []}
+    idx_path = os.path.join(FUND, "index.json")
+    try:
+        with open(idx_path, encoding="utf-8") as f:
+            index = json.load(f)
+    except Exception:  # noqa: BLE001
+        index = {"items": {}}
+    items = index.setdefault("items", {})
+
+    uni, big = universe(cli, prices)
+    for sym, m in uni.items():
+        it = items.setdefault(sym, {})
+        if not it.get("f") or not it.get("n"):
+            it["n"] = m["n"]
+        if m["i"]:
+            it["i"] = m["i"]
+    cfg = {}
+    try:
+        with open(os.path.join(DATA, "peers.json"), encoding="utf-8") as f:
+            cfg = json.load(f)
+    except Exception:  # noqa: BLE001
+        pass
+    wanted = {c.get("nse") for s in (cfg.get("sets") or {}).values() for c in s if c.get("nse")}
+    for s in (cfg.get("extra") or []):
+        wanted.add(s)
+
     try:
         nse_session(cli)
     except Exception as e:  # noqa: BLE001
-        # NSE's home page refuses GitHub's servers, but the results listing still answers directly
-        log(f"NSE home page not reachable ({type(e).__name__}); asking the results listing directly")
-    for sym, c in companies.items():
-        got = fetch_results(cli, c)
-        if got:
-            keys = {(g["basis"], g["fy"]) for g in got}
-            index["items"] = [i for i in index["items"] if not (i.get("nse") == sym and (i.get("basis"), i.get("fy")) in keys)] + got
-            # keep only the latest two years per basis for this company; older files are removed
-            mine = sorted([i for i in index["items"] if i.get("nse") == sym], key=lambda i: i.get("periodEnd") or i.get("fy"), reverse=True)
-            keep, seen = [], {}
-            for i in mine:
-                seen[i["basis"]] = seen.get(i["basis"], 0) + 1
-                if seen[i["basis"]] <= 2:
-                    keep.append(i)
-                else:
-                    try:
-                        os.remove(os.path.join(ROOT, i["file"]))
-                    except OSError:
-                        pass
-            index["items"] = [i for i in index["items"] if i.get("nse") != sym] + keep
-        time.sleep(1.5)
-    index["updated"] = dt.datetime.now(IST).isoformat(timespec="minutes")
-    index["log"] = LOG[-200:]
-    json.dump(index, open(idx_path, "w", encoding="utf-8"), indent=1)
+        log(f"NSE home page not reachable ({type(e).__name__}); asking the listings directly")
+
+    now = dt.datetime.now(IST)
+    min_age = dt.timedelta(hours=float(os.environ.get("FUND_MIN_AGE_H", "20")))
+
+    def age_key(sym):
+        ck = items.get(sym, {}).get("ck")
+        return ck or ""
+
+    def due(sym):
+        ck = items.get(sym, {}).get("ck")
+        if not ck:
+            return True
+        try:
+            return now - dt.datetime.fromisoformat(ck) >= min_age
+        except ValueError:
+            return True
+
+    pool = [s for s in items if s in uni or s in wanted]
+    order = sorted(pool, key=lambda s: (0 if s in wanted else 1, 0 if not items[s].get("ck") else 1,
+                                        0 if s in big else 1, age_key(s), s))
+    done = ok = none = fail = 0
+    streak = 0
+    for sym in order:
+        if time.time() - t0 > budget:
+            break
+        if not due(sym):
+            continue
+        status, out = update_company(cli, sym, {"n": items[sym].get("n"), "i": items[sym].get("i", "")})
+        it = items[sym]
+        if status == "fail":
+            fail += 1
+            streak += 1
+            if streak >= 12:
+                log("NSE stopped answering (12 companies in a row); ending this run, the rest wait for the next one")
+                break
+            continue
+        streak = 0
+        it["ck"] = now.isoformat(timespec="minutes")
+        done += 1
+        if status == "ok":
+            ok += 1
+            b = out["bases"]
+            latest = max((y["periodEnd"] for v in b.values() for y in v), default="")
+            it["fy"] = "FY" + latest[2:4] if latest else ""
+            it["b"] = "".join(k[0] for k in sorted(b))
+            it["f"] = "data/fund/" + fsafe(sym) + ".json"
+            pref = b.get("Consolidated") or b.get("Standalone") or []
+            if pref and pref[0]["x"].get("rev") is not None:
+                it["r"] = round(pref[0]["x"]["rev"])
+            if out.get("name"):
+                it["n"] = out["name"]
+        else:
+            none += 1
+            it.pop("f", None) if not os.path.exists(os.path.join(FUND, fsafe(sym) + ".json")) else None
+    have = sum(1 for v in items.values() if v.get("f"))
+    checked = sum(1 for v in items.values() if v.get("ck"))
+    log(f"Companies this run: {done} checked ({ok} with figures, {none} without year-end XBRL), {fail} not reachable. "
+        f"In total {have} companies have figures; {checked} of {len(pool)} checked at least once.")
+    index["updated"] = now.isoformat(timespec="minutes")
+    index["total"] = len(pool)
+    index["checked"] = checked
+    index["have"] = have
+    index["log"] = LOG[-60:]
+    with open(idx_path, "w", encoding="utf-8") as f:
+        json.dump(index, f, ensure_ascii=False, separators=(",", ":"))
     return 0
 
 

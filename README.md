@@ -21,16 +21,16 @@ IPOView helps you read an Indian IPO offer document (RHP, DRHP or prospectus) in
 - **IPO note (PDF and Word):** a 6-page, broker-style IPO note in the company’s colours: header with key data points, issue details sidebar, T+3 timeline, issue composition, shareholding, two verdicts and the crux; rationale and concerns with financial charts; valuation at both ends of the band with peer-implied value and the growth already priced in; and a “Beyond the Broker Note” page with report-card grades, 3-year return scenarios, listing-day scenarios, allotment maths, the post-IPO balance sheet and quality of earnings; competitive edge, questions for management and what to track; risks, financial summary, analyst’s note and the disclaimer at the end.
 - **Excel export** of all inputs, ratios, scores and peer data.
 
-## Peer data from NSE and BSE (automatic)
+## Peer data from NSE (automatic, for any IPO)
 
-The Competitive tab can fill the peer comparison from results filed with the exchanges, so peer figures are not typed by hand.
+The Competitive tab fills the peer comparison from results filed with NSE, so peer figures are not typed by hand.
 
-- **Upload filings:** upload a peer's annual results (the filing for the quarter ended March) as the PDF or the XBRL file from nseindia.com or bseindia.com. IPOView reads the full-year figures on the same basis as the IPO's RHP (consolidated or standalone) and works out growth, gross, EBITDA and PAT margins, ROE, ROCE and debt/equity. Upload the day's bhavcopy (NSE or BSE end-of-day price file) to fill every closing price at once, for P/E, EV/EBITDA and market cap.
-- **Auto-updated peer sets:** a scheduled GitHub Action (`.github/workflows/peer-data.yml`) runs every weekday at 7:15 pm IST. It downloads the NSE closing-price file (BSE if NSE is unavailable) into `data/prices.json`, and the latest annual results XBRL for every company in `data/peers.json` into `data/results/`. In the Competitive tab, choose a set under **Auto-updated sets** and click **Load With Latest Figures**: filings and prices load with nothing to type.
-- **Adding companies:** edit `data/peers.json` on GitHub (set name, company name, NSE symbol) and commit; the job runs on that commit. The **Copy for GitHub** button in the Competitive tab copies the current peers in this format.
-- **Saved sets in the browser:** save the current peers as a named set, load it for the next IPO in the same sector, and download or upload sets to move them between devices.
+- **Company figures for the whole market:** a scheduled GitHub Action (`.github/workflows/peer-data.yml`) runs every two hours and at 7:15 pm IST on weekdays. It downloads NSE's closing-price file into `data/prices.json`, and checks listed companies in turns: for each, it reads the latest two year-end results (FY26 and FY25 where filed) from NSE's XBRL, on both bases where the company files both, and writes the figures to `data/fund/SYMBOL.json`. `data/fund/index.json` lists every company with its name and industry (from NSE's Nifty Total Market list). The first full pass takes about a day; after that each company is rechecked daily.
+- **In the Competitive tab:** when an RHP names its listed peers, IPOView matches them to NSE companies and loads their figures and prices automatically (also the **Load the Peers Named in the RHP** button). Otherwise pick companies by **Industry**, or type any company's name or NSE symbol under **Company**. Growth, margins, ROE, ROCE, debt/equity, P/E, EV/EBITDA and market cap are worked out on the same basis as the RHP (consolidated or standalone).
+- **Upload filings:** a peer's results PDF or XBRL from nseindia.com or bseindia.com can still be uploaded (useful for BSE-only companies), and the day's bhavcopy for prices.
+- **Ready-made and saved sets:** `data/peers.json` holds ready-made sets; sets can also be saved in the browser and downloaded or uploaded.
 
-Files are saved exactly as the exchanges publish them; the job logs anything it could not download in `data/results/index.json` and keeps the previous files. NSE sometimes blocks automated requests; if a run fails, run it again from the Actions tab (**Run workflow**) or upload the filing in the browser.
+Figures are read exactly as filed; nothing is estimated. If NSE doesn't answer, the previous figures are kept and the job tries again on its next run (or run it from the Actions tab).
 
 ## Limits
 
