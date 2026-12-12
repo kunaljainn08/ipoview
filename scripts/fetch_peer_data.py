@@ -133,10 +133,11 @@ def parse_date(s):
     return None
 
 
-def pick_annual(entries):
-    """From NSE results listings, keep the latest filing whose period ends in March,
-    one per basis (consolidated / standalone), that has an XBRL link."""
-    best = {}
+def pick_annual(entries, keep=2):
+    """From NSE results listings, keep the latest filings for periods ending in March (the financial year end),
+    per basis (consolidated / standalone), newest first. A fourth-quarter filing is preferred to the annual one for
+    the same year: it carries both this year's and last year's full-year figures."""
+    groups = {}
     for e in entries:
         xbrl = next((v for k, v in e.items() if isinstance(v, str) and "xbrl" in k.lower() and v.lower().endswith(".xml")), None)
         if not xbrl:
@@ -144,15 +145,21 @@ def pick_annual(entries):
         to = parse_date(e.get("toDate") or e.get("to_date") or "")
         if not to or to.month != 3:
             continue
-        cons = str(e.get("consolidated") or e.get("consolidatedType") or "").lower()
+        cons = str(e.get("consolidated") or "").lower()
         basis = "Standalone" if ("non" in cons or "standalone" in cons) else ("Consolidated" if "consol" in cons else "Standalone")
-        key = (basis,)
+        rel = str(e.get("relatingTo") or e.get("period") or "")
+        q4 = 1 if re.search(r"fourth|q4", rel, re.I) else 0
         filed = e.get("filingDate") or e.get("broadCastDate") or ""
-        cur = best.get(key)
-        if not cur or (to, filed) > (cur["to"], cur["filed"]):
-            best[key] = {"to": to, "filed": filed, "xbrl": xbrl, "basis": basis, "audited": e.get("audited", ""),
-                         "period": e.get("period") or e.get("relatingTo") or ""}
-    return list(best.values())
+        cand = {"to": to, "filed": filed, "xbrl": xbrl, "basis": basis, "audited": e.get("audited", ""), "period": rel, "q4": q4}
+        key = (basis, to)
+        cur = groups.get(key)
+        if not cur or (q4, filed) > (cur["q4"], cur["filed"]):
+            groups[key] = cand
+    out = []
+    for basis in ("Consolidated", "Standalone"):
+        rows = sorted((g for (b, _), g in groups.items() if b == basis), key=lambda g: g["to"], reverse=True)
+        out += rows[:keep]
+    return out
 
 
 def fetch_results(cli, company):
@@ -161,42 +168,35 @@ def fetch_results(cli, company):
         log(f"{company.get('name')}: no NSE symbol in peers.json, skipped")
         return []
     entries = []
-    for period in ("Annual",):
+    for period in ("Annual", "Quarterly"):
         url = ("https://www.nseindia.com/api/corporates-financial-results?index=equities&symbol="
                + urllib.parse.quote(sym) + "&period=" + period)
         try:
             j = json.loads(cli.get(url, referer="https://www.nseindia.com", accept="application/json"))
-            items = j if isinstance(j, list) else j.get("data", [])
-            entries += items
-        except Exception as e:  # noqa: BLE001
-            log(f"{sym}: results list ({period}) failed: {type(e).__name__}")
-    if not pick_annual(entries):
-        url = ("https://www.nseindia.com/api/corporates-financial-results?index=equities&symbol="
-               + urllib.parse.quote(sym) + "&period=Quarterly")
-        try:
-            j = json.loads(cli.get(url, referer="https://www.nseindia.com", accept="application/json"))
             entries += j if isinstance(j, list) else j.get("data", [])
         except Exception as e:  # noqa: BLE001
-            log(f"{sym}: results list (Quarterly) failed: {type(e).__name__}")
+            log(f"{sym}: results list ({period}) failed: {type(e).__name__}")
+        time.sleep(1)
     saved = []
     for p in pick_annual(entries):
         fy = f"FY{str(p['to'].year)[2:]}"
         fname = f"{sym}_{p['basis']}_{fy}.xml"
+        path = os.path.join(RES, fname)
         try:
             blob = cli.get(p["xbrl"], referer="https://www.nseindia.com/")
             if b"<" not in blob[:200]:
                 raise ValueError("not XML")
-            with open(os.path.join(RES, fname), "wb") as f:
+            with open(path, "wb") as f:
                 f.write(blob)
             saved.append({"name": company.get("name", sym), "nse": sym, "basis": p["basis"], "fy": fy,
-                          "periodEnd": p["to"].isoformat(), "filed": p["filed"], "file": "data/results/" + fname,
-                          "source": p["xbrl"]})
-            log(f"{sym}: saved {p['basis']} {fy}")
+                          "periodEnd": p["to"].isoformat(), "filed": p["filed"], "filing": "Q4 (includes full year)" if p["q4"] else "Annual",
+                          "file": "data/results/" + fname, "source": p["xbrl"]})
+            log(f"{sym}: saved {p['basis']} {fy} ({'Q4' if p['q4'] else 'annual'} filing)")
         except Exception as e:  # noqa: BLE001
-            log(f"{sym}: XBRL download failed ({p['basis']}): {type(e).__name__}")
+            log(f"{sym}: XBRL download failed ({p['basis']} {fy}): {type(e).__name__}")
         time.sleep(1)
     if not saved:
-        log(f"{sym}: no annual XBRL found this run; earlier files, if any, are kept")
+        log(f"{sym}: no March filing with XBRL found this run; earlier files, if any, are kept")
     return saved
 
 
@@ -227,7 +227,8 @@ def main():
     for sym, c in companies.items():
         got = fetch_results(cli, c)
         if got:
-            index["items"] = [i for i in index["items"] if not (i.get("nse") == sym and any(g["basis"] == i.get("basis") for g in got))] + got
+            keys = {(g["basis"], g["fy"]) for g in got}
+            index["items"] = [i for i in index["items"] if not (i.get("nse") == sym and (i.get("basis"), i.get("fy")) in keys)] + got
         time.sleep(1.5)
     index["updated"] = dt.datetime.now(IST).isoformat(timespec="minutes")
     index["log"] = LOG[-200:]

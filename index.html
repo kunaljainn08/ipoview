@@ -1754,16 +1754,21 @@ function finishResult(out){const x={...out.x};const man=out.man||{};["te","borr"
 function parseResultsXbrl(xml,file,want){want=want||"Consolidated";const out={file,kind:"xbrl",warn:[]};let doc;try{doc=new DOMParser().parseFromString(xml,"application/xml")}catch(e){out.error="This XBRL file could not be read.";return out}
   if(doc.getElementsByTagName("parsererror").length){out.error="This XBRL file could not be read.";return out}
   const ctx={};[...doc.getElementsByTagNameNS("*","context")].forEach(c=>{const id=c.getAttribute("id");const g=n=>{const e=c.getElementsByTagNameNS("*",n)[0];return e?e.textContent.trim():null};
-    ctx[id]={s:g("startDate"),e:g("endDate")||g("instant"),inst:!!g("instant"),dim:c.getElementsByTagNameNS("*","explicitMember").length+c.getElementsByTagNameNS("*","typedMember").length}});
+    ctx[id]={id,s:g("startDate"),e:g("endDate")||g("instant"),inst:!!g("instant"),dim:c.getElementsByTagNameNS("*","explicitMember").length+c.getElementsByTagNameNS("*","typedMember").length}});
   const facts={};[...doc.documentElement.children].forEach(el=>{const cr=el.getAttribute("contextRef");if(!cr)return;const n=el.localName;(facts[n]=facts[n]||[]).push({c:ctx[cr]||{},v:el.textContent.trim()})});
   const txt=n=>(facts[n]||[]).map(f=>f.v).find(Boolean)||null;
   out.name=txt("NameOfTheCompany")||txt("NameOfCompany")||file.replace(/\.[^.]+$/,"");if(out.name===out.name.toUpperCase())out.name=ttl(out.name);out.symbol=txt("Symbol")||txt("ScripCode")||null;out.sym=out.symbol;
   const nat=txt("NatureOfReportStandaloneConsolidated")||txt("WhetherResultsAreStandaloneOrConsolidated")||"";out.basis=/consol/i.test(nat)?"Consolidated":"Standalone";
   const days=c=>c.s&&c.e?(new Date(c.e)-new Date(c.s))/864e5:null;
-  const yearCtx=Object.values(facts.RevenueFromOperations||[]).map(f=>f.c).filter(c=>!c.dim&&days(c)>=350).sort((a,b)=>String(b.e).localeCompare(String(a.e)));
-  if(!yearCtx.length){out.error="No full-year figures in this XBRL file. Use the filing for the quarter ended March.";return out}
-  const cy=yearCtx[0],py=yearCtx.find(c=>c.e<cy.e);
-  const num2=(names,c,inst)=>{for(const n of names){const f=(facts[n]||[]).find(f=>!f.c.dim&&(inst?(f.c.e===c.e):(f.c.s===c.s&&f.c.e===c.e)));if(f&&f.v!==""&&isFinite(+f.v))return +f.v}return null};
+  // NSE / BSE results XBRL names its periods: OneD current quarter, TwoD previous quarter, ThreeD same quarter last year,
+  // FourD year to date, FiveD previous year to date. Their dates are not always the full year, so the names come first.
+  const revF=(facts.RevenueFromOperations||[]).filter(f=>!f.c.dim);const byId=id=>{const f=revF.find(x=>x.c.id===id);return f?f.c:null};
+  let cy=null,py=null;const ym=end=>end?new Date(end).getMonth()===2:false;
+  if(byId("FourD")&&ym(byId("FourD").e)){cy=byId("FourD");py=byId("FiveD")}
+  else{const yr=revF.map(f=>f.c).filter(c=>days(c)>=350).sort((a,b)=>String(b.e).localeCompare(String(a.e)));if(yr.length){cy=yr[0];py=yr.find(c=>c.e<cy.e)||null}
+    else if(revF.length&&(nat||"")&&/annual|year/i.test(txt("ReportingQuarter")||txt("TypeOfReportingPeriod")||"")){cy=revF.map(f=>f.c).sort((a,b)=>String(b.e).localeCompare(String(a.e)))[0]}}
+  if(!cy){out.error="No full-year figures in this XBRL file. Use the filing for the quarter ended March (it includes the full year).";return out}
+  const num2=(names,c,inst)=>{for(const n of names){const fs=(facts[n]||[]).filter(f=>!f.c.dim&&f.v!==""&&isFinite(+f.v));const f=inst?fs.find(f=>f.c.inst&&f.c.e===c.e)||fs.find(f=>f.c.id===c.id):fs.find(f=>f.c.id===c.id)||fs.find(f=>!f.c.inst&&f.c.s===c.s&&f.c.e===c.e&&!/^(?:One|Two|Three)D$/.test(f.c.id||""));if(f)return +f.v}return null};
   const cr=v2=>v2==null?null:v2/1e7;
   const x={rev:cr(num2(["RevenueFromOperations"],cy)),revP:py?cr(num2(["RevenueFromOperations"],py)):null,oi:cr(num2(["OtherIncome"],cy)),fin:cr(num2(["FinanceCosts"],cy)),dep:cr(num2(["DepreciationDepletionAndAmortisationExpense","DepreciationAndAmortisationExpense"],cy)),
     pbe:cr(num2(["ProfitBeforeExceptionalItemsAndTax"],cy)),pbt:cr(num2(["ProfitBeforeTax"],cy)),pat:cr(num2(["ProfitLossForPeriod","ProfitLossForThePeriod","ProfitLossForPeriodFromContinuingOperations"],cy)),
@@ -1845,7 +1850,12 @@ async function loadSiteSet(name){const st=$("rsStatus");const say=t=>{if(st)st.t
   W.results=W.results||[];let n=0;const miss=[];
   for(const c of list){const files=items.filter(i=>i.nse===c.nse);if(!files.length){miss.push(c.name||c.nse);continue}
     const r={id:"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:c.name||c.nse,sym:c.nse,kind:"xbrl",byBasis:{},man:{},price:"",priceDate:""};
-    for(const f of files){say(`Loading ${c.nse} (${f.basis.toLowerCase()})…`);try{const t=await (await fetch(f.file,{cache:"no-store"})).text();const o=parseResultsXbrl(t,f.file.split("/").pop(),f.basis);if(!o.error){o.filed=f.filed;o.sourceUrl=f.source;r.byBasis[o.basis]=o;r.fy=o.fy;r.file=f.file.split("/").pop();r.x=o.x}}catch(e){console.warn(e)}}
+    // newest year per basis is used; the year before supplies last year's revenue when the newest filing lacks it
+    for(const basis of ["Consolidated","Standalone"]){const fs=files.filter(f=>f.basis===basis).sort((a,b)=>String(b.periodEnd||b.fy).localeCompare(String(a.periodEnd||a.fy)));if(!fs.length)continue;
+      const parsed=[];for(const f of fs.slice(0,2)){say(`Loading ${c.nse} (${basis.toLowerCase()} ${f.fy})…`);try{const t=await (await fetch(f.file,{cache:"no-store"})).text();const o=parseResultsXbrl(t,f.file.split("/").pop(),basis);if(!o.error){o.filed=f.filed;o.sourceUrl=f.source;parsed.push(o)}else console.warn(f.file,o.error)}catch(e){console.warn(e)}}
+      if(!parsed.length)continue;const o=parsed[0];const prev=parsed[1];
+      if(!fin(o.x.revP)&&prev&&fin(prev.x.rev)&&+String(prev.fy).slice(2)===+String(o.fy).slice(2)-1){o.x={...o.x,revP:prev.x.rev};o.revPFrom=prev.file;const o2=finishResult(o);Object.assign(o,o2)}
+      r.byBasis[o.basis]=o;if(!r.fy||o.basis===resWant()){r.fy=o.fy;r.file=o.file;r.x=o.x}}
     if(!Object.keys(r.byBasis).length){miss.push(c.name||c.nse);continue}
     const i=W.results.findIndex(x=>sameCo(x.name,r.name));if(i>=0){const o=W.results[i];W.results[i]={...r,id:o.id,man:o.man||{},price:o.price,priceDate:o.priceDate,priceSrc:o.priceSrc}}else W.results.push(r);n++}
   let pm="";if(S.prices){const f=fillPrices(siteBhav(S.prices),true);pm=` Prices: ${S.prices.exchange} close on ${fmtPD(S.prices.date)} (${f.n} matched).`}
