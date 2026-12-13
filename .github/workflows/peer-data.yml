@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: peer-data
@@ -42,4 +43,15 @@ jobs:
             git commit -q -m "Peer data update $(date -u +'%F %H:%M') UTC"
             git pull -q --rebase -X theirs origin main || git pull -q --no-rebase origin main
             git push
+          fi
+      - name: Start the next run while companies are still waiting for their first check
+        # GitHub often skips scheduled runs, so each run hands over to the next until every company has been checked
+        # once. It stops when none are left, or when a run made no progress (for example, if NSE stops answering).
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read left progress < <(python -c "import json;j=json.load(open('data/fund/index.json'));print(j.get('total',0)-j.get('checked',0), j.get('lastRunChecked',0))")
+          echo "Companies not yet checked: $left; checked in this run: $progress"
+          if [ "$left" -gt 0 ] && [ "$progress" -ge 20 ]; then
+            gh workflow run peer-data.yml --ref main && echo "Next run started"
           fi
