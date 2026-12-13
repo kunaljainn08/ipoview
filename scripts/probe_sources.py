@@ -16,25 +16,29 @@ def get(url,ref=None,acc="*/*"):
 def show(label,url,**k):
     s,ct,b=get(url,**k);print(f"\n### {label}\n{url}\nstatus={s} type={ct} bytes={len(b)}\n{b[:600].decode('utf-8','replace')}",flush=True);time.sleep(2);return s,b
 
-import re
-B="https://www.nseindia.com/api/"
-def jget(url):
-    s,ct,b=get(url,ref="https://www.nseindia.com",acc="application/json");time.sleep(1.5)
-    try:return json.loads(b)
-    except Exception:print("not json",s,b[:200]);return []
-def dump(sym,want_q):
-    rows=jget(B+"integrated-filing-results?index=equities&symbol="+sym+"&period_ended=all&type=Integrated%20Filing-%20Financials")
-    rows=rows if isinstance(rows,list) else rows.get("data",[])
-    print("\n####",sym,len(rows),sorted(set((r.get("qe_Date"),r.get("consolidated")) for r in rows))[:12])
-    m=[r for r in rows if str(r.get("qe_Date","")).upper()==want_q and r.get("consolidated")=="Standalone"] or [r for r in rows if str(r.get("qe_Date","")).upper()==want_q]
-    if not m:return
-    s2,ct,b=get(m[0]["xbrl"],ref="https://www.nseindia.com");t=b.decode("utf-8","replace");time.sleep(1.5)
-    print("ROOT",re.findall(r'<!--[^>]*-->',t[:400]),len(t))
-    for cid,body in re.findall(r'<xbrli:context id="([^"]+)">(.*?)</xbrli:context>',t,re.S)[:8]:
-        print("  ctx",cid,re.findall(r'<xbrli:(startDate|endDate|instant)>([^<]+)<',body),"dim" if "Member" in body else "")
-    for mm in re.finditer(r'<in-[\w-]+:(\w+)\b([^>]*)>([^<]{1,40})<',t):
-        n,attrs,v=mm.groups();cr=re.search(r'contextRef="([^"]+)"',attrs)
-        if cr and cr.group(1) in ("FourD","OneD","OneI","FiveD") and re.match(r'^-?[0-9.]+$|^[A-Za-z ]+$',v):print("  ",cr.group(1),n,v)
-dump("KOTAKBANK","31-MAR-2026")
-dump("KSB","31-DEC-2025")
+import re,urllib.request,urllib.parse
+UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
+def peek(label,url,ref="https://www.sebi.gov.in/",data=None):
+    try:
+        h={"User-Agent":UA,"Referer":ref,"Accept":"text/html,application/xhtml+xml,*/*"}
+        if data:h.update({"Content-Type":"application/x-www-form-urlencoded","X-Requested-With":"XMLHttpRequest"})
+        req=urllib.request.Request(url,data=data,headers=h)
+        with urllib.request.urlopen(req,timeout=40) as r:b=r.read();s=r.status;ct=r.headers.get("Content-Type")
+    except Exception as e:
+        s=getattr(e,"code",type(e).__name__);b=b"";ct=""
+    t=b.decode("utf-8","replace")
+    print(f"\n### {label}\n{url}\nstatus={s} type={ct} bytes={len(b)}",flush=True)
+    rows=re.findall(r"<tr[^>]*>(.*?)</tr>",t,re.S)
+    for r in rows[:12]:
+        cells=[re.sub(r"<[^>]+>","",c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>",r,re.S)]
+        hrefs=re.findall(r'href=["\']([^"\']+)',r)
+        if cells:print("  ROW",cells[:3],hrefs[:1])
+    return t
+t=peek("listing","https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=11")
+data=urllib.parse.urlencode({"nextValue":"1","next":"n","search":"","fromDate":"","toDate":"","fromYear":"","toYear":"","deptId":"","sid":"3","ssid":"15","smid":"11","ssidhidden":"15","intmid":"-1","sText":"Public Issues","ssText":"Red Herring Documents filed with ROC","smText":"","doDirect":"1"}).encode()
+peek("ajax next page","https://www.sebi.gov.in/sebiweb/ajax/home/getnewslistinfo.jsp",data=data)
+m=re.search(r'href=["\'](https://www\.sebi\.gov\.in/filings/public-issues/[^"\']+)',t)
+if m:
+    d=peek("detail",m.group(1))
+    print("  pdf links:",re.findall(r'(?:src|href|file)=["\']?([^"\'\s>]+\.pdf[^"\'\s>]*)',d)[:5])
 import sys;sys.exit(0)
