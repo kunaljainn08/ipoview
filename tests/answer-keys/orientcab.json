@@ -1,0 +1,71 @@
+{
+ "company": "Orient Cables (India) Limited",
+ "unit": "₹ million",
+ "key": {
+  "rev": {
+   "FY24": 657.77,
+   "FY25": 824.96,
+   "FY26": 1171.65
+  },
+  "fin": {
+   "FY24": 5.57,
+   "FY25": 12.5,
+   "FY26": 19.09
+  },
+  "dep": {
+   "FY24": 6.11,
+   "FY25": 6.56,
+   "FY26": 14.72
+  },
+  "pat": {
+   "FY24": 40.07,
+   "FY25": 53.32,
+   "FY26": 53.56
+  },
+  "cfo": {
+   "FY24": 42.18,
+   "FY25": -9.79,
+   "FY26": -26.64
+  },
+  "cfi": {
+   "FY24": -32.69,
+   "FY25": -59.82,
+   "FY26": -63.58
+  },
+  "cff": {
+   "FY24": -6.1,
+   "FY25": 63.11,
+   "FY26": 101.66
+  },
+  "debt": {
+   "FY24": 36.73,
+   "FY25": 113.45,
+   "FY26": 234.19
+  }
+ },
+ "objects": [
+  [
+   "Funding of capital expenditure requirements of our Company t",
+   91.5
+  ],
+  [
+   "Repayment or prepayment, in full or in part, of all or a por",
+   155.5
+  ],
+  [
+   "General Corporate Purposes",
+   null
+  ]
+ ],
+ "peers": [
+  "RR Kabel Limited",
+  "Polycab India Limited",
+  "Finolex Cables Limited",
+  "Havells India Limited",
+  "KEI Industries Limited",
+  "Paramount Communications",
+  "Birla Cable Limited",
+  "Sterlite Technologies"
+ ],
+ "note": "finance costs from restated P&L p.304 (auto key used a cash-flow line)"
+}

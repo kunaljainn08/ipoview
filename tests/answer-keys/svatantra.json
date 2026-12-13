@@ -1,0 +1,49 @@
+{
+ "company": "Svatantra Microfin Limited",
+ "unit": "₹ million",
+ "key": {
+  "rev": {
+   "FY24": 2429.23,
+   "FY25": 3441.02,
+   "FY26": 4120.91
+  },
+  "fin": {
+   "FY24": 967.07,
+   "FY25": 1240.63,
+   "FY26": 1246.04
+  },
+  "dep": {
+   "FY24": 16.19,
+   "FY25": 26.87,
+   "FY26": 32.26
+  },
+  "pat": {
+   "FY24": 345.14,
+   "FY25": 445.38,
+   "FY26": 649.4
+  },
+  "cfo": {
+   "FY24": null,
+   "FY25": null,
+   "FY26": null
+  },
+  "cfi": {
+   "FY24": null,
+   "FY25": null,
+   "FY26": null
+  },
+  "cff": {
+   "FY24": null,
+   "FY25": null,
+   "FY26": null
+  }
+ },
+ "objects": [
+  [
+   "Augmenting our Company’s Tier I capital base to meet our fut",
+   null
+  ]
+ ],
+ "peers": [],
+ "note": "checked against the restated statements (pdftotext) and by hand where they differed"
+}

@@ -595,7 +595,11 @@ td input.auto{background:var(--good-soft);border-color:#9BD3B4}
 .small.good{color:var(--good)}.small.bad{color:var(--warn)}
 .pf textarea{min-height:90px;width:100%}.pf select{font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .pf .psbar.site{border-style:solid;background:var(--brand-soft,#E6F1F1)}
-.rhpurl{margin:0 0 12px}.rhpurl .fld{display:block}.rhpurl input{width:100%;max-width:760px}
+.rhpurl{margin:0 0 12px}
+.sebil{margin:8px 0 4px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-size:12.5px}.sebil ul{margin:4px 0 0 16px;padding:0}.sebil li{margin:2px 0}
+.chkl{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px;background:var(--surface)}.chkl.warn{border-color:#E0B455;background:#FFF8E8}.chkl.ok{border-color:#9CCFB0;background:#F1FAF4}
+.chkl ul{margin:6px 0 0 18px;padding:0}.chkl li{margin:3px 0;font-size:13px}
+.rep2 .vk{font-size:11px;font-weight:700;margin-left:4px}.rep2 .vk.ok{color:#2E7D4F}.rep2 .vk.warn{color:#B7791F}.rep2 .vk.typed{color:#5A6B8C}.rhpurl .fld{display:block}.rhpurl input{width:100%;max-width:760px}
 .psbar.find{border-style:solid;border-color:var(--brand,#0E5A5F);background:var(--surface)}
 .psbar.find input{font:inherit;font-size:12.5px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .fpick{margin:-4px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft,#F6F8F8)}
@@ -655,6 +659,7 @@ button.link:hover{color:var(--ink)}
     </label>
     <label class="small-drop2" id="aDrop2"><input type="file" id="aFile2" accept=".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#E1EFEF"/><path d="M13 7v12M7 13h12" stroke="#0E5A5F" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>Add the anchor book (optional)</b><span class="muted small" id="aStatus2">The anchor allocation PDF from BSE or NSE</span></span></label>
     <label class="small-drop2" id="cDrop2"><input type="file" id="cFile2" accept=".pdf,application/pdf"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#E1EFEF"/><path d="M13 7v12M7 13h12" stroke="#0E5A5F" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>Add the capital structure (optional)</b><span class="muted small" id="cStatus2">The Capital Structure chapter PDF</span></span></label>
+    <div id="sebiList" class="sebil" hidden></div>
     <div id="readStatus" class="small muted" hidden><span id="readText">Opening…</span><div class="meter"><i id="readBar"></i></div></div>
     <div class="or">or</div>
     <button class="btn" id="sample" style="width:100%">Explore with sample numbers</button>
@@ -1072,6 +1077,8 @@ async function loadFile(file){
   const SH=safe(()=>extractShares(pages,sec,F,FIN),null);D.shares=SH;if(SH)W.offer.shares=+SH.post.toFixed(4);
   D.biz=safe(()=>extractBusiness(pages,sec),{strengths:[],strategies:[],objects:[]});
   D.uses=safe(()=>extractObjects(pages,sec),null);
+  if(D.uses&&D.uses.objects)D.uses.objects.forEach(o=>{o.label=cleanObjLabel(o.label)});
+  if(!D.uses||!D.uses.objects||!D.uses.objects.length){const one=safe(()=>objectsFromText(pages),null);if(one)D.uses={...(D.uses||{}),...one}}
   D.basis=safe(()=>{const t=pages.join(" ");const c=(t.match(/Restated\s+Consolidated/gi)||[]).length,st=(t.match(/Restated\s+Standalone/gi)||[]).length;return c||st?(c>=st?"Consolidated":"Standalone"):null},null);
   if(D.uses&&D.uses.objects.length){D.biz.objects=D.uses.objects;if(D.uses.repay&&fin(D.uses.repay.amt)){W.debtRepay=D.uses.repay.amt;W.src=W.src||{};W.src.repay="rhp"}}
   deriveOffer();
@@ -1092,6 +1099,7 @@ async function loadFile(file){
   st(`Done: ${pages.length} pages read.${FIN?" Financials found for "+FIN.rows.map(r=>r.label).join(", ")+".":" Financials need to be entered in the Workbench."}`);
   safe(()=>renderAll());
   siteData().then(()=>autoRhpPeers()).catch(e=>console.warn(e));
+  autoRhpUrl(file.name);
   openTab("report");
   document.getElementById("analyser").scrollIntoView({behavior:"smooth"});
 }
@@ -1874,7 +1882,14 @@ async function loadBhav(file){const st=$("rsStatus");const say=t=>{if(st)st.text
 /* ---- data kept up to date by the scheduled GitHub job (data/prices.json, data/peers.json, data/results/) ---- */
 let SITE=null;
 async function siteData(){if(SITE)return SITE;const get=async u=>{try{const r=await fetch(u,{cache:"no-store"});if(!r.ok)return null;return await r.json()}catch(e){return null}};
-  const [prices,peers,fund]=await Promise.all([get("data/prices.json"),get("data/peers.json"),get("data/fund/index.json")]);SITE={prices,peers,fund,index:fund};return SITE}
+  const [prices,peers,fund,rhps]=await Promise.all([get("data/prices.json"),get("data/peers.json"),get("data/fund/index.json"),get("data/rhps.json")]);SITE={prices,peers,fund,index:fund,rhps};return SITE}
+// the RHP's address on SEBI: by SEBI's file number in the uploaded file's name, else by company name
+function sebiFor(fileName,company){const L=(SITE&&SITE.rhps&&SITE.rhps.items)||[];if(!L.length)return null;const id=(String(fileName||"").match(/(\d{11,15})/)||[])[1];
+  return (id&&L.find(i=>i.id===id))||(company?L.find(i=>i.kind==="rhp"&&i.pdf&&sameCo(i.company,company)):null)||null}
+async function autoRhpUrl(fileName){try{await siteData();if(W.rhpUrl&&!W.rhpUrlAuto)return;const it=sebiFor(fileName,W.company||(D&&D.F&&D.F.name&&D.F.name.v));if(it&&it.pdf){W.rhpUrl=it.pdf;W.rhpUrlAuto=it;if(typeof renderReportTab==="function")safeR(renderReportTab)}}catch(e){console.warn(e)}}
+const safeR=f=>{try{f()}catch(e){console.warn(e)}};
+async function sebiList(){const el=document.getElementById("sebiList");if(!el)return;await siteData();const L=((SITE&&SITE.rhps&&SITE.rhps.items)||[]).filter(i=>i.kind==="rhp").slice(0,8);if(!L.length){el.hidden=true;return}
+  el.hidden=false;el.innerHTML=`<div class="small"><b>Latest RHPs filed with SEBI</b> <span class="muted">(download one, then upload it here)</span></div><ul>${L.map(i=>`<li><a href="${esc(i.pdf||i.page)}" target="_blank" rel="noopener">${esc(i.company)}</a> <span class="muted">${esc(i.date)}</span></li>`).join("")}</ul>`}
 const fmtPD=d=>{const x=new Date(d);return isNaN(x)?String(d||""):x.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})};
 // the job's price list, in the same shape as an uploaded bhavcopy
 const siteBhav=P=>({rows:Object.entries(P.prices||{}).map(([sym,v2])=>({sym,code:v2.code||"",name:v2.n||"",ser:"",close:v2.c,date:P.date,isin:v2.isin||""})),date:fmtPD(P.date),src:P.exchange||"NSE",file:"data/prices.json"});
@@ -2550,26 +2565,28 @@ function renderAnchorOut(){
 }
 
 /* ================= automatic financials from the offer document ================= */
+// row numbering in statements: "IX Profit…", "(v) Restated…", "a) Current tax", "2. Revenue", "A Revenue"
+const stripRowNo=t=>String(t||"").replace(/^\s*[-–−•]\s+/,"").replace(/^\s*(?:\(?(?:[ivx]{1,5}|[a-h]|\d{1,2})[.)]\s+|\((?:[ivx]{1,5}|[a-h]|\d{1,2})\)\s*|(?:X{0,3}(?:IX|IV|V?I{0,3}))\s+(?=[A-Z(])|[A-H]\s+(?=[A-Z][a-z]))/,"").trim();
 const FROWS=[
   ["rev",/^(?:Revenue from operations|Revenue from Operations|Total revenue from operations)\b/i],
   ["ebitda",/^(?:EBITDA|Operating EBITDA|Earnings before interest,? tax(?:es)?,? depreciation(?: and amorti[sz]ation)?|Operating Profit)\b(?!\s*(?:margin|%|\(%|excluding|adjusted|before|after|pre[- ]|post[- ]|to\b|growth|per\b))/i],
   ["pat",/^(?:Restated\s+)?(?:Net\s+)?(?:Profit|Profit\s*\/\s*\(loss\)|\(Loss\)\s*\/\s*profit|Profit\s*\(loss\))\s*(?:after tax|for the (?:year|period))\b|^(?:PAT|Profit after tax|Net Profits?)\b(?!\s*(?:margin|%))/i],
   ["pbt",/^(?:Restated\s+)?(?:Profit|Profit\s*\/\s*\(loss\))\s*before tax\b|^PBT\b/i],
-  ["nw",/^(?:Net worth|Equity attributable to (?:the )?(?:equity )?(?:share)?(?:holders|owners) of|Total Shareholders['’]? (?:fund|funds|equity))\b/i],
+  ["nw",/^(?:Net worth(?!\s*\/\s*(?:internal|accrual))(?!\s*(?:and|&)\s*internal)|Equity attributable to (?:the )?(?:equity )?(?:share)?(?:holders|owners) of|Total Shareholders['’]? (?:fund|funds|equity))\b/i],
   ["te",/^Total equity\b(?! attributable to non)/i],
   ["eq",/^Equity share capital\b/i],
   ["oe",/^Other equity\b/i],
-  ["debt",/^(?:Total borrowings|Total debt|Gross borrowings|Borrowings \(including current maturities[^)]*\))\b/i],
+  ["debt",/^(?:Total borrowings|Total debt|Gross borrowings|Borrowings \(including current maturities[^)]*\))\b(?!\s*\(?\s*(?:repayable|secured|unsecured|on demand|from|of\b|current|non[- ]current|short|long))/i],
   ["ltb",/^(?:Non[- ]current borrowings|Long[- ]term borrowings|Borrowings\s*[-–]\s*non[- ]current)\b/i],
   ["stb",/^(?:Current borrowings|Short[- ]term borrowings|Borrowings\s*[-–]\s*current)\b/i],
-  ["dep",/^Depreciation(?: and amorti[sz]ation)?(?: expenses?)?\b/i],
-  ["fin",/^(?:Finance costs?|Interest(?: expenses?| cost)?)\b/i],
+  ["dep",/^(?:Depreciation(?:\s*(?:and|&|,)\s*amorti[sz]ation)?(?:\s*(?:and|&)\s*impairment)?(?:\s+expenses?)?|Depreciation\s*\/\s*Amorti[sz]ation)\b(?!\s*(?:on|of|for|in|charge on|written|adjust))/i],
+  ["fin",/^(?:Finance costs?|Interest(?: expenses?| costs?))\b(?!\s*(?:on|paid|received|income|accrued|capitali))/i],
   ["oi",/^Other income\b/i],
   ["ncf",/^Net (?:increase|decrease|\(?decrease\)?|\(?increase\)?)\s*(?:\/\s*\(?(?:increase|decrease)\)?)?\s*in\s+cash and cash equivalents?\b/i],
   ["exc",/^Exceptional items?\b(?!.{0,20}\band tax)/i],
-  ["cfo",/^Net cash (?:flows? )?(?:(?:generated )?from\s*\/\s*\(?used\s*in\)?|(?:\(?used in\)?)\s*\/\s*(?:generated )?from|generated from|from|used in|\(used in\)\s*\/\s*generated from|generated from\s*\/\s*\(used in\)|generated\s*\/\s*\(used\) (?:in|from))\s*operating activities/i],
-  ["cfi",/^Net cash (?:flows? )?(?:(?:generated )?from\s*\/\s*\(?used\s*in\)?|(?:\(?used in\)?)\s*\/\s*(?:generated )?from|generated from|from|used in|\(used in\)\s*\/\s*generated from|generated from\s*\/\s*\(used in\)|generated\s*\/\s*\(used\) (?:in|from)|\(used in\)|used\s*\/\s*\(?generated\)? (?:in|from))\s*investing activities/i],
-  ["cff",/^Net cash (?:flows? )?(?:(?:generated )?from\s*\/\s*\(?used\s*in\)?|(?:\(?used in\)?)\s*\/\s*(?:generated )?from|generated from|from|used in|\(used in\)\s*\/\s*generated from|generated from\s*\/\s*\(used in\)|generated\s*\/\s*\(used\) (?:in|from)|\(used in\)|used\s*\/\s*\(?generated\)? (?:in|from))\s*financing activities/i],
+  ["cfo",/^Net cash\b(?:(?!\bbefore\b|\bper\b).){0,70}?\boperating\s+activities\b/i],
+  ["cfi",/^Net cash\b(?:(?!\bbefore\b|\bper\b).){0,70}?\binvesting\s+activities\b/i],
+  ["cff",/^Net cash\b(?:(?!\bbefore\b|\bper\b).){0,70}?\bfinancing\s+activities\b/i],
   ["capex",/^(?:Purchase|Acquisition|Payments?\s+(?:for|towards)\s+(?:the\s+)?(?:purchase|acquisition))\s+of\s+(?:property,?\s*plant\s*(?:and|&)\s*equipment|PPE|fixed assets|tangible assets)/i],
   ["cash",/^Cash and (?:cash equivalents|bank balances)\b(?!.{0,12}\b(?:at the|for the|in the|comprise|includ))/],
   ["rec",/^Trade receivables\b/i],
@@ -2577,13 +2594,14 @@ const FROWS=[
 ];
 const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
 function headerTokens(text){
-  const T=[];const add=(i,kind,y)=>T.push({i,kind,y});let m;
+  const T=[];let m;const add=(i,kind,y)=>T.push({i,kind,y,e:m?m.index+m[0].length:i+12});
   const y4=s=>{s=+s;return s<100?2000+s:s};
   const rs=[[/\b(?:H[12]|Q[1-4]|[369]M)\s*FY\s*'?(\d{2,4})\b/gi,"stub",1],
     [/(?<!(?:[HQ][1-4]|[369]M)\s?)(?:Fiscal(?:\s+Year)?|(?<![A-Za-z])FY|F\.Y\.|Financial\s+Year)\s*'?(20\d{2}|\d{2})(?:\s*[-–]\s*'?(\d{2,4}))?\b/gi,"fy",0],
     [/\b(?:31(?:st)?\s+March,?\s*|March\s+31,?\s*)(20\d{2})\b/gi,"fy",1],
-    [/\b(\d{1,2})[-\s]([A-Za-z]{3})[A-Za-z]*[-\s,]*'?(\d{2}|20\d{2})\b/g,"date",0],
+    [/\b(\d{1,2})[-\s]([A-Za-z]{3})[A-Za-z]*[-\s,]*'?(20\d{2}|\d{2})\b/g,"date",0],
     [/\b(January|February|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s*(20\d{2})\b/gi,"stub2",0],
+    [/\b\d{1,2}(?:st|nd|rd|th)\s+(January|February|April|May|June|July|August|September|October|November|December),?\s*(20\d{2})\b/gi,"stub2",0],
     [/\b(three|six|nine|3|6|9)\s*months?\b/gi,"months",0]];
   for(const [re,kind] of rs){re.lastIndex=0;while((m=re.exec(text))){
     if(kind==="stub")add(m.index,"stub",y4(m[1]));
@@ -2593,12 +2611,19 @@ function headerTokens(text){
     else if(kind==="stub2")add(m.index,"stub",+m[2]);
     else if(kind==="months")add(m.index,"months",0);
   }}
-  {const spans=T.map(t=>[t.i,t.i+12]);const re=/\b(20\d{2})\b/g;let mm;const bare=[];while((mm=re.exec(text))){const i=mm.index;if(!spans.some(([a,b])=>i>=a&&i<b+8))bare.push({i,kind:"fy",y:+mm[1]})}if(bare.length>=2)T.push(...bare)}
+  {const spans=T.map(t=>[t.i,t.e]);const re=/\b(20\d{2})\b/g;let mm;const bare=[];while((mm=re.exec(text))){const i=mm.index;if(!spans.some(([a,b])=>i>=a&&i<b))bare.push({i,kind:"fy",y:+mm[1]})}if(bare.length>=2)T.push(...bare)}
   T.sort((a,b)=>a.i-b.i);
   const firstFy=T.find(t=>t.kind==="fy");
   const mo=T.find(t=>t.kind==="months"&&(!firstFy||t.i<firstFy.i)&&!/^12/.test(text.slice(t.i,t.i+2)));
   let out=T.filter(t=>t.kind!=="months");
-  if(mo){out=out.filter(t=>t.kind!=="stub");out.push({i:mo.i,kind:"stub",y:0});out.sort((a,b)=>a.i-b.i)}
+  if(mo){out=out.filter(t=>t.kind!=="stub");const fys=out.filter(t=>t.kind==="fy");const desc=fys.length>=2&&fys.every((t,k)=>k===0||t.y<fys[k-1].y);
+    // "for the three/six months" names a stub column but not where it is: with years newest-first it is the leftmost
+    // column (RHP convention), with years oldest-first it is the last
+    out.push({i:desc?-1:1e9,kind:"stub",y:0});out.sort((a,b)=>a.i-b.i)}
+  // stub headings printed on a lower line than the year headings still belong to the leftmost column when the years run
+  // newest-first (RHP convention)
+  {const fys=out.filter(t=>t.kind==="fy");const desc=fys.length>=2&&fys.every((t,k)=>k===0||t.y<fys[k-1].y);
+   if(desc){const st=out.filter(t=>t.kind==="stub");if(st.length&&out.indexOf(st[st.length-1])>out.indexOf(fys[0]))out=[...st,...out.filter(t=>t.kind!=="stub")]}}
   const ded=[];out.forEach(t=>{const l=ded[ded.length-1];if(!(l&&l.kind===t.kind&&l.y===t.y&&t.i-l.i<25))ded.push(t)});
   return ded;
 }
@@ -2620,10 +2645,12 @@ function extractFinancials(pages,sec){
   const docUnit=(()=>{const c={};ranges.forEach(([a,b])=>{for(let p=a;p<=b;p++){const u=unitOf(pages[p-1]);if(u)c[u]=(c[u]||0)+1}});const best=Object.entries(c).sort((x,y)=>y[1]-x[1])[0];return best?+best[0]:10})();
   const cand={};
   ranges.forEach(([a,b,src],ri)=>{for(let p=a;p<=b;p++){
-    const lines=pages[p-1].split("\n");const unit=unitOf(pages[p-1])||docUnit;
+    const lines=pages[p-1].split("\n");const unit=unitOf(pages[p-1])||docUnit;let sect=stmtPage(pages,p)?sectAtStart(pages,p):null;const isStmt=stmtPage(pages,p);
     lines.forEach((ln,li)=>{
-      let clean=ln.replace(/^\s*(?:\(?[a-z0-9ivx]{1,3}[.)]\s+)/i,"").replace(/\s+/g," ").trim();
+      let clean=stripRowNo(ln.replace(/\s+/g," ").trim());
+      if(/^(?:\(?\w{1,3}[.)]\s*)?Non[- ]current liabilities\b/i.test(clean))sect="ltb";else if(/^(?:\(?\w{1,3}[.)]\s*)?Current liabilities\b/i.test(clean))sect="stb";else if(/^(?:\(?\w{1,3}[.)]\s*)?(?:Equity|Total equity and liabilities|Assets)\b/i.test(clean))sect=null;
       let key=(FROWS.find(([,re])=>re.test(clean))||[])[0];
+      if(!key&&sect&&/^Borrowings\b(?!\s*(?:\(|from|of))/i.test(clean)&&isStmt)key=sect;
       if(!key&&li>0&&/^[a-z(]/.test(clean)){const joined=(lines[li-1].replace(/\s+/g," ").trim()+" "+clean);const k2=(FROWS.find(([,re])=>re.test(joined))||[])[0];if(k2){key=k2;clean=joined}}
       if(!key&&li+1<lines.length){const nx=lines[li+1].replace(/\s+/g," ").trim();const nt0=numTail(clean);if(nt0&&nt0.label&&/^[a-z(]/.test(nx)&&nx.length<80&&!/\d{2,}/.test(nx)){const j=nt0.label+" "+nx;const k2=(FROWS.find(([,re])=>re.test(j))||[])[0];if(k2){key=k2;clean=clean.replace(nt0.label,j)}}}
       if(!key)return;
@@ -2633,13 +2660,16 @@ function extractFinancials(pages,sec){
       const scan=pool=>{const out=[];let st=false;for(const h of pool){const tk=headerTokens(h);if(tk.length){out.unshift(h);st=true}else if(st)break;if(out.length>4)break}return out};
       hdr=scan(lines.slice(0,li).reverse());if(!hdr.length&&p>1)hdr=scan(pages[p-2].split("\n").slice(-30).reverse());
       const toks=headerTokens(hdr.join("   "));if(!toks.length)return;
-      let nums=nt.nums.slice();
-      if(nums.length===toks.length+1&&Number.isInteger(nums[0])&&Math.abs(nums[0])<100)nums=nums.slice(1);
-      if(nums.length!==toks.length)return;
-      const keep=fyKeep(toks);const vals={};toks.forEach((t,i)=>{if(keep[i]&&vals[t.y]==null)vals[t.y]=nums[i]});
+      let nums=nt.nums.slice();const keep=fyKeep(toks);const nfy=keep.filter(Boolean).length;
+      const fyY=toks.filter((t,i)=>keep[i]).map(t=>t.y);const descY=fyY.length>=2&&fyY.every((y,i)=>i===0||y<fyY[i-1]);
+      const stubRight=toks.some((t,i)=>t&&t.kind==="stub"&&i>keep.lastIndexOf(true));
+      let vals={};
+      if(descY&&!stubRight&&nums.length>=toks.length&&nums.length>nfy){vals=alignYears(nums,toks,keep)}
+      else{if(nums.length===toks.length+1&&Number.isInteger(nums[0])&&Math.abs(nums[0])<100)nums=nums.slice(1);
+        if(nums.length!==toks.length)return;toks.forEach((t,i)=>{if(keep[i]&&vals[t.y]==null)vals[t.y]=nums[i]})}
       {const sgn=(vv,lab)=>{if(key==="capex")Object.keys(vv).forEach(y=>vv[y]=-Math.abs(vv[y]));else if(/^cf[oif]$/.test(key)&&/\bused\s+in\b/i.test(lab)&&!/generated|\/|\bfrom\b/i.test(lab))Object.keys(vv).forEach(y=>vv[y]=-Math.abs(vv[y]))};sgn(vals,nt.label||clean)}
       const ys=Object.keys(vals);if(ys.length<(key==="rev"?2:1))return;
-      (cand[key]=cand[key]||[]).push({vals,page:p,unit:key==="epsd"?1:unit,pri:ri,n:ys.length,st:pageKind(pages[p-1]),nwl:/^\s*net\s*worth/i.test(nt.label||clean)?1:0});
+      (cand[key]=cand[key]||[]).push({vals,page:p,unit:key==="epsd"?1:unit,pri:ri,n:ys.length,st:stmtPage(pages,p)?1:pageKind(pages[p-1]),nwl:/^\s*net\s*worth/i.test(nt.label||clean)?1:0});
     });
   }});
   return finalizeFin(cand);
@@ -2736,6 +2766,15 @@ function colKind(label){
   const ys=L.match(/20\d{2}/g);if(ys)return {kind:"fy",y:+ys[ys.length-1]};
   return null;
 }
+// years → values for one row. RHP tables run newest year first with the stub period(s) and note numbers on the left,
+// so when the header gives the years newest-first and the row has more numbers than year columns, the years are the
+// rightmost numbers (a missed stub heading can't shift them).
+function alignYears(cells,kinds,keep){const fy=kinds.map((k,j)=>keep[j]?j:-1).filter(j=>j>=0);const vals={};if(!fy.length)return vals;
+  if(fy.length===1&&cells.length>=3)return vals; // one year heading over three or more numbers: can't tell which is which
+  const ys=fy.map(j=>kinds[j].y);const desc=ys.length>=2&&ys.every((y,i)=>i===0||y<ys[i-1]);const stubRight=kinds.some((k,j)=>k&&k.kind==="stub"&&j>fy[fy.length-1]);
+  const cv=x=>typeof x==="number"?x:cval(String(x));
+  if(desc&&!stubRight&&cells.length>fy.length){const off=cells.length-fy.length;ys.forEach((y,i)=>{const v2=cv(cells[off+i]);if(v2!=null&&isFinite(v2)&&vals[y]==null)vals[y]=v2});return vals}
+  fy.forEach(j=>{const y=kinds[j].y;if(vals[y]==null){const v2=cv(cells[j]);if(v2!=null&&isFinite(v2))vals[y]=v2}});return vals}
 function fyKeep(kinds){
   const idx=kinds.map((k,i)=>k&&k.kind==="fy"&&k.y?i:-1).filter(i=>i>=0);const keep=kinds.map(()=>false);
   if(idx.length<2){idx.forEach(i=>keep[i]=true);return keep}
@@ -2755,17 +2794,18 @@ function extractFinancialsGrid(grid,pages,sec){
   ranges.forEach(([a,b],ri)=>{for(let p=a;p<=b;p++){if(seen.has(p))continue;seen.add(p);const rows=grid[p-1]||[];
     rows.forEach((row,i)=>{
       const nc=numCells(row);if(nc.length<2)return;if(nc.some(c=>/%$/.test(c.s)))return;
-      let label=rowLabel(row,nc);
+      let label=stripRowNo(rowLabel(row,nc));
       let key=(FROWS.find(([,re])=>re.test(label))||[])[0];
+      if(!key&&/^Borrowings\b(?!\s*(?:\(|from|of))/i.test(label)&&stmtPage(pages,p)){let sc=null;for(let k=i-1;k>=0;k--){const t=stripRowNo(rows[k].cells.map(c=>c.s).join(" "));if(/^(?:\(?\w{1,3}[.)]\s*)?Non[- ]current liabilities\b/i.test(t)){sc="ltb";break}if(/^(?:\(?\w{1,3}[.)]\s*)?Current liabilities\b/i.test(t)){sc="stb";break}}if(!sc)sc=sectAtStart(pages,p);if(sc)key=sc}
       if(!key&&i>0&&numCells(rows[i-1]).length===0){const prev=rows[i-1].cells.map(c=>c.s).join(" ");if(prev.length<80){const j=prev+" "+label;const k2=(FROWS.find(([,re])=>re.test(j))||[])[0];if(k2){key=k2;label=j}}}
       if(!key&&i+1<rows.length&&numCells(rows[i+1]).length===0){const nx=rows[i+1].cells.map(c=>c.s).join(" ").trim();if(nx.length<80&&/^[a-z(]/.test(nx)){const j=label+" "+nx;const k2=(FROWS.find(([,re])=>re.test(j))||[])[0];if(k2){key=k2;label=j}}}
       if(!key)return;
       const labs=headerLabels(rows,i,nc);const kinds=labs.map(colKind);
-      const keep=fyKeep(kinds);const vals={};nc.forEach((c,j)=>{const kd=kinds[j];if(keep[j]&&vals[kd.y]==null){const v2=cval(c.s);if(v2!=null&&isFinite(v2))vals[kd.y]=v2}});
+      const keep=fyKeep(kinds);const vals=alignYears(nc.map(c=>c.s),kinds,keep);
       {const sgn=(vv,lab)=>{if(key==="capex")Object.keys(vv).forEach(y=>vv[y]=-Math.abs(vv[y]));else if(/^cf[oif]$/.test(key)&&/\bused\s+in\b/i.test(lab)&&!/generated|\/|\bfrom\b/i.test(lab))Object.keys(vv).forEach(y=>vv[y]=-Math.abs(vv[y]))};sgn(vals,label)}
       const ys=Object.keys(vals);if(ys.length<(key==="rev"?2:1))return;
       const unit=key==="epsd"?1:(unitNear(rows,i)||unitOf(pages[p-1]||"")||docUnit);
-      (cand[key]=cand[key]||[]).push({vals,page:p,unit,pri:ri,n:ys.length,st:pageKind(pages[p-1]),nwl:/^\s*net\s*worth/i.test(label)?1:0});
+      (cand[key]=cand[key]||[]).push({vals,page:p,unit,pri:ri,n:ys.length,st:stmtPage(pages,p)?1:pageKind(pages[p-1]),nwl:/^\s*net\s*worth/i.test(label)?1:0});
     });
   }});
   return finalizeFin(cand);
@@ -2773,19 +2813,25 @@ function extractFinancialsGrid(grid,pages,sec){
 // figures repeated across the summary, restated statements and MD&A are the company totals; a one-off table is usually a segment
 // a figure the RHP repeats (restated statements, summary, MD&A) is the company figure; a one-off row is usually a note,
 // a segment or a related-party line. Rank by years found, then by how many other tables give the same figures.
-const pageKind=t=>{t=String(t||"").slice(0,700);if(/related\s+part(?:y|ies)/i.test(t))return -1;if(/(?:Restated|Summary)[^.\n]{0,80}Statement\s+of\s+(?:Profit\s+(?:and|&)\s+Loss|Assets\s+and\s+Liabilities|Cash\s*Flows?)|Statement\s+of\s+(?:Restated\s+)?(?:Profit\s+(?:and|&)\s+Loss|Assets\s+and\s+Liabilities|Cash\s*Flows?)/i.test(t))return 1;return 0};
+// a balance sheet continued from the previous page: statement title and liabilities section carry over
+const stmtPage=(pages,p)=>pageKind(pages[p-1])===1||(p>1&&pageKind(pages[p-2])===1&&/Total\s+equity\s+and\s+liabilities|Total\s+liabilities/i.test(pages[p-1]||""));
+function sectAtStart(pages,p){const t=String(pages[p-2]||"");const a=t.search(/Non[- ]current liabilities(?![\s\S]*Non[- ]current liabilities)/i),b=t.search(/(?:^|\n)\s*(?:\(?\w{1,3}[.)]\s*)?Current liabilities(?![\s\S]*(?:^|\n)\s*(?:\(?\w{1,3}[.)]\s*)?Current liabilities)/im);
+  if(a<0&&b<0)return null;return b>a?"stb":"ltb"}
+const pageKind=t=>{t=String(t||"").slice(0,900).replace(/\s+/g," ");if(/related\s+part(?:y|ies)\s+(?:transactions|disclosures)/i.test(t))return -1;
+  if(/\brestated\b/i.test(t)&&/Statement\s+of\s+(?:(?:Restated|Consolidated|Standalone|Summary)\s+){0,3}(?:Profit\s+(?:and|&)\s+Loss|Assets\s+and\s+Liabilities|Cash\s*Flows?|Balance\s+Sheet)|(?:Profit\s+(?:and|&)\s+Loss|Cash\s*Flow)\s+Statement/i.test(t))return 1;return 0};
 const sameV=(a,b)=>a===b||(Math.abs(a-b)<=Math.max(0.011,Math.abs(a)*0.0005));
 function agreeN(c,arr){const ys=Object.keys(c.vals);const pg=new Set();arr.forEach(o=>{if(o===c||o.page===c.page)return;const com=ys.filter(y=>o.vals[y]!=null&&o.unit===c.unit);
-  if(com.length&&com.every(y=>sameV(o.vals[y],c.vals[y]))&&(com.length>=2||ys.length===1))pg.add(o.page)});return pg.size}
+  if(com.length&&com.every(y=>sameV(o.vals[y],c.vals[y]))&&(com.length>=2||ys.length===1))pg.add(o.page)});c.agp=[...pg].sort((a,b)=>a-b);return pg.size}
 function rankCands(arr){arr.forEach(c=>{c.ag=agreeN(c,arr)});return arr.slice().sort((a,b)=>Math.min(b.n,3)-Math.min(a.n,3)||(b.st||0)-(a.st||0)||b.ag-a.ag||a.pri-b.pri||a.page-b.page)}
 function pickBest(arr){return rankCands(arr)[0]}
 function finalizeFin(cand){
+  {const maxY=new Date().getFullYear()+1;Object.values(cand).forEach(arr=>arr.forEach(c=>{Object.keys(c.vals).forEach(y=>{if(+y>maxY||+y<1990)delete c.vals[y]});c.n=Object.keys(c.vals).length}))}
   const pick={};Object.entries(cand).forEach(([k,arr])=>{pick[k]=pickBest(arr)});
   // net worth: the RHP's own "Net worth" (SEBI definition) when the RHP repeats it; otherwise the balance sheet's equity
   if(cand.nw){const nl=rankCands(cand.nw).filter(c=>c.nwl&&c.ag>=1&&c.n>=2);if(nl.length)pick.nw=nl[0]}
   if(!pick.rev)return null;
   const years=Object.keys(pick.rev.vals).map(Number).sort((a,b)=>a-b).slice(-3);
-  const recon=reconcileFin(cand,pick,years);
+  const recon=reconcileFin(cand,pick,years);recon.ebOk=recon.ok===true;
   // cash flow check: operating + investing + financing = the net change in cash the RHP prints
   {const val=(k,y)=>pick[k]&&pick[k].vals[y]!=null?pick[k].vals[y]/pick[k].unit:null;const ys=years.filter(y=>["cfo","cfi","cff","ncf"].every(k=>val(k,y)!=null));
    if(ys.length){const bad=ys.filter(y=>{const d=val("cfo",y)+val("cfi",y)+val("cff",y)-val("ncf",y);return Math.abs(d)>Math.max(0.06,Math.abs(val("ncf",y))*0.01+0.02*Math.max(Math.abs(val("cfo",y)),Math.abs(val("cfi",y)),Math.abs(val("cff",y)))*0.05)});
@@ -2795,13 +2841,25 @@ function finalizeFin(cand){
   const rows=years.map(y=>{const r={label:"FY"+String(y).slice(2)};["rev","ebitda","dep","fin","pat","nw","debt","cash","cfo","cfi","cff","capex","rec"].forEach(k=>r[k]=get(k,y));
     if(r.nw==null&&get("te",y)!=null)r.nw=get("te",y);
     if(r.nw==null&&get("eq",y)!=null&&get("oe",y)!=null)r.nw=+(get("eq",y)+get("oe",y)).toFixed(2);
-    if(r.debt==null&&(get("ltb",y)!=null||get("stb",y)!=null))r.debt=+((get("ltb",y)||0)+(get("stb",y)||0)).toFixed(2);
+    // the balance sheet's non-current + current borrowings, when the "total borrowings" figure isn't from a restated statement
+    if((r.debt==null||(pick.debt&&pick.debt.st!==1&&pick.ltb&&pick.stb&&pick.ltb.st===1&&pick.stb.st===1))&&(get("ltb",y)!=null||get("stb",y)!=null))r.debt=+((get("ltb",y)||0)+(get("stb",y)||0)).toFixed(2);
     if(r.ebitda==null&&get("pbt",y)!=null&&r.dep!=null&&r.fin!=null)r.ebitda=+(get("pbt",y)+r.dep+r.fin).toFixed(2);
     return r});
   const src={};Object.entries(pick).forEach(([k,c])=>src[k]=c.page);
   const unitName={10:"₹ million",100:"₹ lakh",1:"₹ crore"}[pick.rev.unit]||"₹ million";
   const ly=years[years.length-1];
-  return {rows,src,unitName,eq:get("eq",ly),epsd:get("epsd",ly),found:Object.keys(pick),cand,checks:recon};
+  // each line: ✓ when it is part of an identity that adds up, or the RHP repeats the same figures on another page;
+  // ⚠ when it was found on one page only
+  const ver={};const agr=c=>c&&c.ag>=1?`the same figures appear on p. ${(c.agp||[]).slice(0,3).join(", ")}`:null;
+  if(recon&&recon.ebOk)["ebitda","dep","fin"].forEach(k=>{if(pick[k])ver[k]={ok:true,why:"adds up: EBITDA = profit before tax + finance costs + D&A"+(recon.form||"")}});
+  if(recon&&recon.cf&&recon.cf.ok)["cfo","cfi","cff"].forEach(k=>{if(pick[k])ver[k]={ok:true,why:"adds up: operating + investing + financing = net change in cash"}});
+  {const sumOk=(a,b,t)=>pick[a]&&pick[b]&&pick[t]&&years.every(y=>{const x=pick[a].vals[y],z=pick[b].vals[y],w=pick[t].vals[y];return x==null||z==null||w==null||Math.abs(x/pick[a].unit+z/pick[b].unit-w/pick[t].unit)<=Math.max(0.06,Math.abs(w/pick[t].unit)*0.002)});
+   if(pick.ltb&&pick.stb&&pick.debt&&sumOk("ltb","stb","debt"))ver.debt={ok:true,why:"adds up: non-current + current borrowings = total"};}
+  ["rev","pat","nw","debt","cash","capex","rec","dep","fin","ebitda","cfo","cfi","cff"].forEach(k=>{if(ver[k]||!pick[k])return;const a=agr(pick[k]);ver[k]=a?{ok:true,why:a}:{ok:false,why:`found on p. ${pick[k].page} only; check it there`}});
+  if(!pick.nw&&(pick.te||pick.eq))ver.nw=agr(pick.te||pick.eq)?{ok:true,why:agr(pick.te||pick.eq)}:{ok:false,why:`worked out from the balance sheet (p. ${(pick.te||pick.eq).page}); check it there`};
+  if(!pick.debt&&(pick.ltb||pick.stb))ver.debt={ok:!!(agr(pick.ltb)||agr(pick.stb)),why:`non-current + current borrowings (p. ${(pick.ltb||pick.stb).page})`};
+  ver._src=src;
+  return {rows,src,unitName,eq:get("eq",ly),epsd:get("epsd",ly),found:Object.keys(pick),cand,checks:recon,ver};
 }
 // check EBITDA = PBT + finance costs + D&A for every year (also with other income and exceptional items taken out, as
 // companies define EBITDA differently). If the first picks don't add up, try the other candidates for each line and keep
@@ -2818,8 +2876,15 @@ function reconcileFin(cand,pick,years){
   const first=best(pick);if(first&&first.e<=0.01)return {ok:true,form:first.f[0],msg:`EBITDA = profit before tax + finance costs + D&A${first.f[0]} adds up for every year.`};
   const sig=c=>years.map(y=>c.vals[y]==null?"":Math.round(c.vals[y]/c.unit*100)).join("|");
   const top=k=>{const seen=new Set();return rankCands(cand[k]||[]).filter(c=>Object.keys(c.vals).filter(y=>years.includes(+y)).length>=Math.min(2,years.length)).filter(c=>{const g=sig(c);if(seen.has(g))return false;seen.add(g);return true}).slice(0,8)};
-  const L={pbt:top("pbt"),fin:top("fin"),dep:top("dep"),ebitda:top("ebitda")};let found=null;
-  for(const a of L.pbt)for(const b of L.fin)for(const c of L.dep)for(const d of L.ebitda){const P={...pick,pbt:a,fin:b,dep:c,ebitda:d};const r=best(P);if(r&&r.e<=0.005&&(!found||r.e<found.r.e||(r.e===found.r.e&&(a.ag+b.ag+c.ag+d.ag)>found.s)))found={P,r,s:a.ag+b.ag+c.ag+d.ag}}
+  // a replacement must be a real expense line (no negative finance costs or D&A) from a restated statement or repeated
+  // in the RHP; the set that changes the fewest lines wins, so a coincidental fit can't replace good figures
+  const pos=c=>years.every(y=>c.vals[y]==null||c.vals[y]>=0);const okC=(k,c)=>c===pick[k]||((c.st===1||c.ag>=1)&&(k!=="fin"&&k!=="dep"||pos(c)));
+  const L={pbt:top("pbt").filter(c=>okC("pbt",c)),fin:top("fin").filter(c=>okC("fin",c)),dep:top("dep").filter(c=>okC("dep",c)),ebitda:top("ebitda").filter(c=>okC("ebitda",c))};
+  ["pbt","fin","dep","ebitda"].forEach(k=>{if(!L[k].includes(pick[k]))L[k].unshift(pick[k])});let found=null;
+  for(const a of L.pbt)for(const b of L.fin)for(const c of L.dep)for(const d of L.ebitda){const P={...pick,pbt:a,fin:b,dep:c,ebitda:d};const r=best(P);if(!r||r.e>0.005)continue;
+    const nch=[a!==pick.pbt,b!==pick.fin,c!==pick.dep,d!==pick.ebitda].filter(Boolean).length;const sc=a.ag+b.ag+c.ag+d.ag;
+    if(!found||nch<found.nch||(nch===found.nch&&(r.e<found.r.e-1e-6||(Math.abs(r.e-found.r.e)<=1e-6&&sc>found.s))))found={P,r,s:sc,nch}}
+  if(found&&found.nch>2)found=null;
   if(found){const ch=ks.filter(k=>found.P[k]!==pick[k]).map(k=>`${{pbt:"profit before tax",fin:"finance costs",dep:"D&A",ebitda:"EBITDA"}[k]} (now p. ${found.P[k].page}, was p. ${pick[k].page})`);ks.forEach(k=>pick[k]=found.P[k]);
     return {ok:true,form:found.r.f[0],fixed:ch,msg:`EBITDA = profit before tax + finance costs + D&A${found.r.f[0]} adds up for every year${ch.length?` after correcting ${ch.join(", ")}`:""}.`}}
   return {ok:false,msg:`The RHP’s EBITDA (p. ${pick.ebitda.page}) differs from profit before tax + finance costs + D&A ${first?`by up to ${(first.e*100).toFixed(1)}%`:"(some lines missing)"}. IPOView shows the RHP’s figures as printed; the gap is either how the company defines EBITDA or a figure worth checking (finance costs p. ${pick.fin.page}, D&A p. ${pick.dep.page}).`}}
@@ -2860,7 +2925,15 @@ function extractPeersGrid(grid,pages,sec,F){
   }
   return rows.length?{rows:rows.slice(0,8),page}:null;
 }
-function peersFromDoc(grid,pages,sec,F){
+// peer names: drop basis words wrapped into the name ("Consolidat … ed"), and rows that are table headings, not companies
+function cleanPeerName(n){let t=String(n||"").replace(/\s+/g," ").trim();
+  t=t.replace(/\b(?:Consolidat(?:ed)?|Standalon(?:e)?)\b/gi," ").replace(/\s+(?:ed|e)\b(?=\s|$)/g," ").replace(/\s+/g," ").trim();
+  if(!/[A-Za-z]{3}/.test(t)||/₹|\bmillion\b|\bcrore\b|\blakh\b|per\s+equity|\bshare\)|^\(|\bNotes?\b|\bParticulars\b|\bFace value\b|\bClosing price\b/i.test(t))return "";
+  if((t.match(/[()]/g)||[]).length%2)return "";const words=t.split(" ");if(words.filter(w=>/^[a-z]/.test(w)&&!/^(of|and|the|&|de|by|for|in)$/i.test(w)).length>words.length/2)return "";
+  return t}
+function peersFromDoc(grid,pages,sec,F){const R=peersFromDoc0(grid,pages,sec,F);const own=F&&F.name&&F.name.v;
+  if(R&&R.rows){R.rows=R.rows.map(r=>({...r,name:cleanPeerName(r.name)})).filter(r=>r.name&&!(own&&(sameCo(r.name.replace(/^(?:Our\s+)?Company\s+/i,""),own)||sameCo(r.name,own))))}return R}
+function peersFromDoc0(grid,pages,sec,F){
   const Z=peerZone(pages,sec);if(!Z)return {rows:[],page:null};
   const g=extractPeersGrid(grid,pages,sec,F);if(g&&g.rows.length)return g;
   if(Z.none)return {rows:[],page:Z.none.page,none:true,note:Z.none.text};
@@ -3238,6 +3311,20 @@ function renderScore(){
 
 const LOGO_SVG=`<svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><path d="M2.5 17Q17 4 31.5 17Q17 30 2.5 17Z" fill="none" stroke="#0E5A5F" stroke-width="2.6" stroke-linejoin="round"/><rect x="11.5" y="13" width="3" height="8" rx="1" fill="#0E5A5F"/><rect x="15.5" y="10.5" width="3" height="10.5" rx="1" fill="#E0A030"/><rect x="19.5" y="15" width="3" height="6" rx="1" fill="#E0674A"/></svg>`;
 // ---- links from report figures to their RHP page, and amounts in ₹ crore
+// ✓ / ⚠ / ✎ beside a line of the financial summary
+function verState(k){const V=D&&D.fin&&D.fin.ver;if(!V||!V[k])return null;const edited=D.finOrig&&W.years.some((y,i)=>{const o=D.finOrig[i];return o&&o.label===y.label&&String(o[k]??"")!==String(y[k]??"")});
+  return edited?{s:"typed",why:"changed by you"}:{s:V[k].ok?"ok":"warn",why:V[k].why}}
+function verMark(k){const v2=verState(k);if(!v2)return "";return ` <span class="vk ${v2.s}" title="${esc(v2.why)}">${v2.s==="ok"?"✓":v2.s==="warn"?"⚠":"✎"}</span>`}
+// everything worth a look before downloading
+function checklistItems(){const out=[];if(!D)return out;const V=D.fin&&D.fin.ver;
+  if(V)YKEYS.forEach(([k,l])=>{const s2=verState(k);if(s2&&s2.s==="warn")out.push({t:`${l}: ${s2.why}`,p:V._src&&V._src[k]})});
+  if(D.fin&&D.fin.checks&&D.fin.checks.ok===false)out.push({t:D.fin.checks.msg,p:null});
+  // KPI revenue against the P&L
+  {const K=D.kpi;const r=K&&K.rows&&K.rows.find(x=>/^revenue from operations$/i.test(String(x.name).trim()));if(r){const f=crFactor(r.unit);if(f!=null)W.years.forEach(y=>{const kv=cval(String(r.vals[y.label]||""));if(fin(kv)&&fin(y.rev)&&Math.abs(kv*f-y.rev)>Math.max(0.6,y.rev*0.005))out.push({t:`Revenue ${y.label}: KPI table says ₹${nf(kv*f,1)} cr, the P&L ₹${nf(y.rev,1)} cr`,p:r.page})})}}
+  // use of money against the fresh issue
+  {const U=D.uses;if(U&&U.objects&&fin(U.gross)){const named=U.objects.reduce((a,o)=>a+(fin(o.amt)?o.amt:0),0);if(named>U.gross*1.001)out.push({t:`Use of money: named objects (₹${nf(named,1)} cr) exceed the fresh issue (₹${nf(U.gross,1)} cr)`,p:U.page})}}
+  if(D.F&&D.F.band&&!fin(D.F.band.hi)&&!fin(num(W.offer.price)))out.push({t:"Price band not in the RHP yet: enter it in Market Pulse when announced",p:null});
+  return out}
 function rhpHref(p){const u=String(W.rhpUrl||"").trim();if(!p||!/^https?:\/\/\S+$/i.test(u))return null;return u.replace(/#.*$/,"")+"#page="+p}
 function lk(txt,p){const h=rhpHref(p);return h?`<a class="src" href="${esc(h)}" target="_blank" rel="noopener">${txt}</a>`:txt}
 function lkU(txt,u){return u&&/^https?:\/\//i.test(u)?`<a class="src" href="${esc(u)}" target="_blank" rel="noopener">${txt}</a>`:txt}
@@ -3453,7 +3540,7 @@ function reportHTML(){
   <div class="rp">${head2(7,"Risks &amp; the Numbers","Read before you hit apply")}
     ${risks.length?`<h3 class="mh">Key Risk Factors</h3><ol class="rk2">${risks.map(r=>`<li>${esc(r.title)} <span>p. ${r.page}</span></li>`).join("")}</ol>`:""}
     ${flags.length?`<h3 class="mh">Red Flags to Read in the Document</h3><div class="chips red">${flags.map(f=>`<span class="${f.sev}">${esc(f.label)} · pp. ${f.pages.filter(h=>!h.nil).slice(0,4).map(h=>h.page).join(", ")}</span>`).join("")}</div>`:""}
-    <h3 class="mh">Financial Summary (₹ cr)</h3><table class="t2 fin"><thead><tr><th></th>${W.years.map(y=>`<th>${esc(y.label)}</th>`).join("")}</tr></thead><tbody>${YKEYS.map(([k,l])=>`<tr><td>${l}</td>${W.years.map((y,i)=>`<td>${fin(v(y,k))?lk(nf(v(y,k),1),finPg(i,k)):"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>${D&&D.fin&&D.fin.checks&&D.fin.checks.ok===false?`<p class="small2" style="color:#8A5A00">⚠ ${esc(D.fin.checks.msg)}</p>`:D&&D.fin&&D.fin.checks&&D.fin.checks.ok?`<p class="small2">✓ ${esc(D.fin.checks.msg)} Figures in ₹ crore, converted from the RHP’s ${esc(D.fin.unitName)}.</p>`:""}
+    <h3 class="mh">Financial Summary (₹ cr)</h3><table class="t2 fin"><thead><tr><th></th>${W.years.map(y=>`<th>${esc(y.label)}</th>`).join("")}</tr></thead><tbody>${YKEYS.map(([k,l])=>`<tr><td>${l}${verMark(k)}</td>${W.years.map((y,i)=>`<td>${fin(v(y,k))?lk(nf(v(y,k),1),finPg(i,k)):"—"}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="small2">✓ checked: adds up with related lines, or the RHP repeats the same figures elsewhere. ⚠ found on one page only: worth a look (page in the checklist). ✎ typed or changed by you.</p>${D&&D.fin&&D.fin.checks&&D.fin.checks.ok===false?`<p class="small2" style="color:#8A5A00">⚠ ${esc(D.fin.checks.msg)}</p>`:D&&D.fin&&D.fin.checks&&D.fin.checks.ok?`<p class="small2">✓ ${esc(D.fin.checks.msg)} Figures in ₹ crore, converted from the RHP’s ${esc(D.fin.unitName)}.</p>`:""}
     ${foot()}</div>
   <div class="html2pdf__page-break"></div>
   <div class="rp">${head2(8,"Notes, Sources &amp; Disclaimer","How this report was built")}
@@ -3463,10 +3550,17 @@ function reportHTML(){
     <div class="disc2"><h4>Disclaimer</h4>${DISCLAIMER}</div>
     ${foot()}</div></div>`.replace(/__PAGES__/g,String(pn));
 }
+// object labels sometimes pick up column headings ("from the Net Proceeds in Fiscal 2027 …"): start at the object itself
+function cleanObjLabel(l){let t=String(l||"").replace(/\s+/g," ").trim();const m=t.slice(1).search(/\b(?:Prepayment|Repayment|Funding|Investment|Purchase|Capital expenditure|Setting up|General corporate|Acquisition|Augment|Working capital|Part[- ]funding|Expansion|Payment|Inorganic)/i);
+  if(m>=0&&/\b(?:Net\s+Proceeds|Fiscal\s+20\d{2}|Amount|Estimated)\b/i.test(t.slice(0,m+1)))t=t.slice(m+1);return t.charAt(0).toUpperCase()+t.slice(1)}
+// no utilisation table: the RHP states its one object in a sentence ("…utilise the Net Proceeds … towards augmenting … (“Object”)")
+function objectsFromText(pages){for(let p=0;p<Math.min(pages.length,Math.round(pages.length*0.5));p++){const t=pages[p]||"";if(!/OBJECTS OF THE (?:OFFER|ISSUE)/.test(t.slice(0,600)))continue;
+    const txt=[t,pages[p+1]||""].join(" ").replace(/\s+/g," ");const m=txt.match(/propos\w*\s+to\s+utili[sz]e\s+the\s+Net\s+Proceeds(?:\s+from\s+the\s+Fresh\s+Issue)?\s+towards\s+(.{10,260}?)\s*\((?:the\s+)?[“"]Objects?[”"]\)/i);
+    if(m)return {objects:[{label:cleanObjLabel(m[1].replace(/^the\s+/i,"")),amt:null,tbd:true,all:true,page:p+1}],page:p+1,unit:null};return null}return null}
 function useOfMoneyHTML(objs,fresh){const U=D&&D.uses;const base=U&&fin(U.gross)?U.gross:fresh;
   if(!objs.length)return `<p class="small2">Objects of the offer weren’t found. Check the Objects of the Offer section.</p>`;
   const named=objs.reduce((a,o)=>a+(fin(o.amt)?o.amt:0),0);
-  return `<table class="t3 uom"><tr><th>Object</th><th>₹ cr</th><th>% of fresh issue</th></tr>${objs.map(o=>`<tr><td>${esc(o.label)}</td><td>${fin(o.amt)?lk(nf(o.amt,o.amt%1?2:0),o.page||(U&&U.page)):o.tbd?"To be fixed":"—"}</td><td>${fin(o.amt)&&fin(base)&&base>0?pct(o.amt/base,1):o.tbd&&U&&U.gcpCap?"≤ "+U.gcpCap+"%":""}</td></tr>`).join("")}</table>
+  return `<table class="t3 uom"><tr><th>Object</th><th>₹ cr</th><th>% of fresh issue</th></tr>${objs.map(o=>`<tr><td>${esc(o.label)}</td><td>${fin(o.amt)?lk(nf(o.amt,o.amt%1?2:0),o.page||(U&&U.page)):o.all?lk("All net proceeds",o.page):o.tbd?"To be fixed":"—"}</td><td>${fin(o.amt)&&fin(base)&&base>0?pct(o.amt/base,1):o.tbd&&U&&U.gcpCap?"≤ "+U.gcpCap+"%":""}</td></tr>`).join("")}</table>
   <p class="small2">${fin(base)?`Fresh issue (gross proceeds): ${lk(cr(base,0),U&&U.grossPage)}${U&&U.grossPage?` (p. ${U.grossPage})`:""}. Named objects: ${cr(named,0)}${fin(base)&&base>0?` (${pct(named/base,1)})`:""}; the rest goes to general corporate purposes and the company’s share of offer expenses, both fixed only in the final prospectus${U&&U.gcpCap?`; general corporate purposes cannot exceed ${U.gcpCap}% of gross proceeds`:""}.`:""}${num(W.offer.ofs)?` Offer for sale: ${cr(num(W.offer.ofs),0)}, paid to selling shareholders, not the company.`:""}${U&&U.page?` Source: Utilisation of Net Proceeds, p. ${U.page}.`:""}</p>`}
 function cashFlowHTML(){const Y=W.years;const rows=[["Operating (CFO)","cfo"],["Investing (CFI)","cfi"],["Financing (CFF)","cff"],["Capex (PP&E bought)","capex"]];
   const has=k=>Y.some(y=>fin(v(y,k)));if(!has("cfo"))return `<p class="small2">Cash flow statement figures weren’t found. Add them in the Workbench.</p>`;
@@ -3573,7 +3667,9 @@ function renderReportTab(){
   const X=ctx();
   el.innerHTML=`<div class="rt-head"><div><h4 style="margin:0">Your IPO Report</h4><p class="note" style="margin-top:4px">${D||W.sample?"Built from everything IPOView read and everything you entered. Fix anything marked in the checklist and the report updates.":"Upload an RHP or DRHP at the top of the page (and the anchor book if you have it). The report builds itself here."}</p></div>
     <div class="acts2"><button class="btn primary" data-act="pdf">Download PDF</button></div></div>
+  ${D?(()=>{const C=checklistItems();return `<div class="chkl ${C.length?"warn":"ok"}"><b>${C.length?`Before you download: ${C.length} thing${C.length>1?"s":""} to look at`:"✓ Every figure IPOView read was checked against the RHP"}</b>${C.length?`<ul>${C.map(c=>`<li>${esc(c.t)}${c.p?` ${pgBtn(c.p)}`:""}</li>`).join("")}</ul>`:`<p class="small muted" style="margin:2px 0 0">Each figure adds up with related lines or appears identically elsewhere in the RHP.</p>`}</div>`})():""}
   <div class="rhpurl"><label class="fld">RHP web address <span class="muted">(makes every RHP figure in the PDF open its page)</span><input type="url" data-w="rhpUrl" value="${esc(W.rhpUrl||"")}" placeholder="https://www.sebi.gov.in/… or the NSE / BSE link to this RHP's PDF"></label>
+    ${W.rhpUrlAuto&&W.rhpUrl===W.rhpUrlAuto.pdf?`<p class="small muted">Filled in from SEBI’s listing: ${esc(W.rhpUrlAuto.title||W.rhpUrlAuto.company)} (${esc(W.rhpUrlAuto.date)}). Change it if this isn’t the document you uploaded.</p>`:""}
     ${W.rhpUrl&&!/^https?:\/\/\S+$/i.test(String(W.rhpUrl).trim())?`<p class="small" style="color:#B4321F">That doesn’t look like a web address. Paste the full link, starting with https://</p>`:!W.rhpUrl&&D?`<p class="small muted">Without it, figures still show their RHP page numbers, but aren’t clickable.</p>`:""}</div>
   <div class="rt-sum"><div class="rt-v"><span>⚡ Listing day</span><b>${X.R.st.value==null?"—":nf(X.R.st.value,1)}<small>/10</small></b><i style="background:${X.VS.c}">${esc(X.VS.t)}</i></div><div class="rt-v"><span>🌱 Long term</span><b>${X.R.lt.value==null?"—":nf(X.R.lt.value,1)}<small>/10</small></b><i style="background:${X.VL.c}">${esc(X.VL.t)}</i></div>
   <details class="rt-check" ${bad?"open":""}><summary><b>What IPOView found</b> <span class="muted small">${C.filter(c=>c.st==="ok").length} of ${C.length} ready${bad?` · ${bad} need${bad>1?"":"s"} your input`:""}</span></summary><ul>${C.map(c=>`<li class="${c.st}"><span class="ic">${{ok:"✓",warn:"!",bad:"✕",opt:"+"}[c.st]}</span><div><b>${esc(c.l)}</b><span>${c.d}</span></div>${c.st!=="ok"?`<button class="link" data-goto="${c.tab}">${c.st==="opt"?"Add":"Fix"}</button>`:""}</li>`).join("")}</ul></details></div>
@@ -3881,6 +3977,7 @@ document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');i
 window.scrollTo(0,0);
 window.addEventListener("load",()=>{if(!window.__userScrolled){window.scrollTo(0,0);setTimeout(()=>{if(!window.__userScrolled)window.scrollTo(0,0)},150)}});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(!window.__userScrolled)window.scrollTo(0,0)});
+sebiList();
 renderAll();
 })();
 </script>

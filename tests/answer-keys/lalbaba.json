@@ -1,0 +1,75 @@
+{
+ "company": "Lalbaba Engineering Limited",
+ "unit": "₹ million",
+ "key": {
+  "rev": {
+   "FY24": 599.5,
+   "FY25": 771.61,
+   "FY26": 1093.72
+  },
+  "fin": {
+   "FY24": 23.25,
+   "FY25": 27.34,
+   "FY26": 35.62
+  },
+  "dep": {
+   "FY24": 12.59,
+   "FY25": 15.36,
+   "FY26": 15.31
+  },
+  "pat": {
+   "FY24": 26.61,
+   "FY25": 42.44,
+   "FY26": 71.36
+  },
+  "cfo": {
+   "FY24": 6.21,
+   "FY25": 13.67,
+   "FY26": 52.74
+  },
+  "cfi": {
+   "FY24": -25.78,
+   "FY25": -48.86,
+   "FY26": -121.65
+  },
+  "cff": {
+   "FY24": 18.97,
+   "FY25": 39.2,
+   "FY26": 65.87
+  },
+  "nw": {
+   "FY24": 141.62,
+   "FY25": 182.55,
+   "FY26": 242.32
+  },
+  "debt": {
+   "FY24": 197.02,
+   "FY25": 264.72,
+   "FY26": 369.22
+  }
+ },
+ "objects": [
+  [
+   "Funding capital expenditure requirement for expansion of our",
+   265.03
+  ],
+  [
+   "Repayment/ prepayment, in full or in part, of certain outsta",
+   250
+  ],
+  [
+   "General corporate purposes",
+   null
+  ]
+ ],
+ "peers": [
+  "Titagarh Rail Systems Limited",
+  "Texmaco Rail & Engineering Limited",
+  "Jupiter Wagons Limited",
+  "Frontier Springs Limited",
+  "Venus Pipes & Tubes Limited",
+  "Tube Investments of India Limited",
+  "Goodluck India Limited"
+ ],
+ "note": "checked against the restated statements (pdftotext) and by hand where they differed"
+}

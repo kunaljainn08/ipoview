@@ -1,0 +1,58 @@
+{
+ "company": "Jio Platforms Limited",
+ "unit": "₹ million",
+ "key": {
+  "rev": {
+   "FY24": 109558.1,
+   "FY25": 128218.4,
+   "FY26": 146885.3
+  },
+  "fin": {
+   "FY24": 4047.6,
+   "FY25": 4905.1,
+   "FY26": 8653.4
+  },
+  "dep": {
+   "FY24": 22103.1,
+   "FY25": 24137.6,
+   "FY26": 27248.9
+  },
+  "pat": {
+   "FY24": 21423.2,
+   "FY25": 26109,
+   "FY26": 30049.1
+  },
+  "cfo": {
+   "FY24": 57661.6,
+   "FY25": 68155.7,
+   "FY26": 77556.3
+  },
+  "cfi": {
+   "FY24": -56587.6,
+   "FY25": -63726.4,
+   "FY26": -43590.9
+  },
+  "cff": {
+   "FY24": 379.3,
+   "FY25": 1093.3,
+   "FY26": -25419
+  },
+  "nw": {
+   "FY24": 277866.1,
+   "FY25": 304022.4,
+   "FY26": 334013.4
+  }
+ },
+ "objects": [
+  [
+   "Prepayment, in full or in part, of certain outstanding borro",
+   27500
+  ],
+  [
+   "General corporate purposes",
+   null
+  ]
+ ],
+ "peers": [],
+ "note": "checked against the restated statements (pdftotext) and by hand where they differed"
+}

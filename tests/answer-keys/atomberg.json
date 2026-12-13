@@ -1,0 +1,71 @@
+{
+ "company": "Atomberg Technologies Limited",
+ "unit": "₹ million",
+ "key": {
+  "rev": {
+   "FY24": 796.98,
+   "FY25": 959.51,
+   "FY26": 1293.77
+  },
+  "fin": {
+   "FY24": 27.62,
+   "FY25": 47.63,
+   "FY26": 44.91
+  },
+  "dep": {
+   "FY24": 39.13,
+   "FY25": 48.98,
+   "FY26": 70.97
+  },
+  "pat": {
+   "FY24": -199.08,
+   "FY25": -117.41,
+   "FY26": -148.88
+  },
+  "cfo": {
+   "FY24": -78.2,
+   "FY25": 12.53,
+   "FY26": -248.36
+  },
+  "cfi": {
+   "FY24": -243.08,
+   "FY25": 23.15,
+   "FY26": -20.81
+  },
+  "cff": {
+   "FY24": 240.05,
+   "FY25": -20.18,
+   "FY26": 294.29
+  },
+  "nw": {
+   "FY24": 201.44,
+   "FY25": 107.91,
+   "FY26": 222.04
+  },
+  "debt": {
+   "FY24": 159.6,
+   "FY25": 176.31,
+   "FY26": 257.52
+  }
+ },
+ "objects": [
+  [
+   "Repayment / prepayment, in full or in part, of certain borro",
+   90
+  ],
+  [
+   "Brand awareness and performance marketing activities",
+   130
+  ],
+  [
+   "Investment in research and development",
+   100
+  ],
+  [
+   "General corporate purposes",
+   null
+  ]
+ ],
+ "peers": [],
+ "note": "checked against the restated statements (pdftotext) and by hand where they differed"
+}
