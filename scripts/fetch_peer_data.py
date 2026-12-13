@@ -582,6 +582,7 @@ def main():
     index["total"] = len(pool)
     index["checked"] = checked
     index["have"] = have
+    index["lastRunChecked"] = done
     index["log"] = LOG[-60:]
     with open(idx_path, "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, separators=(",", ":"))
