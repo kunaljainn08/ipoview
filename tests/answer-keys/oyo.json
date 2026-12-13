@@ -1,0 +1,68 @@
+{
+ "company": "Oravel Stays Limited",
+ "unit": "₹ million",
+ "key": {
+  "rev": {
+   "FY24": 5388.79,
+   "FY25": 6252.83,
+   "FY26": 9357.98
+  },
+  "fin": {
+   "FY24": 843.82,
+   "FY25": 959.15,
+   "FY26": 1414.25
+  },
+  "dep": {
+   "FY24": 200.35,
+   "FY25": 483.59,
+   "FY26": 1071.89
+  },
+  "pat": {
+   "FY24": 229.58,
+   "FY25": 244.82,
+   "FY26": 994.18
+  },
+  "cfo": {
+   "FY24": 598.23,
+   "FY25": 321.25,
+   "FY26": 2511.21
+  },
+  "cfi": {
+   "FY24": 1424.9,
+   "FY25": -4212.14,
+   "FY26": -1374.92
+  },
+  "cff": {
+   "FY24": -2413.19,
+   "FY25": 4159.84,
+   "FY26": -866.52
+  },
+  "nw": {
+   "FY24": 1856.55,
+   "FY25": 4763.9,
+   "FY26": 6547.13
+  },
+  "debt": {
+   "FY24": 3602.97,
+   "FY25": 7144.05,
+   "FY26": 7809.56
+  }
+ },
+ "objects": [
+  [
+   "Investment in our Subsidiary, Oravel Stays Singapore Pte. Lt",
+   2512.5
+  ],
+  [
+   "General corporate purposes",
+   null
+  ]
+ ],
+ "peers": [
+  "TBO Tek Limited",
+  "Lemon Tree Hotels Limited",
+  "The Indian Hotels Company Limited",
+  "ITC Hotels Limited"
+ ],
+ "note": "checked against the restated statements (pdftotext) and by hand where they differed"
+}

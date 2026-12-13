@@ -1,0 +1,75 @@
+{
+ "company": "Tmc Transformers (India) Limited",
+ "unit": "₹ million",
+ "key": {
+  "rev": {
+   "FY24": 247.53,
+   "FY25": 271.69,
+   "FY26": 417.24
+  },
+  "fin": {
+   "FY24": 1.89,
+   "FY25": 3.09,
+   "FY26": 4.8
+  },
+  "dep": {
+   "FY24": 0.71,
+   "FY25": 2.07,
+   "FY26": 2.58
+  },
+  "pat": {
+   "FY24": 15.1,
+   "FY25": 46.64,
+   "FY26": 95.71
+  },
+  "cfo": {
+   "FY24": 11.29,
+   "FY25": 21.26,
+   "FY26": -9.82
+  },
+  "cfi": {
+   "FY24": -7.79,
+   "FY25": -25.35,
+   "FY26": -85.1
+  },
+  "cff": {
+   "FY24": 7.66,
+   "FY25": -4.63,
+   "FY26": 99.91
+  },
+  "nw": {
+   "FY24": 55.42,
+   "FY25": 102.04,
+   "FY26": 205.33
+  },
+  "debt": {
+   "FY24": 22.86,
+   "FY25": 20.69,
+   "FY26": 117.42
+  }
+ },
+ "objects": [
+  [
+   "Funding capital expenditure towards setting up the Proposed ",
+   243.4
+  ],
+  [
+   "Part funding of the incremental working capital requirements",
+   165.95
+  ],
+  [
+   "General corporate purposes",
+   null
+  ]
+ ],
+ "peers": [
+  "Transformers & Rectifiers",
+  "Voltamp Transformers",
+  "Atlanta Electricals",
+  "Shilchar Technologies",
+  "Marsons Limited",
+  "Indo Tech Transformers",
+  "Danish Power"
+ ],
+ "note": "revenue from restated P&L p.340 (auto key used a segment page)"
+}

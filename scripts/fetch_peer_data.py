@@ -463,6 +463,88 @@ def universe(cli, prices):
     return uni, set(ind)
 
 
+# ---------------------------------------------------------------- SEBI: red herring prospectuses
+SEBI = "https://www.sebi.gov.in"
+
+
+def sebi_rows(html):
+    rows = []
+    for r in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S):
+        tds = re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)
+        href = re.search(r'href=["\'](https://www\.sebi\.gov\.in/[^"\']+)["\']', r)
+        if len(tds) < 2 or not href:
+            continue
+        date = re.sub(r"<[^>]+>", "", tds[0]).strip()
+        title = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", tds[1])).strip()
+        rows.append({"date": date, "title": title, "page": href.group(1)})
+    return rows
+
+
+def fetch_sebi_rhps(cli, max_pages=4, max_details=40):
+    """Red herring prospectuses filed with the RoC, as SEBI lists them: date, company, document page and PDF address."""
+    path = os.path.join(DATA, "rhps.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            store = json.load(f)
+    except Exception:  # noqa: BLE001
+        store = {"items": []}
+    known = {i["page"]: i for i in store.get("items", [])}
+    rows = []
+    try:
+        rows += sebi_rows(cli.get(SEBI + "/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=11",
+                                  referer=SEBI + "/", accept="text/html").decode("utf-8", "replace"))
+        for n in range(1, max_pages):
+            data = urllib.parse.urlencode({"nextValue": str(n), "next": "n", "search": "", "fromDate": "", "toDate": "",
+                                           "fromYear": "", "toYear": "", "deptId": "", "sid": "3", "ssid": "15", "smid": "11",
+                                           "ssidhidden": "15", "intmid": "-1", "sText": "Public Issues",
+                                           "ssText": "Red Herring Documents filed with ROC", "smText": "", "doDirect": "1"}).encode()
+            req = urllib.request.Request(SEBI + "/sebiweb/ajax/home/getnewslistinfo.jsp", data=data, headers={
+                "User-Agent": UA, "Referer": SEBI + "/", "Content-Type": "application/x-www-form-urlencoded",
+                "X-Requested-With": "XMLHttpRequest"})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                rows += sebi_rows(r.read().decode("utf-8", "replace"))
+            time.sleep(1)
+    except Exception as e:  # noqa: BLE001
+        log(f"SEBI listing not reachable ({type(e).__name__}); RHP list kept from earlier runs")
+    new = 0
+    for r in rows:
+        if r["page"] in known:
+            continue
+        t = r["title"]
+        if not re.search(r"\bRHP\b|Red Herring|Addendum|Corrigendum", t, re.I):
+            continue
+        co = re.split(r"\s*[–-]\s*(?=(?:RHP|Red Herring|Corrigendum|Addendum|Abridged))|\s*:\s*|\s+[–-]\s+", t)[0].strip()
+        item = {"date": r["date"], "title": t[:200], "company": co[:120], "page": r["page"], "pdf": None, "id": None,
+                "kind": "corrigendum" if re.search(r"corrigendum", t, re.I) else "addendum" if re.search(r"addendum", t, re.I) else "rhp"}
+        if r["page"].lower().endswith(".pdf"):
+            item["pdf"] = r["page"]
+        elif new < max_details:
+            try:
+                d = cli.get(r["page"], referer=SEBI + "/", accept="text/html").decode("utf-8", "replace")
+                m = re.search(r"(https://www\.sebi\.gov\.in/sebi_data/attachdocs/[^\"'\s>]+?\.pdf)", d)
+                if m:
+                    item["pdf"] = m.group(1)
+                time.sleep(0.8)
+            except Exception:  # noqa: BLE001
+                pass
+        else:
+            continue  # the next run fetches the rest
+        if item["pdf"]:
+            item["id"] = os.path.basename(item["pdf"]).rsplit(".", 1)[0]
+        known[r["page"]] = item
+        new += 1
+    def key(i):
+        try:
+            return dt.datetime.strptime(i["date"], "%b %d, %Y")
+        except ValueError:
+            return dt.datetime.min
+    items = sorted(known.values(), key=key, reverse=True)[:600]
+    store = {"updated": dt.datetime.now(IST).isoformat(timespec="minutes"), "source": SEBI + "/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=11", "items": items}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(store, f, ensure_ascii=False, indent=0)
+    log(f"SEBI: {new} new RHP filings listed ({len(items)} in total)")
+
+
 def main():
     os.makedirs(FUND, exist_ok=True)
     budget = float(os.environ.get("FUND_BUDGET", "2400"))
@@ -482,6 +564,11 @@ def main():
     else:
         log(f"No newer price file than {since}; data/prices.json kept" if since else "No price file could be downloaded")
         prices = have_prices
+
+    try:
+        fetch_sebi_rhps(cli)
+    except Exception as e:  # noqa: BLE001
+        log(f"SEBI RHP list not updated ({type(e).__name__})")
 
     idx_path = os.path.join(FUND, "index.json")
     try:

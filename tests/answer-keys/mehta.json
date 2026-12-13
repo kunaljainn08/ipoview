@@ -1,0 +1,65 @@
+{
+ "company": "Mehta Hitech Industries Limited",
+ "unit": "₹ million",
+ "key": {
+  "rev": {
+   "FY24": 195.03,
+   "FY25": 256.12,
+   "FY26": 329.14
+  },
+  "fin": {
+   "FY24": 3.06,
+   "FY25": 4.13,
+   "FY26": 3.23
+  },
+  "dep": {
+   "FY24": 3.75,
+   "FY25": 4.17,
+   "FY26": 1.9
+  },
+  "pat": {
+   "FY24": 6.61,
+   "FY25": 18.53,
+   "FY26": 11.98
+  },
+  "cfo": {
+   "FY24": 10.36,
+   "FY25": -1.34,
+   "FY26": 2.81
+  },
+  "cfi": {
+   "FY24": -6.74,
+   "FY25": -1.28,
+   "FY26": -15.53
+  },
+  "cff": {
+   "FY24": -3.28,
+   "FY25": 5.88,
+   "FY26": 9.49
+  },
+  "cash": {
+   "FY24": 0.35,
+   "FY25": 3.61,
+   "FY26": 0.38
+  }
+ },
+ "objects": [
+  [
+   "Funding capital expenditure requirements for civil construct",
+   75
+  ],
+  [
+   "Funding working capital requirements of our Company",
+   30
+  ],
+  [
+   "General corporate purposes",
+   null
+  ]
+ ],
+ "peers": [
+  "MacPower CNC Machines Limited",
+  "Jyoti CNC Automation Limited"
+ ],
+ "note": "checked against the restated statements (pdftotext) and by hand where they differed"
+}

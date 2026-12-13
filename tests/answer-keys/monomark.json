@@ -1,0 +1,68 @@
+{
+ "company": "Monomark Engineering (India) Limited",
+ "unit": "₹ lakh",
+ "key": {
+  "rev": {
+   "FY24": 389.86,
+   "FY25": 475.03,
+   "FY26": 561.89
+  },
+  "fin": {
+   "FY24": 7.5,
+   "FY25": 8.97,
+   "FY26": 8.52
+  },
+  "dep": {
+   "FY24": 6.05,
+   "FY25": 6.83,
+   "FY26": 7.78
+  },
+  "pat": {
+   "FY24": 14.83,
+   "FY25": 18.21,
+   "FY26": 25.9
+  },
+  "cfo": {
+   "FY24": 15.23,
+   "FY25": 16.17,
+   "FY26": 8.14
+  },
+  "cfi": {
+   "FY24": -11.86,
+   "FY25": -13.6,
+   "FY26": -19.5
+  },
+  "cff": {
+   "FY24": -0.43,
+   "FY25": -4.04,
+   "FY26": 15.87
+  },
+  "nw": {
+   "FY24": 60.11,
+   "FY25": 73.26,
+   "FY26": 116.74
+  },
+  "debt": {
+   "FY24": 66.01,
+   "FY25": 76.88,
+   "FY26": 70.83
+  }
+ },
+ "objects": [
+  [
+   "Funding the incremental working capital requirements of our ",
+   120
+  ],
+  [
+   "General Corporate Purposes",
+   null
+  ]
+ ],
+ "peers": [
+  "ANI Integrated Services Limited",
+  "Thejo Engineering Limited",
+  "Power Mech Projects Limited",
+  "Thermax Limited"
+ ],
+ "note": "checked against the restated statements (pdftotext) and by hand where they differed"
+}
