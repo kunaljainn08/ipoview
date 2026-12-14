@@ -2242,14 +2242,23 @@ function extractObjects(pages,sec){
   return {objects:objs,unit:unitName,gross,grossPage,gcpCap:cap?+cap:null,repay,page:objs[0]&&objs[0].page};
 }
 
+// a strategy / strength heading stands on its own: not a table row (wide gaps), not a list of names, not a company,
+// not a sentence wrapped from the line before, and the line after starts a sentence
+// the next business section: a short title line (five words or fewer), so a strategy that starts with the same word isn't a stop
+const BIZ_STOP_RE=/^(?:(?:Description of (?:our )?Business|Our Business Operations|Business Operations|Our Products|Our Operations|Intellectual Property(?: Rights)?|Human Resources|Raw Materials?|Corporate Social Responsibility|Health(?:,)? Safety(?: and Environment)?|Branding and Marketing(?: Initiatives)?|Sales and (?:Marketing|Distribution)|Marketing and (?:Sales|Distribution)|Distribution (?:Network|Channels)|Manufacturing (?:Facilities|Process|Facility)|Working Mechanism of .+|Applications? of .+|Quality (?:Control|Assurance)|Awards(?: and Recognitions?)?|Our (?:Patron|Customer|Distribution|Brands|Platform|Revenue|Manufacturing|Products|Services|Clients|Employees|Properties|Facilities|Business Model)(?: [A-Z][a-z]+){0,3}|Total Revenue from Operations|Revenue break-?down.*)|(?:Marketing|Distribution|Technology|Capacity|Quality|Competition|Insurance|Property|Properties|Employees|Awards|Collaborations|Customers|Suppliers|Environment))\s*$/i;
+const BIZ_STOP={test:l=>String(l).trim().split(/\s+/).length<=5&&BIZ_STOP_RE.test(String(l).trim())};
+function isHeading(lines,k,l){if(/\b(?:is|are|has|have|was|were|being|been)\b/i.test(l)||/^(?:Example|Revenue break|Below|Above|Source|While|Although|With|Given|Despite|Due|Since|If|When|Whereas)\b/i.test(l)||/\((?:hours|days|%|₹|in\s|nos|number)/i.test(l)||/^[A-Za-z]+\)/.test(l))return false;if(/\s{3,}/.test(l)||(l.match(/,/g)||[]).length>=3||/\b(?:Limited|Ltd|Corporation|Pvt)\b/.test(l)||/\d\s*$/.test(l))return false;
+  if(/^(?:Our\s+Company|Going|Through|Further|Additionally|Moreover|However|Going ahead)\b/i.test(l)||/\bwe\b|\bwhich\b/i.test(l))return false;
+  let j=k-1;while(j>=0&&!lines[j])j--;const prev=j>=0?lines[j]:"";if(prev&&/[a-z,]$/.test(prev)&&!/Strateg(?:y|ies)\s*$|Strengths?\s*$/i.test(prev)&&prev.length>60)return false;
+  const nx=lines[k+1]||"";if(!/^[A-Z“"(•\-–\d]/.test(nx))return false;return true}
 function extractBusiness(pages,sec){
   const res={strengths:[],strategies:[],objects:[]};
   const s=sec.business;
-  if(s){const txt=pages.slice(s.start-1,Math.min(s.end,s.start+25)).join("\n");const lines=txt.split("\n").map(l=>l.trim());
+  if(s){const txt=pages.slice(s.start-1,Math.min(s.end,s.start+45)).join("\n");const lines=txt.split("\n").map(l=>l.trim());
     const grab=(startRe,stopRe)=>{const i=lines.findIndex(l=>startRe.test(l));if(i<0)return [];const out=[];for(let k=i+1;k<Math.min(lines.length,i+260);k++){const l=lines[k];if(stopRe.test(l))break;
-      if(l.length>=18&&l.length<=100&&!/\b(?:our|the|and|to|of|which|that|us|in|for|with|across|by|a|an|as|using|help|such)$/i.test(l)&&/^[A-Z“"]/.test(l)&&!/[.;:,]$/.test(l)&&!/\d{3,}/.test(l)&&l.split(" ").length>=3&&l.split(" ").length<=22&&(/^[A-Z][a-z]/.test(l))&&!/^(The|This|These|We|Our company|In |As |For |Since |Further|Also|Pursuant|According|Similarly|Prospectus|Source|Note|Based on|Per |See )/.test(l)&&!/Redseer|Report\b|CRISIL|Frost|Technopak|F&S|page \d/i.test(l)&&(k+1<lines.length&&lines[k+1].length>60)){out.push(l.replace(/^[•\-–\d.()\s]+/,""))}if(out.length>=7)break}return out};
-    res.strengths=grab(/^(?:Our\s+)?(?:Key\s+|Competitive\s+)?Strengths\b/i,/^(?:Our\s+)?(?:Key\s+)?(?:Business\s+)?Strateg(?:y|ies)\b/i);
-    res.strategies=grab(/^(?:Our\s+)?(?:Key\s+)?(?:Business\s+)?Strateg(?:y|ies)\b/i,/^(?:Description of (?:our )?Business|Our Business Operations|Business Operations|Our Products|Our Operations|Intellectual Property|Human Resources|Competition|Insurance|Property)\b/i);
+      if(l.length>=18&&l.length<=125&&!/\b(?:our|the|and|to|of|which|that|us|in|for|with|across|by|a|an|as|using|help|such)$/i.test(l)&&/^[A-Z“"]/.test(l)&&!/[.;:,]$/.test(l)&&!/\d{3,}/.test(l)&&l.split(" ").length>=3&&l.split(" ").length<=22&&(/^[A-Z][a-z]/.test(l))&&!/^(The|This|These|We|Our company|In |As |For |Since |Further|Also|Pursuant|According|Similarly|Prospectus|Source|Note|Based on|Per |See )/.test(l)&&!/Redseer|Report\b|CRISIL|Frost|Technopak|F&S|page \d/i.test(l)&&(k+1<lines.length&&lines[k+1].length>60)&&isHeading(lines,k,l)){out.push(l.replace(/^[•\-–\d.()\s]+/,""))}if(out.length>=7)break}return out};
+    res.strengths=grab(/^(?:Our\s+)?(?:Key\s+|Competitive\s+)?Strengths\b/i,{test:l=>/^(?:Our\s+)?(?:(?:Key|Business|Growth|Future|Corporate|Principal|Strategic)\s+){0,2}Strateg(?:y|ies)\s*$/i.test(l)||(String(l).trim().split(/\s+/).length>=2&&BIZ_STOP.test(l))});
+    res.strategies=grab(/^(?:Our\s+)?(?:(?:Key|Business|Growth|Future|Corporate|Principal|Strategic)\s+){0,2}Strateg(?:y|ies)\s*$/i,BIZ_STOP);
   }
   const o=sec.objects;
   if(o){for(let p=o.start;p<=Math.min(o.end,o.start+8)&&res.objects.length<8;p++){const unit=unitOf(pages[p-1])||10;
