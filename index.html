@@ -1149,7 +1149,7 @@ function analyse(){
   const marginTrend=fin(rows[0].ebm)&&fin(lr.ebm)?lr.ebm-rows[0].ebm:null;
   return {rows,cagr,patCagr,cfoConv,mcap,pe,pb,ev,evE,ps,med,prem,total,freshShare,promPost,promPre,lr,marginTrend,eps:div(pL,sh),price};
 }
-const DEF_METRICS=[["rev","Revenue","₹ cr",0],["growth","Revenue growth","%",1],["gm","Gross margin","%",1],["ebm","EBITDA margin","%",1],["patm","PAT margin","%",1],["asp","Ad & sales promotion","% of rev",0],["segRev","Segment revenue","₹ cr",0],["segM","Segment result margin","%",1],["roe","ROE / RoNW","%",1],["roce","ROCE","%",1],["de","Debt / equity","x",-1],["pe","P/E","x",-1],["evE","EV / EBITDA","x",-1],["mcap","Market cap","₹ cr",0]];
+const DEF_METRICS=[["rev","Revenue","₹ cr",0],["growth","Revenue growth","%",1],["gm","Gross margin","%",1],["ebm","EBITDA margin","%",1],["patm","PAT margin","%",1],["roe","ROE / RoNW","%",1],["roce","ROCE","%",1],["de","Debt / equity","x",-1],["pe","P/E","x",-1],["evE","EV / EBITDA","x",-1],["mcap","Market cap","₹ cr",0]];
 let METRICS=DEF_METRICS;
 function metricsOwn(){if(!Array.isArray(W.metrics)||!W.metrics.length)W.metrics=DEF_METRICS.map(m=>m.slice());syncMetrics()}
 function editMetric(k,f){metricsOwn();const m=W.metrics.find(x=>x[0]===k);if(m)f(m)}
