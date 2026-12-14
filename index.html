@@ -477,6 +477,11 @@ nav.site .links a.cta{background:var(--brand);color:var(--brand-ink)}
 .rep2 .vpm i{font-style:normal;font-size:10.5px;font-weight:700;border-radius:10px;padding:1px 8px;white-space:nowrap}.rep2 .vpm i.gs{background:#E3F1E8;color:#1E6B3A}.rep2 .vpm i.go{background:#FFF3D6;color:#8A5A00}.rep2 .vpm i.gw{background:#FBE3DF;color:#B4321F}
 .rep2 .vpm-fy{font-size:10.5px;font-weight:600;color:#8A9896;margin-left:4px}
 .rep2 .kv2 li{font-size:12px}.rep2 .kv2 li b{text-align:right}.rep2 .box2 .small2{font-size:11px;line-height:1.4}.rep2 .t3{font-size:12px}
+.rep2 .t3.cf{table-layout:fixed;width:100%;font-variant-numeric:tabular-nums}
+.rep2 .t3.cf th,.rep2 .t3.cf td{white-space:nowrap;padding:4px 6px;font-size:11.5px}
+.rep2 .t3.cf th:first-child,.rep2 .t3.cf td:first-child{width:38%;text-align:left;white-space:normal}
+.rep2 .t3.cf th:not(:first-child),.rep2 .t3.cf td:not(:first-child){text-align:right}
+.rep2 .t3.cf tr.tot td:first-child{line-height:1.2}
 .rep2 .t3.kpic{table-layout:fixed;font-size:11px}.rep2 .t3.kpic th,.rep2 .t3.kpic td{white-space:normal;word-break:normal;overflow-wrap:anywhere;vertical-align:top;line-height:1.25;padding:3px 4px}
 .rep2 .t3.kpic th:first-child,.rep2 .t3.kpic td:first-child{width:34%;text-align:left}.rep2 .t3.kpic td:not(:first-child),.rep2 .t3.kpic th:not(:first-child){text-align:right}
 .rep2 a.src{color:inherit;text-decoration:underline;text-decoration-color:rgba(0,0,0,.28);text-underline-offset:2px}
@@ -659,7 +664,6 @@ button.link:hover{color:var(--ink)}
     </label>
     <label class="small-drop2" id="aDrop2"><input type="file" id="aFile2" accept=".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#E1EFEF"/><path d="M13 7v12M7 13h12" stroke="#0E5A5F" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>Add the anchor book (optional)</b><span class="muted small" id="aStatus2">The anchor allocation PDF from BSE or NSE</span></span></label>
     <label class="small-drop2" id="cDrop2"><input type="file" id="cFile2" accept=".pdf,application/pdf"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#E1EFEF"/><path d="M13 7v12M7 13h12" stroke="#0E5A5F" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>Add the capital structure (optional)</b><span class="muted small" id="cStatus2">The Capital Structure chapter PDF</span></span></label>
-    <div id="sebiList" class="sebil" hidden></div>
     <div id="readStatus" class="small muted" hidden><span id="readText">Opening…</span><div class="meter"><i id="readBar"></i></div></div>
     <div class="or">or</div>
     <button class="btn" id="sample" style="width:100%">Explore with sample numbers</button>
@@ -1095,7 +1099,7 @@ async function loadFile(file){
   if(keepCap)W.capDoc=keepCap;safe(()=>applyCap());
   if(W.anchor.rows.length&&fin(W.offer.price))W.anchor.rows.forEach(r=>{if(!fin(num(r.amt))&&fin(num(r.shares)))r.amt=+(num(r.shares)*W.offer.price/1e7).toFixed(3)});
   W.sample=false;
-  detectFromPdf(pdf).then(b=>{if(b){W.brand={c1:b.c1,c2:b.c2||W.brand.c2||"#E0A030",logo:b.logo,src:"Picked up from the logo on the RHP cover (page 1). Adjust if needed."};renderStudio();renderReportTab()}else{W.brand.src="No coloured logo found on the cover. Upload the logo or pick colours."}}).catch(()=>{});
+  detectFromPdf(pdf).then(b=>{if(b){W.brand={c1:b.c1||W.brand.c1||"#0E5A5F",c2:b.c2||W.brand.c2||"#E0A030",logo:b.logo,src:"Picked up from the logo on the RHP cover (page 1). Adjust if needed."};renderStudio();renderReportTab()}else{W.brand.src="No coloured logo found on the cover. Upload the logo or pick colours."}}).catch(()=>{});
   st(`Done: ${pages.length} pages read.${FIN?" Financials found for "+FIN.rows.map(r=>r.label).join(", ")+".":" Financials need to be entered in the Workbench."}`);
   safe(()=>renderAll());
   siteData().then(()=>autoRhpPeers()).catch(e=>console.warn(e));
@@ -2090,7 +2094,7 @@ function renderComp(){
   <div class="wb-grid" style="margin-top:12px"><div>
     <div class="box"><h4>Peer Comparison</h4>
       <div class="tbl"><table class="ctab"><thead><tr><th>Metric</th>${cols.map(c=>c.me?`<th class="me">${esc(me.name)}<span class="sub2">this IPO</span></th>`:`<th><input class="pname" data-pc="${c.i}" data-k="name" value="${esc(W.peers[c.i].name)}" placeholder="Peer ${c.i+1}">${W.peers[c.i].src?`<span class="sub2">${esc(W.peers[c.i].src)}</span>`:""}${W.peers.length>1?`<button class="x2" data-rmpeer="${c.i}" aria-label="Remove peer">×</button>`:""}</th>`).join("")}${W.peers.length<8?`<th><button class="btn sm" id="addPeer">+ Peer</button></th>`:""}</tr></thead>
-      <tbody>${METRICS.map(([k,l,u,d])=>`<tr><td class="mrow"><input class="mlab" data-mlab="${esc(k)}" value="${esc(l)}" aria-label="Metric name"><span class="mmeta"><input class="munit" data-munit="${esc(k)}" value="${esc(u)}" placeholder="unit" aria-label="Unit"><select data-mdir="${esc(k)}" aria-label="Which way is better"><option value="1"${d>0?" selected":""}>↑ better</option><option value="-1"${d<0?" selected":""}>↓ better</option><option value="0"${!d?" selected":""}>info</option></select><button class="x2" data-mdel="${esc(k)}" aria-label="Delete metric" title="Delete this metric">×</button></span></td>${cols.map(c=>col(c,k,u)).join("")}${W.peers.length<8?"<td></td>":""}</tr>`).join("")}</tbody></table></div>
+      <tbody>${METRICS.map(([k,l,u,d])=>`<tr><td class="mrow"><input class="mlab" data-mlab="${esc(k)}" value="${esc(l)}" aria-label="Metric name"><span class="mmeta"><button class="x2" data-mdel="${esc(k)}" aria-label="Delete metric" title="Delete this metric">×</button></span></td>${cols.map(c=>col(c,k,u)).join("")}${W.peers.length<8?"<td></td>":""}</tr>`).join("")}</tbody></table></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" id="addMetric">+ Add Metric</button>${Array.isArray(W.metrics)?`<button class="btn sm ghost" id="resetMetrics">Reset to Default Metrics</button>`:""}</div>
       <p class="note">Benchmark year: <b>${esc(lastFY())}</b>, the last full financial year. Type every company’s ${esc(lastFY())} figure; percentages as plain numbers (14.5 means 14.5%). The IPO column is worked out from the restated financials (shown greyed). Type over it to use the same basis as the peers, for example the RHP industry report’s figure; clear the box to go back. Rename, add or delete metrics on the left; “↑ better” or “↓ better” decides how the competitive analysis reads them, “info” shows them without scoring.</p>
     </div>
@@ -2146,11 +2150,31 @@ function analyseColours(ctx,w,h,yMax,isLogo){
   if(second&&second.n>=sorted[0].n*0.3&&lum(c2)<lum(c1)){const t=c1;c1=c2;c2=t}
   return {c1,c2,box:{minX:best.x0*C,minY:best.y0*C,maxX:Math.min(w,(best.x1+1)*C),maxY:Math.min(lim,(best.y1+1)*C)},cnt:best.n};
 }
+// a logo with no colour (black / grey wordmark): the graphic above the company-name line on the cover, near the centre,
+// that isn't text (text positions come from the PDF) and isn't a QR code at the edge
+async function greyLogo(pg,g,c,vp){try{
+  const tc=await pg.getTextContent();const W2=c.width,H2=c.height;const boxes=[];let nameTop=null;
+  tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const [x,y]=vp.convertToViewportPoint(it.transform[4],it.transform[5]);const fh=Math.hypot(it.transform[2],it.transform[3])*vp.scale;const w=(it.width||0)*vp.scale;
+    boxes.push([x-2,y-fh-2,x+w+2,y+3]);if(/\b(?:LIMITED|LTD)\b/i.test(it.str)&&y<H2*0.45&&(nameTop==null||y-fh<nameTop))nameTop=y-fh});
+  if(nameTop==null)nameTop=H2*0.3;const yMax=Math.max(10,Math.floor(nameTop-4));
+  const d=g.getImageData(0,0,W2,yMax).data;const C=5,cw=Math.ceil(W2/C),ch=Math.ceil(yMax/C);const cnt=new Uint16Array(cw*ch);
+  const inText=(x,y)=>boxes.some(b=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]);
+  for(let y=0;y<yMax;y++)for(let x=0;x<W2;x++){const i=(y*W2+x)*4;if(d[i]+d[i+1]+d[i+2]<600&&!inText(x,y))cnt[Math.floor(y/C)*cw+Math.floor(x/C)]++}
+  const on=i=>cnt[i]>=2;const comp=new Int32Array(cw*ch).fill(-1);let best=null;
+  for(let i=0;i<cw*ch;i++){if(!on(i)||comp[i]>=0)continue;const q=[i];comp[i]=i;let n=0,x0=1e9,y0=1e9,x1=-1,y1=-1;
+    while(q.length){const k=q.pop();n+=cnt[k];const cx=k%cw,cy=(k/cw)|0;x0=Math.min(x0,cx);x1=Math.max(x1,cx);y0=Math.min(y0,cy);y1=Math.max(y1,cy);
+      for(let dy=-2;dy<=2;dy++)for(let dx=-4;dx<=4;dx++){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=cw||ny>=ch)continue;const j=ny*cw+nx;if(on(j)&&comp[j]<0){comp[j]=i;q.push(j)}}}
+    const bw=(x1-x0+1)*C,bh=(y1-y0+1)*C,mid=(x0+x1+1)*C/2;
+    if(n<80||bw<30||bh<10||bw>W2*0.6||bh>H2*0.2)continue;if(Math.abs(mid-W2/2)>W2*0.3)continue; // QR codes and marks at the edges
+    const sc=n-Math.abs(mid-W2/2)*0.5;if(!best||sc>best.sc)best={sc,x0:x0*C,y0:y0*C,x1:(x1+1)*C,y1:(y1+1)*C}}
+  if(!best)return null;const px=8,py=6;const x=Math.max(0,best.x0-px),y=Math.max(0,best.y0-py),w=Math.min(W2-x,best.x1-best.x0+px*2),h=Math.min(H2-y,best.y1-best.y0+py*2);
+  const o=document.createElement("canvas");const s2=Math.min(1,360/w);o.width=Math.round(w*s2);o.height=Math.round(h*s2);const og=o.getContext("2d");og.fillStyle="#fff";og.fillRect(0,0,o.width,o.height);og.drawImage(c,x,y,w,h,0,0,o.width,o.height);
+  return {c1:null,c2:null,logo:o.toDataURL("image/png"),grey:true}}catch(e){console.warn(e);return null}}
 async function detectFromPdf(pdf){
   try{
     const pg=await pdf.getPage(1);const vp=pg.getViewport({scale:1.4});const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;const g=c.getContext("2d",{willReadFrequently:true});g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);
     await pg.render({canvasContext:g,viewport:vp}).promise;
-    const res=analyseColours(g,c.width,c.height,0.42);if(!res)return null;
+    const res=analyseColours(g,c.width,c.height,0.42);if(!res)return await greyLogo(pg,g,c,vp);
     let logo=null;const bx=res.box;
     // widen the box to take in the wordmark next to the coloured symbol (dark text on the same band)
     {const id=g.getImageData(0,0,c.width,c.height).data;const ink=(x)=>{for(let y=bx.minY;y<bx.maxY;y++){const i=(y*c.width+x)*4;if(id[i]+id[i+1]+id[i+2]<600)return true}return false};
@@ -3668,9 +3692,7 @@ function renderReportTab(){
   el.innerHTML=`<div class="rt-head"><div><h4 style="margin:0">Your IPO Report</h4><p class="note" style="margin-top:4px">${D||W.sample?"Built from everything IPOView read and everything you entered. Fix anything marked in the checklist and the report updates.":"Upload an RHP or DRHP at the top of the page (and the anchor book if you have it). The report builds itself here."}</p></div>
     <div class="acts2"><button class="btn primary" data-act="pdf">Download PDF</button></div></div>
   ${D?(()=>{const C=checklistItems();return `<div class="chkl ${C.length?"warn":"ok"}"><b>${C.length?`Before you download: ${C.length} thing${C.length>1?"s":""} to look at`:"✓ Every figure IPOView read was checked against the RHP"}</b>${C.length?`<ul>${C.map(c=>`<li>${esc(c.t)}${c.p?` ${pgBtn(c.p)}`:""}</li>`).join("")}</ul>`:`<p class="small muted" style="margin:2px 0 0">Each figure adds up with related lines or appears identically elsewhere in the RHP.</p>`}</div>`})():""}
-  <div class="rhpurl"><label class="fld">RHP web address <span class="muted">(makes every RHP figure in the PDF open its page)</span><input type="url" data-w="rhpUrl" value="${esc(W.rhpUrl||"")}" placeholder="https://www.sebi.gov.in/… or the NSE / BSE link to this RHP's PDF"></label>
-    ${W.rhpUrlAuto&&W.rhpUrl===W.rhpUrlAuto.pdf?`<p class="small muted">Filled in from SEBI’s listing: ${esc(W.rhpUrlAuto.title||W.rhpUrlAuto.company)} (${esc(W.rhpUrlAuto.date)}). Change it if this isn’t the document you uploaded.</p>`:""}
-    ${W.rhpUrl&&!/^https?:\/\/\S+$/i.test(String(W.rhpUrl).trim())?`<p class="small" style="color:#B4321F">That doesn’t look like a web address. Paste the full link, starting with https://</p>`:!W.rhpUrl&&D?`<p class="small muted">Without it, figures still show their RHP page numbers, but aren’t clickable.</p>`:""}</div>
+
   <div class="rt-sum"><div class="rt-v"><span>⚡ Listing day</span><b>${X.R.st.value==null?"—":nf(X.R.st.value,1)}<small>/10</small></b><i style="background:${X.VS.c}">${esc(X.VS.t)}</i></div><div class="rt-v"><span>🌱 Long term</span><b>${X.R.lt.value==null?"—":nf(X.R.lt.value,1)}<small>/10</small></b><i style="background:${X.VL.c}">${esc(X.VL.t)}</i></div>
   <details class="rt-check" ${bad?"open":""}><summary><b>What IPOView found</b> <span class="muted small">${C.filter(c=>c.st==="ok").length} of ${C.length} ready${bad?` · ${bad} need${bad>1?"":"s"} your input`:""}</span></summary><ul>${C.map(c=>`<li class="${c.st}"><span class="ic">${{ok:"✓",warn:"!",bad:"✕",opt:"+"}[c.st]}</span><div><b>${esc(c.l)}</b><span>${c.d}</span></div>${c.st!=="ok"?`<button class="link" data-goto="${c.tab}">${c.st==="opt"?"Add":"Fix"}</button>`:""}</li>`).join("")}</ul></details></div>
   ${quickForm()}
@@ -3977,7 +3999,6 @@ document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');i
 window.scrollTo(0,0);
 window.addEventListener("load",()=>{if(!window.__userScrolled){window.scrollTo(0,0);setTimeout(()=>{if(!window.__userScrolled)window.scrollTo(0,0)},150)}});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(!window.__userScrolled)window.scrollTo(0,0)});
-sebiList();
 renderAll();
 })();
 </script>
