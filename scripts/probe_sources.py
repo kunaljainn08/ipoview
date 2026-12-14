@@ -16,29 +16,41 @@ def get(url,ref=None,acc="*/*"):
 def show(label,url,**k):
     s,ct,b=get(url,**k);print(f"\n### {label}\n{url}\nstatus={s} type={ct} bytes={len(b)}\n{b[:600].decode('utf-8','replace')}",flush=True);time.sleep(2);return s,b
 
-import re,urllib.request,urllib.parse
-UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
-def peek(label,url,ref="https://www.sebi.gov.in/",data=None):
-    try:
-        h={"User-Agent":UA,"Referer":ref,"Accept":"text/html,application/xhtml+xml,*/*"}
-        if data:h.update({"Content-Type":"application/x-www-form-urlencoded","X-Requested-With":"XMLHttpRequest"})
-        req=urllib.request.Request(url,data=data,headers=h)
-        with urllib.request.urlopen(req,timeout=40) as r:b=r.read();s=r.status;ct=r.headers.get("Content-Type")
-    except Exception as e:
-        s=getattr(e,"code",type(e).__name__);b=b"";ct=""
-    t=b.decode("utf-8","replace")
-    print(f"\n### {label}\n{url}\nstatus={s} type={ct} bytes={len(b)}",flush=True)
-    rows=re.findall(r"<tr[^>]*>(.*?)</tr>",t,re.S)
-    for r in rows[:12]:
-        cells=[re.sub(r"<[^>]+>","",c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>",r,re.S)]
-        hrefs=re.findall(r'href=["\']([^"\']+)',r)
-        if cells:print("  ROW",cells[:3],hrefs[:1])
-    return t
-t=peek("listing","https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=11")
-data=urllib.parse.urlencode({"nextValue":"1","next":"n","search":"","fromDate":"","toDate":"","fromYear":"","toYear":"","deptId":"","sid":"3","ssid":"15","smid":"11","ssidhidden":"15","intmid":"-1","sText":"Public Issues","ssText":"Red Herring Documents filed with ROC","smText":"","doDirect":"1"}).encode()
-peek("ajax next page","https://www.sebi.gov.in/sebiweb/ajax/home/getnewslistinfo.jsp",data=data)
-m=re.search(r'href=["\'](https://www\.sebi\.gov\.in/filings/public-issues/[^"\']+)',t)
-if m:
-    d=peek("detail",m.group(1))
-    print("  pdf links:",re.findall(r'(?:src|href|file)=["\']?([^"\'\s>]+\.pdf[^"\'\s>]*)',d)[:5])
+import re
+B="https://www.nseindia.com/api/"
+get("https://www.nseindia.com/",acc="text/html")
+def jget(url,ref="https://www.nseindia.com"):
+    s,ct,b=get(url,ref=ref,acc="application/json");time.sleep(1.5)
+    try:return s,json.loads(b)
+    except Exception:return s,b[:300]
+def rows(j):return j if isinstance(j,list) else (j.get("data",[]) if isinstance(j,dict) else [])
+for sym in ["SHREEOSFM","DHARIWAL","KRISHCA","ORIANA"]:
+    for idx in ["equities","sme"]:
+        s,j=jget(B+"integrated-filing-results?index="+idx+"&symbol="+sym+"&period_ended=all&type=Integrated%20Filing-%20Financials")
+        r=rows(j);print(f"\n## {sym} integrated index={idx} status={s} n={len(r)}",[(x.get("qe_Date"),x.get("consolidated"),x.get("type"),bool(x.get("xbrl"))) for x in r][:8] if r else str(j)[:200])
+        for per in ["Half-Yearly","Annual","Quarterly","Others"]:
+            s,j=jget(B+"corporates-financial-results?index="+idx+"&symbol="+sym+"&period="+per)
+            r=rows(j)
+            if r or idx=="sme":print(f"## {sym} legacy index={idx} period={per} status={s} n={len(r)}",[(x.get("toDate"),x.get("fromDate"),x.get("consolidated"),x.get("period"),str(x.get("xbrl"))[-40:]) for x in r][:6] if r else str(j)[:150])
+# BSE
+BR="https://www.bseindia.com/"
+get(BR,acc="text/html")
+def bse(label,url):
+    s,ct,b=get(url,ref=BR,acc="application/json");time.sleep(1.5)
+    print(f"\n### BSE {label} status={s} type={ct} bytes={len(b)}\n{b[:700].decode('utf-8','replace')}")
+    return b
+bse("scrip list SME","https://api.bseindia.com/BseIndiaAPI/api/ListofScripData/w?Group=&Scripcode=&industry=&segment=SME&status=Active")
+bse("scrip list Equity M group","https://api.bseindia.com/BseIndiaAPI/api/ListofScripData/w?Group=M&Scripcode=&industry=&segment=Equity&status=Active")
+bse("results 544000","https://api.bseindia.com/BseIndiaAPI/api/ResultsDataNew/w?scripcode=544000")
+bse("annual results list","https://api.bseindia.com/BseIndiaAPI/api/Corpforthresults/w?scripcode=544000")
+bse("financial results xbrl list","https://api.bseindia.com/BseIndiaAPI/api/GetFinancialResults/w?scripcode=544000")
+b=bse("bhavcopy today-ish","https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_20261211_F_0000.CSV")
+try:
+    t=b.decode("utf-8","replace").splitlines();hdr=t[0].split(",");print(hdr)
+    gi=hdr.index("FinInstrmTp") if "FinInstrmTp" in hdr else None
+    import collections
+    for col in ["SctySrs","FinInstrmTp","Sgmt"]:
+        if col in hdr:
+            k=hdr.index(col);print(col,collections.Counter(l.split(",")[k] for l in t[1:]).most_common(15))
+except Exception as e:print("bhav parse",e)
 import sys;sys.exit(0)
