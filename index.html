@@ -1986,7 +1986,13 @@ function resultsBox(){if(!SITE)siteData().then(S=>{if(S&&(S.peers||S.prices))ren
 let PFS=null;
 function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return Math.max(m,n);let prev=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]}
 const lkey=n=>(n||"").toLowerCase().replace(/^\s*the\s+/,"").replace(/\b(limited|ltd|private|pvt|inc|plc|corporation|company|co)\b\.?/g," ").replace(/[^a-z]/g,"").slice(0,10);
-const sameCo=(a,b)=>{const x=lkey(a),y=lkey(b);if(x.length<3||y.length<3)return false;if(x.startsWith(y.slice(0,5))||y.startsWith(x.slice(0,5)))return true;const L=Math.min(x.length,y.length,8);return L>=5&&lev(x.slice(0,L),y.slice(0,L))<=Math.floor(L/4)};
+// the same company: whole names compared word by word ("United Spirits" ≠ "United Breweries"), allowing Ltd/Limited,
+// a missing "India", a name cut short, or a small spelling difference
+const coWordsK=n=>String(n||"").toLowerCase().replace(/&/g," and ").replace(/^\s*the\s+/,"").replace(/\(.*?\)/g," ").replace(/\b(?:limited|ltd|private|pvt|inc|plc|corporation|corp|company|co|india|indian)\b\.?/g," ").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean);
+const sameCo=(a,b)=>{const A=coWordsK(a),B=coWordsK(b);if(!A.length||!B.length)return false;const x=A.join(""),y=B.join("");if(x.length<3||y.length<3)return false;if(x===y)return true;
+  const sh=A.length<=B.length?A:B,lo=sh===A?B:A;
+  if((sh.length>=2||sh[0].length>=7)&&sh.every((w,i)=>lo[i]&&(lo[i]===w||(Math.min(w.length,lo[i].length)>=4&&(lo[i].startsWith(w)||w.startsWith(lo[i]))))))return true;
+  const L=Math.min(x.length,y.length);return L>=8&&lev(x,y)<=Math.floor(L/8)};
 function matchPeer(name){if(lkey(name).length<3)return -1;if(W.company&&sameCo(name,W.company))return "own";
   const i=W.peers.findIndex(p=>p.name&&sameCo(p.name,name));return i}
 function setDefaults(R){syncMetrics();let free=Math.min(5,8-W.peers.filter(p=>p.name||METRICS.some(m=>fin(num(p[m[0]])))).length);
