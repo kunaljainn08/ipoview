@@ -335,37 +335,45 @@ def fsafe(sym):
     return re.sub(r"[^A-Za-z0-9]", "_", sym)
 
 
-def listings(cli, sym, month=3):
+def listings(cli, sym, month=3, mk=None):
     """Year-end filings with XBRL: the integrated listing (2025 onwards) first; the older results listing
-    only when the integrated one doesn't already give two year-ends."""
+    only when the integrated one doesn't already give two year-ends. Main-board companies are listed under
+    index=equities and NSE Emerge (SME) companies under index=sme; the one that answered is returned so the
+    next run asks it first."""
     q = urllib.parse.quote(sym)
-    entries, fails = [], 0
-    try:
-        j = json.loads(cli.get("https://www.nseindia.com/api/integrated-filing-results?index=equities&symbol=" + q
-                               + "&period_ended=all&type=" + urllib.parse.quote("Integrated Filing- Financials"),
-                               referer="https://www.nseindia.com", accept="application/json", tries=2))
-        rows = j if isinstance(j, list) else j.get("data", [])
-        entries += [r for r in rows if "financial" in str(r.get("type") or "financial").lower()]
-    except Exception:  # noqa: BLE001
-        fails += 1
-    time.sleep(0.8)
-    picked = pick_annual(entries, month=month)
-    per = {}
-    for p in picked:
-        per[p["basis"]] = per.get(p["basis"], 0) + 1
-    if not picked or min(per.values()) < 2:
-        for period in ("Quarterly", "Annual"):
-            try:
-                j = json.loads(cli.get("https://www.nseindia.com/api/corporates-financial-results?index=equities&symbol=" + q
-                                       + "&period=" + period, referer="https://www.nseindia.com", accept="application/json", tries=2))
-                entries += j if isinstance(j, list) else j.get("data", [])
-            except Exception:  # noqa: BLE001
-                fails += 1
-            time.sleep(0.8)
-            picked = pick_annual(entries, month=month)
-            if picked and len(picked) >= 2:
-                break
-    return entries, fails
+    order = [mk] + [x for x in ("equities", "sme") if x != mk] if mk else ["equities", "sme"]
+    fails = 0
+    for idx in order:
+        entries = []
+        try:
+            j = json.loads(cli.get("https://www.nseindia.com/api/integrated-filing-results?index=" + idx + "&symbol=" + q
+                                   + "&period_ended=all&type=" + urllib.parse.quote("Integrated Filing- Financials"),
+                                   referer="https://www.nseindia.com", accept="application/json", tries=2))
+            rows = j if isinstance(j, list) else j.get("data", [])
+            entries += [r for r in rows if "financial" in str(r.get("type") or "financial").lower()]
+        except Exception:  # noqa: BLE001
+            fails += 1
+        time.sleep(0.8)
+        picked = pick_annual(entries, month=month)
+        per = {}
+        for p in picked:
+            per[p["basis"]] = per.get(p["basis"], 0) + 1
+        if not picked or min(per.values()) < 2:
+            # SME companies report half-yearly; their March half-year filing carries the full year too
+            for period in (("Half-Yearly", "Annual") if idx == "sme" else ("Quarterly", "Annual")):
+                try:
+                    j = json.loads(cli.get("https://www.nseindia.com/api/corporates-financial-results?index=" + idx + "&symbol=" + q
+                                           + "&period=" + period, referer="https://www.nseindia.com", accept="application/json", tries=2))
+                    entries += j if isinstance(j, list) else j.get("data", [])
+                except Exception:  # noqa: BLE001
+                    fails += 1
+                time.sleep(0.8)
+                picked = pick_annual(entries, month=month)
+                if picked and len(picked) >= 2:
+                    break
+        if entries:
+            return entries, fails, idx
+    return [], fails, None
 
 
 def fy_label(d):
@@ -385,7 +393,7 @@ def update_company(cli, sym, meta):
         except Exception:  # noqa: BLE001
             old = {}
     ye = int(meta.get("ye") or old.get("ye") or 3)
-    entries, fails = listings(cli, sym, ye)
+    entries, fails, mk = listings(cli, sym, ye, meta.get("x") or old.get("mk"))
     if not entries:
         return ("fail" if fails >= 2 else "none"), old
     prev = {(y["basis"], y["fy"]): y for b in (old.get("bases") or {}).values() for y in b}
@@ -434,7 +442,7 @@ def update_company(cli, sym, meta):
         name = mname
     else:
         name = (xname or mname or sym).title()
-    out = {"sym": sym, "name": name, "industry": meta.get("i", ""), "ye": ye,
+    out = {"sym": sym, "name": name, "industry": meta.get("i", ""), "ye": ye, "mk": mk,
            "checked": dt.datetime.now(IST).isoformat(timespec="minutes"), "bases": bases}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
@@ -583,6 +591,12 @@ def main():
             if not v.get("f"):
                 v.pop("ck", None)
         index["ver"] = 2
+    if index.get("ver", 1) < 3:
+        # NSE Emerge (SME) companies are now asked for under the SME listing: check again those without figures
+        for v in items.values():
+            if not v.get("f"):
+                v.pop("ck", None)
+        index["ver"] = 3
 
     uni, big = universe(cli, prices)
     for sym, m in uni.items():
@@ -632,7 +646,7 @@ def main():
             break
         if not due(sym):
             continue
-        status, out = update_company(cli, sym, {"n": items[sym].get("n"), "i": items[sym].get("i", ""), "ye": items[sym].get("ye")})
+        status, out = update_company(cli, sym, {"n": items[sym].get("n"), "i": items[sym].get("i", ""), "ye": items[sym].get("ye"), "x": items[sym].get("x")})
         it = items[sym]
         if status == "fail":
             fail += 1
@@ -651,6 +665,8 @@ def main():
             it["fy"] = (("CY" if latest[5:7] == "12" else "FY") + latest[2:4]) if latest else ""
             if out.get("ye") and out["ye"] != 3:
                 it["ye"] = out["ye"]
+            if out.get("mk") == "sme":
+                it["x"] = "sme"
             it["b"] = "".join(k[0] for k in sorted(b))
             it["f"] = "data/fund/" + fsafe(sym) + ".json"
             pref = b.get("Consolidated") or b.get("Standalone") or []
