@@ -53,7 +53,7 @@ nav.site .links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 nav.site .links a{color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:14.5px;white-space:nowrap}
 nav.site .links a:hover{color:var(--ink);background:var(--soft)}
 
-.hero{max-width:1180px;margin:0 auto;padding:48px 16px 28px;display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center}
+.hero{max-width:1180px;margin:0 auto;padding:22px 16px 30px;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:start}
 @media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr);padding-top:30px}}
 .hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(38px,6.5vw,66px);line-height:1.02;margin:0}
 .hero .lead{font-size:17.5px;color:var(--muted);max-width:54ch;margin:16px 0 0}
@@ -210,7 +210,33 @@ footer.site{max-width:1180px;margin:0 auto;padding:24px 16px 40px;font-size:13px
 /* ---------- v2: fun + rating ---------- */
 .spoiler{display:inline-block;background:var(--warn-soft);color:var(--warn);font-weight:600;font-size:13.5px;border-radius:20px;padding:5px 12px;margin-bottom:14px;transform:rotate(-1.2deg)}
 .hero{position:relative}
-.hero::before{content:"";position:absolute;z-index:-1;width:440px;height:440px;border-radius:50%;background:radial-gradient(circle,var(--brand-soft) 0,transparent 70%);top:-80px;left:-140px}
+.hero::before{content:"";position:absolute;z-index:-1;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(14,90,95,.13) 0,transparent 68%);top:-160px;left:-180px}
+.hero::after{content:"";position:absolute;z-index:-1;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(224,160,48,.13) 0,transparent 68%);top:40px;right:-120px}
+.herowrap{position:relative;overflow:hidden;background-image:radial-gradient(rgba(14,90,95,.09) 1px,transparent 1.2px);background-size:22px 22px}
+.hero>div:first-child{padding-top:26px}
+.hviz{position:relative;margin:44px 0 0;height:290px;max-width:560px}
+.hviz .hc{position:absolute;background:var(--surface,#fff);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(19,34,31,.09);padding:12px 14px}
+.hviz .hc b{display:block;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.02em;margin-bottom:6px}
+.hviz .c1{left:0;top:6px;width:218px}.hviz .c2{left:236px;top:0;width:196px}.hviz .c3{left:0;top:138px;width:268px}.hviz .c4{left:286px;top:168px;width:196px}
+.hviz .tag{position:absolute;left:0;top:-30px;font-size:11px;color:var(--muted);background:var(--bg,#fff);border:1px solid var(--line);border-radius:20px;padding:2px 9px}
+.hviz .float{animation:hfloat 6s ease-in-out infinite}.hviz .c2.float{animation-delay:-2s}.hviz .c4.float{animation-delay:-4s}
+@keyframes hfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.hviz .float{animation:none}}
+.hero h1{position:relative}
+.scrib{position:absolute;left:46%;bottom:6px;font-family:Caveat,cursive;font-size:24px;color:#E0674A;transform:rotate(-4deg);display:flex;align-items:flex-start;gap:2px;line-height:1;white-space:nowrap}
+.scrib svg{transform:translateY(2px)}
+@media (max-width:1100px){.scrib{display:none}}
+.ticker{display:inline-flex;align-items:center;gap:8px;margin:14px 0 0;padding:6px 12px;border-radius:20px;background:var(--surface,#fff);border:1px solid var(--line);font-size:13px;color:var(--muted);box-shadow:0 4px 14px rgba(19,34,31,.06)}
+.ticker #tick{color:var(--ink);font-weight:500;transition:opacity .35s}.ticker .dot{width:8px;height:8px;border-radius:50%;background:#2E9E62;box-shadow:0 0 0 0 rgba(46,158,98,.5);animation:tpulse 1.8s infinite}
+@keyframes tpulse{0%{box-shadow:0 0 0 0 rgba(46,158,98,.45)}70%{box-shadow:0 0 0 8px rgba(46,158,98,0)}100%{box-shadow:0 0 0 0 rgba(46,158,98,0)}}
+.hviz .tag{font-family:Caveat,cursive;font-size:20px;border:0;background:none;color:#E0674A;padding:0;transform:rotate(-2deg)}
+.hmascot{position:absolute;right:-30px;top:-78px;z-index:2;display:flex;align-items:flex-start;flex-direction:row-reverse;gap:4px}
+.hmascot [data-mascot]{width:78px}.hmascot [data-mascot] svg{width:78px;height:auto;border-radius:50%;box-shadow:0 6px 16px rgba(19,34,31,.12)}
+.hmascot .bubble{background:#13221F;color:#fff;font-family:Caveat,cursive;font-size:19px;line-height:1.05;padding:7px 11px;border-radius:14px 14px 2px 14px;margin-top:6px;transform:rotate(-3deg);box-shadow:0 6px 14px rgba(19,34,31,.18)}
+@media (max-width:1100px){.hmascot .bubble{display:none}}
+.hstats{display:flex;flex-wrap:wrap;gap:10px 22px;margin:20px 0 0;padding:12px 0 0;border-top:1px dashed var(--line)}
+.hstats div{font-size:13px;color:var(--muted)}.hstats strong{display:block;font-family:var(--serif);font-size:22px;color:var(--ink);font-weight:400;line-height:1.1}
+@media (max-width:900px){.hviz{display:none}.hero>div:first-child{padding-top:6px}}
 .hero-scene{margin:-4px 0 12px}
 .srcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .pulse-card .gwrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;margin:6px 0}
@@ -635,16 +661,35 @@ button.link:hover{color:var(--ink)}
   </div>
 </nav>
 
-<header class="hero" id="top">
+<div class="herowrap"><header class="hero" id="top">
   <div>
     <span class="spoiler">400 pages. One coffee. Let’s go.</span>
-    <h1>Read a DRHP in Minutes, Not Days.</h1>
+    <h1>Read a DRHP in Minutes, Not Days.<span class="scrib" aria-hidden="true"><svg width="40" height="26" viewBox="0 0 40 26"><path d="M38 18C28 20 16 18 6 10" fill="none" stroke="#E0674A" stroke-width="2.2" stroke-linecap="round"/><path d="M5 19l0-10 10 1" fill="none" stroke="#E0674A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>yes, all 400 pages</span></h1>
     <p class="lead">Upload an Indian RHP or DRHP. IPOView maps the document, lists every risk factor, scans for red flags, compares the company with its listed peers, then gives two scores out of 10: one for listing day and one for the long term.</p>
+    <p class="ticker" aria-live="off"><span class="dot"></span>Currently: <span id="tick">reading risk factor #87 of 112 so you don’t have to</span></p>
     <ul>
       <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Every finding links to its page in the document, so you can check it.</span></li>
       <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The PDF is read inside your browser. Nothing is uploaded anywhere.</span></li>
       <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Download the report as a designed PDF.</span></li>
     </ul>
+    <div class="hviz" aria-hidden="true">
+      <span class="tag">spoiler: your homework, done ✍️</span>
+      <div class="hmascot"><div data-mascot="cool"></div><span class="bubble">I read all 400+ pages.<br>You’re welcome.</span></div>
+      <div class="hc c1 float"><b>Two scores out of 10</b>
+        <svg viewBox="0 0 200 70" width="100%"><g transform="translate(50 50)"><path d="M-38 0A38 38 0 0 1 38 0" fill="none" stroke="#E6EEED" stroke-width="10" stroke-linecap="round"/><path d="M-38 0A38 38 0 0 1 26.9 -26.9" fill="none" stroke="#0E5A5F" stroke-width="10" stroke-linecap="round"/><text y="-6" text-anchor="middle" font-family="Instrument Serif, Georgia" font-size="20" fill="#13221F">7.4</text><text y="12" text-anchor="middle" font-size="9.5" font-family="Instrument Sans, Arial" fill="#5A6B68">Listing pop?</text></g>
+        <g transform="translate(150 50)"><path d="M-38 0A38 38 0 0 1 38 0" fill="none" stroke="#E6EEED" stroke-width="10" stroke-linecap="round"/><path d="M-38 0A38 38 0 0 1 17.2 -33.9" fill="none" stroke="#E0A030" stroke-width="10" stroke-linecap="round"/><text y="-6" text-anchor="middle" font-family="Instrument Serif, Georgia" font-size="20" fill="#13221F">6.6</text><text y="12" text-anchor="middle" font-size="9.5" font-family="Instrument Sans, Arial" fill="#5A6B68">Hold 5 years?</text></g></svg></div>
+      <div class="hc c2 float"><b>Revenue (₹ cr)</b>
+        <svg viewBox="0 0 170 84" width="100%"><line x1="0" y1="70" x2="170" y2="70" stroke="#E6EEED"/><rect x="14" y="40" width="30" height="30" rx="4" fill="#BFD6D4"/><rect x="66" y="26" width="30" height="44" rx="4" fill="#7FAEAB"/><rect x="118" y="6" width="30" height="64" rx="4" fill="#0E5A5F"/>
+        <text x="29" y="82" text-anchor="middle" font-size="9" font-family="Instrument Sans, Arial" fill="#5A6B68">FY24</text><text x="81" y="82" text-anchor="middle" font-size="9" font-family="Instrument Sans, Arial" fill="#5A6B68">FY25</text><text x="133" y="82" text-anchor="middle" font-size="9" font-family="Instrument Sans, Arial" fill="#5A6B68">FY26</text>
+        <path d="M29 36L81 22L133 3" fill="none" stroke="#E0A030" stroke-width="2"/><circle cx="133" cy="3" r="3" fill="#E0A030"/></svg></div>
+      <div class="hc c3 float"><b>Versus listed peers</b>
+        <svg viewBox="0 0 220 62" width="100%"><g font-family="Instrument Sans, Arial" font-size="9.5" fill="#5A6B68"><text x="0" y="12">EBITDA margin</text><text x="0" y="33">ROE</text><text x="0" y="54">P/E</text></g>
+        <rect x="80" y="4" width="120" height="10" rx="5" fill="#E6EEED"/><rect x="80" y="4" width="92" height="10" rx="5" fill="#0E5A5F"/><rect x="80" y="25" width="120" height="10" rx="5" fill="#E6EEED"/><rect x="80" y="25" width="64" height="10" rx="5" fill="#0E5A5F"/><rect x="80" y="46" width="120" height="10" rx="5" fill="#E6EEED"/><rect x="80" y="46" width="104" height="10" rx="5" fill="#E0A030"/>
+        <line x1="150" y1="0" x2="150" y2="60" stroke="#13221F" stroke-dasharray="2 2"/><text x="152" y="61" font-size="8" font-family="Instrument Sans, Arial" fill="#5A6B68">peer median</text></svg></div>
+      <div class="hc c4 float"><b>Red flags</b>
+        <div style="display:flex;flex-wrap:wrap;gap:5px"><span style="font-size:11px;background:#FDECEA;color:#B4321F;border-radius:12px;padding:3px 8px">Promoter pledge</span><span style="font-size:11px;background:#FFF4DD;color:#8A5A00;border-radius:12px;padding:3px 8px">Auditor quit 👀</span><span style="font-size:11px;background:#E7F4EC;color:#2E7D4F;border-radius:12px;padding:3px 8px">✓ Cash flows add up</span></div></div>
+    </div>
+    <div class="hstats"><div><strong id="hsPeers">2,200+</strong>listed peers on speed dial</div><div><strong>~3 sec</strong>from PDF to verdict</div><div><strong>0</strong>WhatsApp tips used</div></div>
   </div>
   <div class="upload">
     <div class="hero-scene" aria-hidden="true">
@@ -669,7 +714,7 @@ button.link:hover{color:var(--ink)}
     <button class="btn" id="sample" style="width:100%">Explore with sample numbers</button>
     <p class="tip">Upload the RHP (or DRHP) first, then the anchor book and capital structure if you have them. The report opens automatically. Offer documents are free to download from <a href="https://www.sebi.gov.in/filings/public-issues.html" target="_blank" rel="noopener">SEBI’s public issues page</a>. Use the text PDF, not a scanned copy.</p>
   </div>
-</header>
+</header></div>
 
 <section class="band" aria-labelledby="qhead">
   <div class="section-head"><h2 id="qhead">Three Questions Every IPO Investor Asks</h2><p>IPOView helps you answer each one with evidence, not tips from a WhatsApp group.</p></div>
@@ -1937,6 +1982,9 @@ async function autoRhpPeers(){const S=await siteData();if(!S||!S.fund||(W.result
 function fundIndustries(){const it=(SITE&&SITE.fund&&SITE.fund.items)||{};const m={};Object.values(it).forEach(v2=>{if(v2.i&&v2.f)m[v2.i]=(m[v2.i]||0)+1});return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0]))}
 function ensureFundList(){if(!SITE||!SITE.fund||!SITE.fund.items||document.getElementById("fpList"))return;const dl=document.createElement("datalist");dl.id="fpList";
   dl.innerHTML=Object.entries(SITE.fund.items).filter(([,v2])=>v2.f).sort((a,b)=>String(a[1].n).localeCompare(String(b[1].n))).map(([k,v2])=>`<option value="${esc(v2.n)} — ${esc(k)}">`).join("");document.body.appendChild(dl)}
+{const lines=["reading risk factor #87 of 112 so you don’t have to","checking if the cash flows actually add up","comparing P/E with peers who’d rather not be compared","finding what’s hiding on page 312","asking the restated numbers awkward questions","counting how many times “subject to” appears"];let k=0;
+  const el=document.getElementById("tick");if(el&&!matchMedia("(prefers-reduced-motion: reduce)").matches)setInterval(()=>{k=(k+1)%lines.length;el.style.opacity=0;setTimeout(()=>{el.textContent=lines[k];el.style.opacity=1},350)},3200)}
+siteData().then(S=>{const el=document.getElementById("hsPeers");if(el&&S&&S.fund&&S.fund.have)el.textContent=Number(S.fund.have).toLocaleString("en-IN")}).catch(()=>{});
 function findBar(){if(!SITE||!SITE.fund||!SITE.fund.items)return `<div class="psbar find"><b>Find peers</b><span class="small muted">Company figures from NSE filings appear here after the scheduled job’s first run on GitHub.</span></div>`;
   ensureFundList();const F2=SITE.fund;const rp=rhpPeerList();const inds=fundIndustries();const ind=W.fpInd||"";
   const inInd=ind?Object.entries(F2.items).filter(([,v2])=>v2.i===ind&&v2.f).sort((a,b)=>(b[1].r||0)-(a[1].r||0)):[];const have=new Set((W.results||[]).map(r=>String(r.sym||"").toUpperCase()));
