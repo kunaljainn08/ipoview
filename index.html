@@ -1977,7 +1977,7 @@ function resultsBox(){if(!SITE)siteData().then(S=>{if(S&&(S.peers||S.prices))ren
       ${missBS?`<p class="sub2">No balance sheet in this filing: ROCE, D/E and EV/EBITDA need borrowings. Type them from the annual report or the half-year filing’s statement of assets and liabilities.</p>`:""}</div>`};
   return `<div class="box pf"><h4>Peer Financials From NSE / BSE Filings</h4>
   <p class="note" style="margin-top:0">Upload each listed peer’s latest <b>annual results</b> (the filing for the quarter ended March) from <b>nseindia.com</b> (Companies → Corporate Filings → Financial Results) or <b>bseindia.com</b> (Corporate Filings → Results), as the PDF or the XBRL file. IPOView reads the full-year figures and fills the peer table straight away. You add only the share price, and anything the filing doesn’t contain. For prices, upload the day’s <b>bhavcopy</b> (NSE: Market Data → All Reports → Equities → CM-UDiFF Common Bhavcopy; BSE: Markets → Equity → Bhavcopy), the CSV or the ZIP; every peer’s close and date fill in at once.</p>
-  ${siteBar()}${peerSetBar()}
+  ${findBar()}
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label class="btn sm primary" style="cursor:pointer">📄 Upload Results (PDF or XBRL)<input type="file" id="rsFile" accept=".pdf,.xml,.xbrl,application/pdf,text/xml,application/xml" multiple hidden></label>
   ${(W.results||[]).length?`<label class="btn sm" style="cursor:pointer">💹 Upload Bhavcopy (prices)<input type="file" id="bhFile" accept=".csv,.zip,text/csv,application/zip" hidden></label>`:""}
   <label class="small">Compare on <select id="rsBasis"><option value="Consolidated"${w==="Consolidated"?" selected":""}>Consolidated</option><option value="Standalone"${w==="Standalone"?" selected":""}>Standalone</option></select></label>${D&&D.basis?`<span class="small muted">The RHP’s restated figures are ${esc(D.basis.toLowerCase())}.</span>`:""}<span class="small muted" id="rsStatus" aria-live="polite">${esc(W.rsMsg||"")}</span></div>
@@ -2671,6 +2671,7 @@ function numTail(line){
 }
 function unitOf(text){const m=text.match(/(?:₹|Rs\.?|INR)\s*(?:in\s*)?(millions?|mn|lakhs?|lacs?|crores?|cr\.?)\b|\bin\s*(?:₹|Rs\.?|INR)?\s*(millions?|lakhs?|crores?)\b|\((?:₹|Rs\.?)\s*(?:in\s*)?(millions?|lakhs?|crores?|cr)\.?\)/i);if(!m)return null;const u=(m[1]||m[2]||m[3]).toLowerCase();return /^m/.test(u)?10:/^la/.test(u)?100:1}
 function extractFinancials(pages,sec){
+  const THM={};
   const N=pages.length;const ranges=[];
   const addR=(k,max)=>{const s=sec[k];if(s)ranges.push([s.start,Math.min(s.end,s.start+max),k])};
   addR("summary",35);addR("sfi",25);addR("restated",70);addR("basis",15);addR("mda",45);addR("otherfin",12);
@@ -2692,7 +2693,10 @@ function extractFinancials(pages,sec){
       let hdr=[];let started=false;
       const scan=pool=>{const out=[];let st=false;for(const h of pool){const tk=headerTokens(h);if(tk.length){out.unshift(h);st=true}else if(st)break;if(out.length>4)break}return out};
       hdr=scan(lines.slice(0,li).reverse());if(!hdr.length&&p>1)hdr=scan(pages[p-2].split("\n").slice(-30).reverse());
-      const toks=headerTokens(hdr.join("   "));if(!toks.length)return;
+      let toks=headerTokens(hdr.join("   "));if(!toks.length){const m=(THM[p]&&THM[p][nt.nums.length])||(stmtPage(pages,p)&&THM[p-1]&&THM[p-1][nt.nums.length]);if(m)toks=m;else return}
+      {const fyN=toks.filter(t=>t&&t.kind==="fy").length;
+        if(fyN>=2)(THM[p]=THM[p]||{})[nt.nums.length]=toks;
+        else{const m=(THM[p]&&THM[p][nt.nums.length])||(stmtPage(pages,p)&&THM[p-1]&&THM[p-1][nt.nums.length]);if(m)toks=m}}
       let nums=nt.nums.slice();const keep=fyKeep(toks);const nfy=keep.filter(Boolean).length;
       const fyY=toks.filter((t,i)=>keep[i]).map(t=>t.y);const descY=fyY.length>=2&&fyY.every((y,i)=>i===0||y<fyY[i-1]);
       const stubRight=toks.some((t,i)=>t&&t.kind==="stub"&&i>keep.lastIndexOf(true));
@@ -2819,6 +2823,7 @@ function fyKeep(kinds){
 }
 function unitNear(rows,ri){for(let k=ri;k>=Math.max(0,ri-40);k--){const u=unitOf(rows[k].cells.map(c=>c.s).join(" "));if(u)return u}return null}
 function extractFinancialsGrid(grid,pages,sec){
+  const GHM={}; // page → column count → year headings that worked for an earlier row (rows far below the heading)
   if(!grid)return null;const N=grid.length;const ranges=[];
   const addR=(k,max)=>{const s=sec[k];if(s)ranges.push([s.start,Math.min(s.end,s.start+max)])};
   addR("summary",40);addR("sfi",25);addR("restated",80);addR("basis",20);addR("mda",50);addR("otherfin",15);ranges.push([1,Math.min(N,Math.max(100,Math.round(N*0.7)))]);
@@ -2834,7 +2839,10 @@ function extractFinancialsGrid(grid,pages,sec){
       if(!key&&i+1<rows.length&&numCells(rows[i+1]).length===0){const nx=rows[i+1].cells.map(c=>c.s).join(" ").trim();if(nx.length<80&&/^[a-z(]/.test(nx)){const j=label+" "+nx;const k2=(FROWS.find(([,re])=>re.test(j))||[])[0];if(k2){key=k2;label=j}}}
       if(!key)return;
       const labs=headerLabels(rows,i,nc);const kinds=labs.map(colKind);
-      const keep=fyKeep(kinds);const vals=alignYears(nc.map(c=>c.s),kinds,keep);
+      let K=kinds;{const fyN=K.filter(k=>k&&k.kind==="fy").length;
+        if(fyN>=2)(GHM[p]=GHM[p]||{})[nc.length]=K;
+        else{const m=(GHM[p]&&GHM[p][nc.length])||(stmtPage(pages,p)&&GHM[p-1]&&GHM[p-1][nc.length]);if(m)K=m}}
+      const keep=fyKeep(K);const vals=alignYears(nc.map(c=>c.s),K,keep);
       {const sgn=(vv,lab)=>{if(key==="capex")Object.keys(vv).forEach(y=>vv[y]=-Math.abs(vv[y]));else if(/^cf[oif]$/.test(key)&&/\bused\s+in\b/i.test(lab)&&!/generated|\/|\bfrom\b/i.test(lab))Object.keys(vv).forEach(y=>vv[y]=-Math.abs(vv[y]))};sgn(vals,label)}
       const ys=Object.keys(vals);if(ys.length<(key==="rev"?2:1))return;
       const unit=key==="epsd"?1:(unitNear(rows,i)||unitOf(pages[p-1]||"")||docUnit);
@@ -2888,6 +2896,10 @@ function finalizeFin(cand){
   if(recon&&recon.cf&&recon.cf.ok)["cfo","cfi","cff"].forEach(k=>{if(pick[k])ver[k]={ok:true,why:"adds up: operating + investing + financing = net change in cash"}});
   {const sumOk=(a,b,t)=>pick[a]&&pick[b]&&pick[t]&&years.every(y=>{const x=pick[a].vals[y],z=pick[b].vals[y],w=pick[t].vals[y];return x==null||z==null||w==null||Math.abs(x/pick[a].unit+z/pick[b].unit-w/pick[t].unit)<=Math.max(0.06,Math.abs(w/pick[t].unit)*0.002)});
    if(pick.ltb&&pick.stb&&pick.debt&&sumOk("ltb","stb","debt"))ver.debt={ok:true,why:"adds up: non-current + current borrowings = total"};}
+  // a line from the same restated statement page whose totals were checked (cash flow identity for capex) counts as checked
+  const cfPage=recon&&recon.cf&&recon.cf.ok&&pick.cfo?pick.cfo.page:null;
+  if(pick.capex&&!ver.capex&&pick.capex.st===1&&cfPage&&[pick.cfo,pick.cfi,pick.cff].some(c=>c&&c.page===pick.capex.page))ver.capex={ok:true,why:`on the restated cash flow statement (p. ${pick.capex.page}), whose totals add up`};
+  ["cash","rec","capex"].forEach(k=>{const c=pick[k];if(!ver[k]&&c&&c.st===1&&c.n>=3&&years.every(y=>c.vals[y]!=null))ver[k]={ok:true,why:`from the restated statement on p. ${c.page}, all three years`}});
   ["rev","pat","nw","debt","cash","capex","rec","dep","fin","ebitda","cfo","cfi","cff"].forEach(k=>{if(ver[k]||!pick[k])return;const a=agr(pick[k]);ver[k]=a?{ok:true,why:a}:{ok:false,why:`found on p. ${pick[k].page} only; check it there`}});
   if(!pick.nw&&(pick.te||pick.eq))ver.nw=agr(pick.te||pick.eq)?{ok:true,why:agr(pick.te||pick.eq)}:{ok:false,why:`worked out from the balance sheet (p. ${(pick.te||pick.eq).page}); check it there`};
   if(!pick.debt&&(pick.ltb||pick.stb))ver.debt={ok:!!(agr(pick.ltb)||agr(pick.stb)),why:`non-current + current borrowings (p. ${(pick.ltb||pick.stb).page})`};
