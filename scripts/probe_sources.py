@@ -5,7 +5,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 import fetch_peer_data as F
 F.FUND = tempfile.mkdtemp()
 cli = F.Client()
-F.nse_session(cli)
+try:
+    F.nse_session(cli)
+except Exception as e:
+    print("home page", e)
 for sym in ["SHREEOSFM", "DHARIWAL", "KRISHCA", "ORIANA", "OBSCP", "KRONOX", "RELIANCE"]:
     st, out = F.update_company(cli, sym, {"n": sym, "i": ""})
     print("\n##", sym, st, out.get("mk") if isinstance(out, dict) else None)
