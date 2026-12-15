@@ -1,15 +1,43 @@
 {
-  "_how": "Add each listed peer under a set name. 'nse' is the NSE trading symbol (as on nseindia.com). The scheduled job fetches the latest annual results XBRL for every symbol here, plus the day's closing prices for all stocks. Edit this file on GitHub and commit; the job runs on that commit and every weekday at 7:15 pm IST.",
-  "sets": {
-    "Consumer appliances & fans": [
-      {"name": "Crompton Greaves Consumer Electricals Limited", "nse": "CROMPTON"},
-      {"name": "Havells India Limited", "nse": "HAVELLS"},
-      {"name": "Bajaj Electricals Limited", "nse": "BAJAJELEC"},
-      {"name": "Orient Electric Limited", "nse": "ORIENTELEC"},
-      {"name": "V-Guard Industries Limited", "nse": "VGUARD"},
-      {"name": "Butterfly Gandhimathi Appliances Limited", "nse": "BUTTERFLY"},
-      {"name": "TTK Prestige Limited", "nse": "TTKPRESTIG"},
-      {"name": "Eureka Forbes Limited", "nse": "EUREKAFORB"}
-    ]
-  }
+ "_how": "Add each listed peer under a set name. 'nse' is the NSE trading symbol (as on nseindia.com). The scheduled job fetches the latest annual results XBRL for every symbol here, plus the day's closing prices for all stocks. Edit this file on GitHub and commit; the job runs on that commit and every weekday at 7:15 pm IST.",
+ "sets": {
+  "Consumer appliances & fans": [
+   {
+    "name": "Crompton Greaves Consumer Electricals Limited",
+    "nse": "CROMPTON"
+   },
+   {
+    "name": "Havells India Limited",
+    "nse": "HAVELLS"
+   },
+   {
+    "name": "Bajaj Electricals Limited",
+    "nse": "BAJAJELEC"
+   },
+   {
+    "name": "Orient Electric Limited",
+    "nse": "ORIENTELEC"
+   },
+   {
+    "name": "V-Guard Industries Limited",
+    "nse": "VGUARD"
+   },
+   {
+    "name": "Butterfly Gandhimathi Appliances Limited",
+    "nse": "BUTTERFLY"
+   },
+   {
+    "name": "TTK Prestige Limited",
+    "nse": "TTKPRESTIG"
+   },
+   {
+    "name": "Eureka Forbes Limited",
+    "nse": "EUREKAFORB"
+   }
+  ]
+ },
+ "extra": [
+  "CRYSTALCP",
+  "SONA"
+ ]
 }
