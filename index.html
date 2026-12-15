@@ -52,13 +52,20 @@ a{color:var(--brand)}
 .btn[disabled]{opacity:.5;cursor:default}
 .muted{color:var(--muted)}.small{font-size:13px}
 
-nav.site{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+nav.site{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:box-shadow .25s}
+nav.site::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,#0E5A5F 18%,#E0A030 55%,#E0674A 82%,transparent);opacity:.55}
+nav.site.scrolled{box-shadow:0 6px 24px rgba(19,34,31,.08)}
 nav.site .in{max-width:1180px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
-.wordmark{font-size:18px;letter-spacing:-.01em}.wordmark b{font-weight:700;color:var(--brand)}
+.wordmark{font-size:19px;letter-spacing:-.01em}.wordmark b{font-weight:700;color:var(--brand)}
+.logo svg{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}.logo:hover svg{transform:rotate(-8deg) scale(1.08)}
+.logo .tagl{font-family:Caveat,cursive;font-size:17px;color:#E0674A;margin-left:2px;transform:rotate(-3deg) translateY(2px);white-space:nowrap}
+@media (max-width:720px){.logo .tagl{display:none}}
 nav.site .links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-nav.site .links a{color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:14.5px;white-space:nowrap}
-nav.site .links a:hover{color:var(--ink);background:var(--soft)}
+nav.site .links{align-items:center}
+nav.site .links a{position:relative;color:var(--muted);text-decoration:none;padding:7px 12px;border-radius:8px;font-size:14.5px;font-weight:500;white-space:nowrap;transition:color .2s}
+nav.site .links a:not(.cta)::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;height:2px;border-radius:2px;background:#E0A030;transform:scaleX(0);transform-origin:left;transition:transform .25s ease}
+nav.site .links a:not(.cta):hover{color:var(--ink)}nav.site .links a:not(.cta):hover::after{transform:scaleX(1)}
 
 .hero{max-width:1180px;margin:0 auto;padding:22px 16px 30px;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:start}
 @media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr);padding-top:30px}}
@@ -356,8 +363,13 @@ details.box summary{cursor:pointer}
 .report .rdisc{margin-top:16px;font-size:10.5px;color:#5A6B68;border-top:1px solid #E4EAE9;padding-top:10px}.report .rdisc p{margin:0 0 6px}
 
 /* ---------- v3: questions, learn, nav ---------- */
-nav.site .links a.cta{background:var(--brand);color:var(--brand-ink)}
-@media (max-width:520px){nav.site .in{gap:8px;padding:10px 14px}nav.site .links a[href="#about"],nav.site .links a[href="#disclaimer"]{display:none}nav.site .links a{padding:6px 9px;font-size:14px}}
+nav.site .links a.cta{margin-left:6px;background:linear-gradient(135deg,#0E5A5F,#13787E);color:#fff;font-weight:600;padding:8px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(14,90,95,.28),inset 0 1px 0 rgba(255,255,255,.18);overflow:hidden;transition:transform .2s,box-shadow .2s}
+nav.site .links a.cta::before{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:ctashine 4.5s ease-in-out infinite}
+@keyframes ctashine{0%,70%{left:-60%}100%{left:130%}}
+nav.site .links a.cta:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(14,90,95,.34)}
+nav.site .links a.cta .arr{display:inline-block;margin-left:6px;transition:transform .2s}nav.site .links a.cta:hover .arr{transform:translateX(3px)}
+@media (prefers-reduced-motion:reduce){nav.site .links a.cta::before{animation:none;display:none}}
+@media (max-width:520px){nav.site .in{gap:8px;padding:10px 14px}nav.site .links a[href="#about"],nav.site .links a[href="#disclaimer"]{display:none}nav.site .links a{padding:6px 9px;font-size:14px}nav.site .links a.cta{padding:7px 12px;margin-left:2px}}
 #fpInd{max-width:100%}label.small:has(#fpInd){max-width:100%;flex-wrap:wrap}
 .qgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 @media (max-width:820px){.qgrid{grid-template-columns:minmax(0,1fr)}}
@@ -404,6 +416,16 @@ nav.site .links a.cta{background:var(--brand);color:var(--brand-ink)}
 .ctab th.me,.ctab td.me{background:var(--brand-soft);font-weight:700}
 .ctab th{vertical-align:top;position:relative}
 .ctab td.mrow{min-width:190px;white-space:normal}.ctab td.mrow input.mlab{width:100%;text-align:left;font-weight:600;border-color:transparent;background:transparent}.ctab td.mrow input.mlab:hover,.ctab td.mrow input.mlab:focus{border-color:var(--line);background:var(--surface)}.ctab .mmeta{display:flex;gap:4px;align-items:center;margin-top:2px}.ctab .mmeta input.munit{width:58px;font-size:12px;text-align:left;color:var(--muted)}.ctab .mmeta select{font:inherit;font-size:12px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted)}.ctab .mmeta .x2{position:static;margin-left:auto}.ctab td.me input::placeholder{color:var(--ink);opacity:.55;font-weight:700}
+.ctab tbody tr{transition:background .15s}.ctab tbody tr:nth-child(even) td:not(.me){background:color-mix(in srgb,var(--soft,#F4F7F7) 70%,transparent)}.ctab tbody tr:hover td:not(.me){background:var(--brand-soft)}
+.ctab td.mrow{min-width:210px;padding:7px 8px}
+.ctab .mcell{display:flex;align-items:center;gap:10px}
+.ctab .mico{flex:none;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}
+.ctab .mico.amt{background:linear-gradient(135deg,#E1EFEF,#CFE5E5);color:#0E5A5F}.ctab .mico.pct{background:linear-gradient(135deg,#FFF3DC,#FBE3B5);color:#9A5B00}.ctab .mico.mult{background:linear-gradient(135deg,#FCE7E1,#F8D3C8);color:#B4442B}
+.ctab .mtx{flex:1;min-width:0;display:flex;flex-direction:column}
+.ctab td.mrow .mtx input.mlab{padding:1px 4px;margin-left:-4px;font-size:14px;letter-spacing:-.005em}
+.ctab .mtx small{font-size:11px;color:var(--muted);padding-left:1px;white-space:nowrap}
+.ctab .mx{opacity:.35;transition:opacity .15s}.ctab tr:hover .mx,.ctab .mx:focus{opacity:1}
+@media (hover:none){.ctab .mx{opacity:.7}}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}.btn.ghost:hover{color:var(--ink);border-color:var(--line)}
 .sub2{display:block;font-size:11px;font-weight:400;color:var(--muted)}
 .x2{border:0;background:none;color:var(--muted);font-size:16px;line-height:1;padding:2px 4px;cursor:pointer}
@@ -674,9 +696,9 @@ button.link:hover{color:var(--ink)}
   <div class="in">
     <a class="logo" href="#top" aria-label="IPOView, home">
       <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M2.5 17Q17 4 31.5 17Q17 30 2.5 17Z" fill="none" stroke="#0E5A5F" stroke-width="2.6" stroke-linejoin="round"/><rect x="11.5" y="13" width="3" height="8" rx="1" fill="#0E5A5F"/><rect x="15.5" y="10.5" width="3" height="10.5" rx="1" fill="#E0A030"/><rect x="19.5" y="15" width="3" height="6" rx="1" fill="#E0674A"/></svg>
-      <span class="wordmark">IPO<b>View</b></span>
+      <span class="wordmark">IPO<b>View</b></span><span class="tagl" aria-hidden="true">read the fine print, fast</span>
     </a>
-    <div class="links"><a href="#learn">Learn</a><a href="#about">About</a><a href="#disclaimer">Disclaimer</a><a href="#analyser" class="cta">Open Analyser</a></div>
+    <div class="links"><a href="#learn">Learn</a><a href="#about">About</a><a href="#disclaimer">Disclaimer</a><a href="#analyser" class="cta">Open Analyser<span class="arr" aria-hidden="true">→</span></a></div>
   </div>
 </nav>
 
@@ -1255,14 +1277,17 @@ function analyse(){
   const marginTrend=fin(rows[0].ebm)&&fin(lr.ebm)?lr.ebm-rows[0].ebm:null;
   return {rows,cagr,patCagr,cfoConv,mcap,pe,pb,ev,evE,ps,med,prem,total,freshShare,promPost,promPre,lr,marginTrend,eps:div(pL,sh),price};
 }
-const DEF_METRICS=[["rev","Revenue","₹ cr",0],["growth","Revenue growth","%",1],["gm","Gross margin","%",1],["ebm","EBITDA margin","%",1],["patm","PAT margin","%",1],["roe","ROE / RoNW","%",1],["roce","ROCE","%",1],["de","Debt / equity","x",-1],["pe","P/E","x",-1],["evE","EV / EBITDA","x",-1],["mcap","Market cap","₹ cr",0]];
+const DEF_METRICS=[["rev","Revenue","₹ cr",0],["pbt","PBT","₹ cr",0],["growth","Revenue growth","%",1],["gm","Gross margin","%",1],["ebm","EBITDA margin","%",1],["patm","PAT margin","%",1],["roe","ROE / RoNW","%",1],["roce","ROCE","%",1],["de","Debt / equity","x",-1],["pe","P/E","x",-1],["evE","EV / EBITDA","x",-1],["mcap","Market cap","₹ cr",0]];
 let METRICS=DEF_METRICS;
 function metricsOwn(){if(!Array.isArray(W.metrics)||!W.metrics.length)W.metrics=DEF_METRICS.map(m=>m.slice());syncMetrics()}
 function editMetric(k,f){metricsOwn();const m=W.metrics.find(x=>x[0]===k);if(m)f(m)}
-function syncMetrics(){METRICS=Array.isArray(W.metrics)&&W.metrics.length?W.metrics:DEF_METRICS;return METRICS}
+function syncMetrics(){
+  // a metric list saved before PBT existed gets PBT once, after revenue (deleting it later is respected)
+  if(Array.isArray(W.metrics)&&W.metrics.length&&!W.pbtAdded){if(!W.metrics.some(m=>m[0]==="pbt")){const i=W.metrics.findIndex(m=>m[0]==="rev");W.metrics.splice(i<0?0:i+1,0,["pbt","PBT","₹ cr",0])}W.pbtAdded=1}
+  METRICS=Array.isArray(W.metrics)&&W.metrics.length?W.metrics:DEF_METRICS;return METRICS}
 const VALK=["pe","evE","mcap"];const lastFY=()=>{const y=W.years&&W.years[W.years.length-1];return y&&y.label?y.label:"latest year"};
 const mfmt=(k,u,x)=>fin(x)?nf(x,u==="x"?2:Math.abs(x)>=1000?0:1)+(/^%/.test(u)?"%":u==="x"?"x":""):"—";
-function issuerMetrics(A){const L=A.lr,y=W.years[W.years.length-1];const p=x=>fin(x)?x*100:null;return {rev:v(y,"rev"),growth:p(L.growth),gm:p(L.gm),ebm:p(L.ebm),patm:p(L.patm),roe:p(L.roe),roce:p(L.roce),de:L.de,pe:fin(A.pe)&&A.pe>0?A.pe:null,evE:fin(A.evE)&&A.evE>0?A.evE:null,mcap:A.mcap}}
+function issuerMetrics(A){const L=A.lr,y=W.years[W.years.length-1];const p=x=>fin(x)?x*100:null;return {rev:v(y,"rev"),pbt:v(y,"pbt"),growth:p(L.growth),gm:p(L.gm),ebm:p(L.ebm),patm:p(L.patm),roe:p(L.roe),roce:p(L.roce),de:L.de,pe:fin(A.pe)&&A.pe>0?A.pe:null,evE:fin(A.evE)&&A.evE>0?A.evE:null,mcap:A.mcap}}
 const OWNX=["gm","asp","segRev","segM"];
 function compData(A){syncMetrics();
   const calc=issuerMetrics(A);const me={name:W.company?W.company.replace(/\s*\(illustrative\)/i,""):"This IPO",me:true,v:{...calc},calc,ov:{}};
@@ -1885,7 +1910,7 @@ function parseResultsPdf(grid,texts,file,want){want=want||"Consolidated";
   out.x=x;return finishResult(out)}
 function finishResult(out){const x={...out.x};const man=out.man||{};["te","borr","cash"].forEach(k=>{if(fin(num(man[k])))x[k]=num(man[k])});const r2=v2=>fin(v2)?+v2.toFixed(2):null;
   const ebit=fin(x.pbe)?x.pbe+(x.fin||0):fin(x.pbt)?x.pbt+(x.fin||0):null;const ebitda=fin(ebit)&&fin(x.dep)?ebit+x.dep-(x.oi||0):null;
-  out.m={rev:r2(x.rev),growth:fin(x.rev)&&fin(x.revP)&&x.revP>0?r2((x.rev/x.revP-1)*100):null,ebm:fin(ebitda)&&x.rev>0?r2(ebitda/x.rev*100):null,patm:fin(x.pat)&&x.rev>0?r2(x.pat/x.rev*100):null,
+  out.m={rev:r2(x.rev),pbt:r2(x.pbt),growth:fin(x.rev)&&fin(x.revP)&&x.revP>0?r2((x.rev/x.revP-1)*100):null,ebm:fin(ebitda)&&x.rev>0?r2(ebitda/x.rev*100):null,patm:fin(x.pat)&&x.rev>0?r2(x.pat/x.rev*100):null,
     roe:fin(x.pat)&&fin(x.te)&&x.te>0?r2(x.pat/x.te*100):null,roce:fin(ebit)&&fin(x.te)&&fin(x.borr)&&(x.te+x.borr)>0?r2(ebit/(x.te+x.borr)*100):null,de:fin(x.borr)&&fin(x.te)&&x.te>0?r2(x.borr/x.te):null,
     gm:fin(x.rev)&&x.rev>0&&(x.mat||0)+(x.pur||0)>0?r2((x.rev-(x.mat||0)-(x.pur||0)-(x.inv||0))/x.rev*100):null};out.xx=x;
   out.ebitda=r2(ebitda);out.ebit=r2(ebit);out.shares=fin(x.cap)&&fin(x.fv)&&x.fv>0?x.cap*1e7/x.fv:null;return out}
@@ -2043,6 +2068,7 @@ async function autoRhpPeers(){const S=await siteData();if(!S||!S.fund||(W.result
 function fundIndustries(){const it=(SITE&&SITE.fund&&SITE.fund.items)||{};const m={};Object.values(it).forEach(v2=>{if(v2.i&&v2.f)m[v2.i]=(m[v2.i]||0)+1});return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0]))}
 function ensureFundList(){if(!SITE||!SITE.fund||!SITE.fund.items||document.getElementById("fpList"))return;const dl=document.createElement("datalist");dl.id="fpList";
   dl.innerHTML=Object.entries(SITE.fund.items).filter(([,v2])=>v2.f).sort((a,b)=>String(a[1].n).localeCompare(String(b[1].n))).map(([k,v2])=>`<option value="${esc(v2.n)} — ${esc(k)}">`).join("");document.body.appendChild(dl)}
+{const nv=document.querySelector("nav.site");if(nv){const f=()=>nv.classList.toggle("scrolled",scrollY>8);addEventListener("scroll",f,{passive:true});f()}}
 {const lines=["reading risk factor #87 of 112 so you don’t have to","checking if the cash flows actually add up","comparing P/E with peers who’d rather not be compared","finding what’s hiding on page 312","asking the restated numbers awkward questions","counting how many times “subject to” appears"];let k=0;
   const el=document.getElementById("tick");if(el&&!matchMedia("(prefers-reduced-motion: reduce)").matches)setInterval(()=>{k=(k+1)%lines.length;el.style.opacity=0;setTimeout(()=>{el.textContent=lines[k];el.style.opacity=1},350)},3200)}
 siteData().then(S=>{const el=document.getElementById("hsPeers");if(el&&S&&S.fund&&S.fund.have)el.textContent=Number(S.fund.have).toLocaleString("en-IN")}).catch(()=>{});
@@ -2209,7 +2235,7 @@ function renderComp(){
   <div class="wb-grid" style="margin-top:12px"><div>
     <div class="box"><h4>Peer Comparison</h4>
       <div class="tbl"><table class="ctab"><thead><tr><th>Metric</th>${cols.map(c=>c.me?`<th class="me">${esc(me.name)}<span class="sub2">this IPO</span></th>`:`<th><input class="pname" data-pc="${c.i}" data-k="name" value="${esc(W.peers[c.i].name)}" placeholder="Peer ${c.i+1}">${W.peers[c.i].src?`<span class="sub2">${esc(W.peers[c.i].src)}</span>`:""}${W.peers.length>1?`<button class="x2" data-rmpeer="${c.i}" aria-label="Remove peer">×</button>`:""}</th>`).join("")}${W.peers.length<8?`<th><button class="btn sm" id="addPeer">+ Peer</button></th>`:""}</tr></thead>
-      <tbody>${METRICS.map(([k,l,u,d])=>`<tr><td class="mrow"><input class="mlab" data-mlab="${esc(k)}" value="${esc(l)}" aria-label="Metric name"><span class="mmeta"><button class="x2" data-mdel="${esc(k)}" aria-label="Delete metric" title="Delete this metric">×</button></span></td>${cols.map(c=>col(c,k,u)).join("")}${W.peers.length<8?"<td></td>":""}</tr>`).join("")}</tbody></table></div>
+      <tbody>${METRICS.map(([k,l,u,d])=>`<tr><td class="mrow"><div class="mcell"><span class="mico ${/₹|cr|lakh|mn/i.test(u)?"amt":u==="x"?"mult":"pct"}" aria-hidden="true">${/₹|cr|lakh|mn/i.test(u)?"₹":u==="x"?"×":"%"}</span><span class="mtx"><input class="mlab" data-mlab="${esc(k)}" value="${esc(l)}" aria-label="Metric name"><small>${esc(u||"")}${k==="pbt"?" · profit before tax":d>0?" · higher is better":d<0?" · lower is better":" · size"}</small></span><button class="x2 mx" data-mdel="${esc(k)}" aria-label="Delete metric" title="Delete this metric">×</button></div></td>${cols.map(c=>col(c,k,u)).join("")}${W.peers.length<8?"<td></td>":""}</tr>`).join("")}</tbody></table></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" id="addMetric">+ Add Metric</button>${Array.isArray(W.metrics)?`<button class="btn sm ghost" id="resetMetrics">Reset to Default Metrics</button>`:""}</div>
       <p class="note">Benchmark year: <b>${esc(lastFY())}</b>, the last full financial year. Type every company’s ${esc(lastFY())} figure; percentages as plain numbers (14.5 means 14.5%). The IPO column is worked out from the restated financials (shown greyed). Type over it to use the same basis as the peers, for example the RHP industry report’s figure; clear the box to go back. Rename, add or delete metrics on the left; “↑ better” or “↓ better” decides how the competitive analysis reads them, “info” shows them without scoring.</p>
     </div>
@@ -3018,7 +3044,7 @@ function finalizeFin(cand){
      recon.cf=bad.length?{ok:false,msg:`Operating + investing + financing cash flow doesn’t equal the net change in cash for ${bad.map(y=>"FY"+String(y).slice(2)).join(", ")} (cash flow p. ${pick.cfo.page}); check those figures against the RHP.`}:{ok:true,msg:`Operating + investing + financing cash flow equals the net change in cash for every year.`};
      if(recon.cf.ok===false)recon.ok=recon.ok===true?false:recon.ok;recon.msg=recon.msg+" "+recon.cf.msg}}
   const get=(k,y)=>{const c=pick[k];if(!c||c.vals[y]==null)return null;return k==="epsd"?c.vals[y]:+(c.vals[y]/c.unit).toFixed(2)};
-  const rows=years.map(y=>{const r={label:"FY"+String(y).slice(2)};["rev","ebitda","dep","fin","pat","nw","debt","cash","cfo","cfi","cff","capex","rec"].forEach(k=>r[k]=get(k,y));
+  const rows=years.map(y=>{const r={label:"FY"+String(y).slice(2)};["rev","ebitda","dep","fin","pat","nw","debt","cash","cfo","cfi","cff","capex","rec"].forEach(k=>r[k]=get(k,y));{const pb=get("pbt",y);if(pb!=null)r.pbt=pb}
     if(r.nw==null&&get("te",y)!=null)r.nw=get("te",y);
     if(r.nw==null&&get("eq",y)!=null&&get("oe",y)!=null)r.nw=+(get("eq",y)+get("oe",y)).toFixed(2);
     // the balance sheet's non-current + current borrowings, when the "total borrowings" figure isn't from a restated statement
