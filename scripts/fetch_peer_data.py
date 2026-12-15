@@ -665,6 +665,12 @@ def main():
             if not v.get("f"):
                 v.pop("ck", None)
         index["ver"] = 3
+    if index.get("ver", 1) < 4:
+        # part-year filings (companies listed during the year) are now read: check again those without figures
+        for v in items.values():
+            if not v.get("f"):
+                v.pop("ck", None)
+        index["ver"] = 4
 
     uni, big = universe(cli, prices)
     for sym in [s for s, v in items.items() if not v.get("f") and is_fund(s, v.get("n"))]:
