@@ -1,0 +1,25 @@
+{
+ "_how": "Companies the NSE job can't read (BSE-only listings), added by hand. 'item' goes into data/fund/index.json, 'price' into data/prices.json; figures are in data/fund/<SYMBOL>.json. Update the price and figures here by hand.",
+ "companies": {
+  "LTELEVATOR": {
+   "item": {
+    "n": "L. T. Elevator Limited (BSE SME)",
+    "i": "Capital Goods",
+    "ck": "2026-12-15T16:20+05:30",
+    "fy": "FY26",
+    "b": "C",
+    "f": "data/fund/LTELEVATOR.json",
+    "r": 111,
+    "x": "bse"
+   },
+   "price": {
+    "c": 334.0,
+    "isin": "INE0TJ801010",
+    "n": "L. T. ELEVATOR LTD",
+    "s": "BSE SME",
+    "ex": "BSE",
+    "d": "2026-12-10"
+   }
+  }
+ }
+}
