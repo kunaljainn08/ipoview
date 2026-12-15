@@ -581,6 +581,17 @@ nav.site .links a.cta .arr{display:inline-block;margin-left:6px;transition:trans
 .rep2 .small2{font-size:12.5px;color:#5A6B68;margin:6px 0 0}
 .rep2 .only{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--c2);color:#16202A;border-radius:10px;padding:1px 8px}
 .rep2 .callout2{margin:10px 0;background:var(--a1);border-left:4px solid var(--c2);padding:8px 12px;border-radius:0 8px 8px 0}
+.rep2 .wc-top{display:grid;grid-template-columns:repeat(4,1fr) 1.1fr;gap:8px;margin:2px 0 10px}
+.rep2 .wc-top>div{border:1px solid #E1E7E6;border-radius:10px;padding:7px 9px;background:#fff;position:relative}
+.rep2 .wc-top>div.hl{background:var(--t1);border-color:transparent}
+.rep2 .wc-top b{display:block;font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:27px;line-height:1.05;color:var(--c1)}
+.rep2 .wc-top span{font-size:11.5px;color:#5A6B68;display:block}
+.rep2 .wc-top em{font-style:normal;font-size:10.5px;font-weight:700}.rep2 .wc-top em.up{color:#1E7A4C}.rep2 .wc-top em.dn{color:#B4321F}
+.rep2 .wc-top .verd{display:flex;flex-direction:column;justify-content:center;text-align:center}
+.rep2 .wc-top .verd b{font-size:22px}.rep2 .verd.good{background:#E3F3EA}.rep2 .verd.good b{color:#1E7A4C}.rep2 .verd.ok{background:#EEF4F4}.rep2 .verd.warn{background:#FCF0D9}.rep2 .verd.warn b{color:#9A5B00}.rep2 .verd.bad{background:#FBE6E2}.rep2 .verd.bad b{color:#B4321F}
+.rep2 .wc2{grid-template-columns:1.05fr 1fr;align-items:start}
+.rep2 .wl.wl1{grid-template-columns:1fr;gap:5px}.rep2 .wl.wl1 div{padding:5px 8px}
+.rep2 table.wct tr.sub td{border-top:1.5px solid #CFD8D6;font-weight:600}.rep2 table.wct tr.dd td{color:#3C4B49}.rep2 table.wct tr.dd td:first-child{padding-left:14px}.rep2 table.wct tr.tot td{background:var(--t1);font-weight:700}
 .rep2 .wl-top{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 10px}
 .rep2 .wl-top div{border:1px solid #E1E7E6;border-radius:10px;padding:7px 9px;background:#fff}
 .rep2 .wl-top b{display:block;font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:25px;line-height:1.05;color:var(--c1)}
@@ -1214,9 +1225,17 @@ async function loadFile(file){
   D.kpi=safe(()=>extractKPIs(grid,pages,sec,F,W.peers),null);
   // drafts: a KPI row whose years mix percentages and amounts is a misprinted table in the document, not a figure to show
   // drafts: a table-wide unit line ("Amount in Lakhs, except EPS, % and ratios") applies to the rupee rows without their own unit
-  if(F.draft&&D.kpi&&D.kpi.rows&&D.kpi.page)safe(()=>{const t=pages.slice(Math.max(0,D.kpi.page-2),D.kpi.page).join(" ").replace(/\s+/g," ");
+  // a wrapped tail of the row above ("growth rate Material profit") is not part of the KPI's name
+  if(D.kpi&&D.kpi.rows)D.kpi.rows.forEach(r=>{r.name=String(r.name||"").replace(/^(?:growth rate|growth|margin)\s+(?=[A-Z])/,"")});
+  // a growth rate, margin or ratio is never a rupee amount, whatever unit the table put beside it
+  if(D.kpi&&D.kpi.rows)D.kpi.rows.forEach(r=>{if(crFactor(r.unit)!=null&&/\bgrowth\b|\bmargin\b|\brate\b|\bratio\b|return on|\bro(?:ce|e|nw)\b|\bcagr\b/i.test(r.name)&&!/\bprofit\b(?!.*margin)/i.test(r.name))r.unit=""});
+  // a unit written into the KPI's name ("Revenue (₹ in million)") is its unit
+  if(D.kpi&&D.kpi.rows)D.kpi.rows.forEach(r=>{if(crFactor(r.unit)!=null)return;const m=String(r.name||"").match(/\(\s*(?:in\s+)?(?:₹|Rs\.?|INR)\s*(?:in\s+)?(millions?|lakhs?|lacs?|crores?|billions?)\s*\)/i);
+    if(m&&!/\bper\b/i.test(r.name)){r.unit="₹ "+m[1].toLowerCase();r.name=r.name.replace(m[0],"").replace(/\s{2,}/g," ").trim()}});
+  // a table-wide unit line ("Amount in Lakhs, except EPS, % and ratios") applies to the rupee rows without their own unit
+  if(D.kpi&&D.kpi.rows&&D.kpi.page)safe(()=>{const t=pages.slice(Math.max(0,D.kpi.page-2),D.kpi.page).join(" ").replace(/\s+/g," ");
     const m=t.match(/\((?:Amount|Amounts|All amounts|₹|Rs\.?|INR)\s*(?:are\s+)?in\s*(?:₹|Rs\.?|INR)?\s*(lakhs?|lacs?|million|crores?)\b[^)]{0,60}\)/i);if(!m)return;const u="₹ "+m[1].toLowerCase().replace(/s$/,"").replace(/^lac$/,"lakh");
-    D.kpi.rows.forEach(r=>{if(r.unit&&String(r.unit).trim())return;if(/\bratios?\b|%|margin|growth|\bEPS\b|per (?:equity )?share|days|times|\broce\b|\broe\b|ronw|return on|turnover|\bnos?\b|number|utili[sz]ation|count|headcount|employees|customers|\(x\)/i.test(r.name))return;
+    D.kpi.rows.forEach(r=>{if(r.unit&&String(r.unit).trim())return;if(/#|\bratios?\b|%|margin|growth|\bEPS\b|\bper\b|days|times|\broce\b|\broe\b|ronw|return on|turnover|\bnos?\b|number|utili[sz]ation|count|headcount|employees|customers|\(x\)/i.test(r.name))return;
       const vs=Object.values(r.vals||{}).map(String).filter(x=>/\d/.test(x));if(!vs.length||vs.some(x=>/%|x\s*$/i.test(x)))return;r.unit=u})},null);
   if(F.draft&&D.kpi&&D.kpi.rows)D.kpi.rows=D.kpi.rows.filter(r=>{const v=Object.values(r.vals||{}).map(String).filter(x=>/\d/.test(x));const pc=v.filter(x=>/%\s*$/.test(x)).length;return !(pc>0&&pc<v.length)});
   D.pkpi=safe(()=>extractPeerKpis(grid,pages,sec,F,W.peers),null);D.pkpiFilled=safe(()=>fillPeersFromKpi(D.pkpi),0);
@@ -2794,6 +2813,10 @@ const FROWS=[
   ["capex",/^(?:Purchase|Acquisition|Payments?\s+(?:for|towards)\s+(?:the\s+)?(?:purchase|acquisition))\s+of\s+(?:property,?\s*plant\s*(?:and|&)\s*equipment|PPE|fixed assets|tangible assets)/i],
   ["cash",/^Cash and (?:cash equivalents|bank balances)\b(?!.{0,12}\b(?:at the|for the|in the|comprise|includ))/],
   ["rec",/^Trade receivables\b/i],
+  ["invb",/^Inventories\b(?!\s*(?:of|at the|written|includ))/i],
+  ["pay",/^Trade payables\b(?!.{0,40}dues)/i],
+  ["payA",/^(?:[-–•]\s*|\(?[A-Za-z]\)\.?\s*|[a-z]\.\s*)?(?:Total\s+)?outstanding dues (?:of|to) micro\b/i],
+  ["payB",/^(?:[-–•]\s*|\(?[A-Za-z]\)\.?\s*|[a-z]\.\s*)?(?:Total\s+)?outstanding dues (?:of|to) creditors\b/i],
   ["epsd",/^(?:Diluted (?:EPS|earnings per (?:equity )?share)|Earnings per (?:equity )?share.{0,20}diluted|EPS\s*[-–]?\s*diluted)\b/i]
 ];
 const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
@@ -2984,14 +3007,14 @@ function alignYears(cells,kinds,keep){const fy=kinds.map((k,j)=>keep[j]?j:-1).fi
   const cv=x=>typeof x==="number"?x:cval(String(x));
   if(desc&&!stubRight&&cells.length>fy.length){const off=cells.length-fy.length;ys.forEach((y,i)=>{const v2=cv(cells[off+i]);if(v2!=null&&isFinite(v2)&&vals[y]==null)vals[y]=v2});return vals}
   fy.forEach(j=>{const y=kinds[j].y;if(vals[y]==null){const v2=cv(cells[j]);if(v2!=null&&isFinite(v2))vals[y]=v2}});return vals}
-function fyKeep(kinds){
+function fyKeep(kinds,first){
   const idx=kinds.map((k,i)=>k&&k.kind==="fy"&&k.y?i:-1).filter(i=>i>=0);const keep=kinds.map(()=>false);
   if(idx.length<2){idx.forEach(i=>keep[i]=true);return keep}
   const ys=idx.map(i=>kinds[i].y);if(new Set(ys).size===ys.length){idx.forEach(i=>keep[i]=true);return keep}
   let best=[],cur=[idx[0]];
   for(let k=1;k<idx.length;k++){const a=kinds[cur[cur.length-1]].y,b=kinds[idx[k]].y,step=b-a;const dir=cur.length>1?kinds[cur[1]].y-kinds[cur[0]].y:null;
-    if(Math.abs(step)===1&&(dir===null||step===dir))cur.push(idx[k]);else{if(cur.length>=best.length)best=cur;cur=Math.abs(step)===1?[idx[k-1],idx[k]]:[idx[k]]}}
-  if(cur.length>=best.length)best=cur;best.forEach(i=>keep[i]=true);return keep;
+    if(Math.abs(step)===1&&(dir===null||step===dir))cur.push(idx[k]);else{if(first?cur.length>best.length:cur.length>=best.length)best=cur;cur=Math.abs(step)===1?[idx[k-1],idx[k]]:[idx[k]]}}
+  if(first?cur.length>best.length:cur.length>=best.length)best=cur;best.forEach(i=>keep[i]=true);return keep;
 }
 function unitNear(rows,ri){for(let k=ri;k>=Math.max(0,ri-40);k--){const u=unitOf(rows[k].cells.map(c=>c.s).join(" "));if(u)return u}return null}
 function extractFinancialsGrid(grid,pages,sec){
@@ -3039,6 +3062,8 @@ function rankCands(arr){arr.forEach(c=>{c.ag=agreeN(c,arr)});return arr.slice().
 function pickBest(arr){return rankCands(arr)[0]}
 function finalizeFin(cand){
   {const maxY=new Date().getFullYear()+1;Object.values(cand).forEach(arr=>arr.forEach(c=>{Object.keys(c.vals).forEach(y=>{if(+y>maxY||+y<1990)delete c.vals[y]});c.n=Object.keys(c.vals).length}))}
+  // balance-sheet working capital lines are never negative; a negative figure is the cash flow statement's change in them
+  ["invb","pay","payA","payB"].forEach(k=>{if(cand[k]){cand[k]=cand[k].filter(c=>Object.values(c.vals).every(x=>x>=0));if(!cand[k].length)delete cand[k]}});
   const pick={};Object.entries(cand).forEach(([k,arr])=>{pick[k]=pickBest(arr)});
   // net worth: the RHP's own "Net worth" (SEBI definition) when the RHP repeats it; otherwise the balance sheet's equity
   if(cand.nw){const nl=rankCands(cand.nw).filter(c=>c.nwl&&c.ag>=1&&c.n>=2);if(nl.length)pick.nw=nl[0]}
@@ -3051,7 +3076,10 @@ function finalizeFin(cand){
      recon.cf=bad.length?{ok:false,msg:`Operating + investing + financing cash flow doesn’t equal the net change in cash for ${bad.map(y=>"FY"+String(y).slice(2)).join(", ")} (cash flow p. ${pick.cfo.page}); check those figures against the RHP.`}:{ok:true,msg:`Operating + investing + financing cash flow equals the net change in cash for every year.`};
      if(recon.cf.ok===false)recon.ok=recon.ok===true?false:recon.ok;recon.msg=recon.msg+" "+recon.cf.msg}}
   const get=(k,y)=>{const c=pick[k];if(!c||c.vals[y]==null)return null;return k==="epsd"?c.vals[y]:+(c.vals[y]/c.unit).toFixed(2)};
+  let payParts=false;
   const rows=years.map(y=>{const r={label:"FY"+String(y).slice(2)};["rev","ebitda","dep","fin","pat","nw","debt","cash","cfo","cfi","cff","capex","rec"].forEach(k=>r[k]=get(k,y));{const pb=get("pbt",y);if(pb!=null)r.pbt=pb}
+    // working capital: inventories and trade payables (the payables line, or its two parts: MSME + other creditors)
+    {const iv=get("invb",y);if(iv!=null)r.invb=iv;let py=get("pay",y);const a=get("payA",y),b=get("payB",y);if(a!=null&&b!=null&&(py==null||Math.abs(py-(a+b))>Math.max(0.05,(a+b)*0.01)&&(pick.payA.st===1||!pick.pay.st))){py=+(a+b).toFixed(2);payParts=true}if(py!=null)r.pay=py}
     if(r.nw==null&&get("te",y)!=null)r.nw=get("te",y);
     if(r.nw==null&&get("eq",y)!=null&&get("oe",y)!=null)r.nw=+(get("eq",y)+get("oe",y)).toFixed(2);
     // the balance sheet's non-current + current borrowings, when the "total borrowings" figure isn't from a restated statement
@@ -3060,7 +3088,7 @@ function finalizeFin(cand){
     // gross profit = revenue − direct costs (cost of materials consumed + purchases of stock-in-trade + change in inventories)
     {const m=get("mat",y),pu=get("pur",y),iv=get("inv",y);if(r.rev!=null&&(m!=null||pu!=null))r.gp=+(r.rev-(m||0)-(pu||0)-(iv||0)).toFixed(2)}
     return r});
-  const src={};Object.entries(pick).forEach(([k,c])=>src[k]=c.page);
+  const src={};Object.entries(pick).forEach(([k,c])=>src[k]=c.page);if(payParts&&pick.payA)src.pay=pick.payA.page;
   const unitName={10:"₹ million",100:"₹ lakh",1:"₹ crore"}[pick.rev.unit]||"₹ million";
   const ly=years[years.length-1];
   // each line: ✓ when it is part of an identity that adds up, or the RHP repeats the same figures on another page;
@@ -3272,14 +3300,14 @@ function extractKPIs(grid,pages,sec,F,peers){
   for(let p=s.start;p<=end;p++){const R=grid[p-1]||[];
     const dataIdx=R.map((r,i)=>numCells(r).length>=2?i:-1).filter(i=>i>=0);
     // drafts: a "Unit" column ("Million", "%", "Times") whose words sit on the wrapped label lines, not the number line
-    let uCols=[];if(F&&F.draft)R.forEach((r,k)=>r.cells.forEach(c=>{if(/^Units?$/i.test(c.s.trim()))uCols.push({k,x0:c.x0,x1:c.x1})}));
+    let uCols=[];if((F&&F.draft)||R.some(r=>r.cells.some(c=>/^GAAP\b|NON[- ]GAAP/i.test(c.s.trim()))))R.forEach((r,k)=>r.cells.forEach(c=>{if(/^Units?$/i.test(c.s.trim()))uCols.push({k,x0:c.x0,x1:c.x1})}));
     const inU=(c,i)=>{const u=uCols.filter(u=>u.k<i).pop();return !!u&&c.x0>=u.x0-22&&c.x1<=u.x1+40&&c.x0<=u.x1+10};
     R.forEach((row,i)=>{const nc=numCells(row);if(nc.length<2)return;
       let uExtra=[],belowN=0;const dsn=c=>F&&F.draft&&/^\d{1,2}\.$/.test(c.s.trim());
-      const lc=row.cells.filter(c=>c.x1<=nc[0].x0+2&&!nc.includes(c));if(!lc.length&&!(uCols.length&&row.cells.some(c=>c.x1<=nc[0].x0+2)))return;
+      const lc=row.cells.filter(c=>c.x1<=nc[0].x0+2&&!nc.includes(c)&&!(uCols.length&&/^(?:NON[- ]?)?GAAP$|^Operational$/i.test(c.s.trim())));if(!lc.length&&!(uCols.length&&row.cells.some(c=>c.x1<=nc[0].x0+2)))return;
       let name=cleanKpiName(lc.map(c=>c.s).join(" "));
       {const di=dataIdx.indexOf(i),pi=di>0?dataIdx[di-1]:-1,ni=di<dataIdx.length-1?dataIdx[di+1]:R.length;
-       const lab=r=>{const cs=r.cells.filter(c=>c.x1<nc[0].x0-4);const uc2=uCols.length?cs.filter(c=>inU(c,i)):[];if(uc2.length&&!/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(cs.filter(c=>!uc2.includes(c)).map(c=>c.s).join(" ").trim()))uExtra.push(...uc2.map(c=>({s:c.s,y:R.indexOf(r)})));const t=cs.filter(c=>!uc2.includes(c)).map(c=>c.s).join(" ").trim()||(uc2.length?" ":"");if(uCols.length&&(/^\*/.test(t)||/^(?:Operational|Financial|Other|Non[- ]financial)\s+(?:KPIs?|Indicators|Metrics|Parameters)$/i.test(t)))return "";return t&&t.length<70&&!/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(t)&&!r.cells.some(c=>c.s.length>58)&&!/^(Notes?|Source|KPIs?|Particulars|S\.?\s?No)/i.test(t)?t:""};
+       const lab=r=>{const cs=r.cells.filter(c=>c.x1<nc[0].x0-4&&!/^(?:NON[- ]?)?GAAP$|^Operational$|^GAAP\/\s*NON[- ]GAAP/i.test(c.s.trim()));const uc2=uCols.length?cs.filter(c=>inU(c,i)):[];if(uc2.length&&!/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(cs.filter(c=>!uc2.includes(c)).map(c=>c.s).join(" ").trim()))uExtra.push(...uc2.map(c=>({s:c.s,y:R.indexOf(r)})));const t=cs.filter(c=>!uc2.includes(c)).map(c=>c.s).join(" ").trim()||(uc2.length?" ":"");if(uCols.length&&(/^\*/.test(t)||/^(?:Operational|Financial|Other|Non[- ]financial)\s+(?:KPIs?|Indicators|Metrics|Parameters)$/i.test(t)))return "";return t&&t.length<70&&!/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(t)&&!r.cells.some(c=>c.s.length>58)&&!/^(Notes?|Source|KPIs?|Particulars|S\.?\s?No)/i.test(t)?t:""};
        const above=[],below=[];for(let k=i-1;k>pi&&i-k<=4;k--){const t=lab(R[k]);if(!t)break;if(pi>=0&&Math.abs(R[k].y-row.y)>Math.abs(R[k].y-R[pi].y))break;above.unshift(t)}
        const nLab=ni<R.length&&uCols.length?(()=>{const n2=numCells(R[ni]);return !R[ni].cells.some(c=>n2.length&&c.x1<n2[0].x0-4&&!inU(c,ni)&&!/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(c.s.trim()))})():false;
        for(let k=i+1;k<ni&&k-i<=4;k++){if(nLab&&k===ni-1)break;const t=lab(R[k]);if(!t){if(/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(R[k].cells.map(c=>c.s).join("").trim()))continue;break}if(ni<R.length&&Math.abs(R[k].y-row.y)>Math.abs(R[k].y-R[ni].y))break;below.push(t)}
@@ -3295,7 +3323,7 @@ function extractKPIs(grid,pages,sec,F,peers){
       if(!uCols.length&&!(F&&F.draft&&belowN)){let j=i+1;const fn=r=>r&&r.cells.length&&r.cells.every(c=>/^[(\[]?[\d*#^@†‡]{1,3}[)\]]?$/.test(c.s.trim()));while(j<R.length&&fn(R[j]))j++;
        if(j<R.length&&!numCells(R[j]).length){const nt=R[j].cells.filter(c=>c.x1<nc[0].x0-5).map(c=>c.s).join(" ").trim();if(nt&&nt.length<40&&/^[A-Za-z(][\w()%\/ .,\-–]*$/.test(nt)&&!/^(Notes?|Source|\*)/i.test(nt))name=cleanKpiName(name+" "+nt)}}
       if(!/[A-Za-z]{2}/.test(name)||name.length>90||/^(weighted average|particulars|notes?|source|total|kpis?$|year|fiscal|period)/i.test(name))return;
-      const labs=headerLabels(R,i,nc,16);const kinds=labs.map(colKind);const keep=fyKeep(kinds);
+      const labs=headerLabels(R,i,nc,16);const kinds=labs.map(colKind);const keep=fyKeep(kinds,true);
       const fyIdx=kinds.map((k,j)=>keep[j]?j:-1).filter(j=>j>=0);
       const lj=labs.join(" | ");
       // a) company vs peers table (columns are company names)
@@ -3312,13 +3340,21 @@ function extractKPIs(grid,pages,sec,F,peers){
         if(pk.some(k=>k&&pkey(name).startsWith(k.slice(0,6))))return;
         let unit="";
         let uc=lc.length>1?lc.slice(1).filter(c=>c.x0>lc[0].x1+8):[];
-        if(uCols.length){const u1=lc.filter(c=>inU(c,i));const all=[...u1.map(c=>({s:c.s,y:i})),...uExtra].sort((a,b)=>a.y-b.y);uc=[];if(all.length){unit=all.map(c=>c.s).join(" ").trim();if(/^million$/i.test(unit))unit="₹ million";else if(/^(?:lakhs?|crores?)$/i.test(unit))unit="₹ "+unit.toLowerCase().replace(/s$/,"")}}
+        if(uCols.length){const u1=lc.filter(c=>inU(c,i));const all=[...u1.map(c=>({s:c.s,y:i})),...uExtra].sort((a,b)=>a.y-b.y);uc=[];if(all.length){unit=all.map(c=>c.s).join(" ").trim();
+          // the row's own unit cell decides; words from a neighbouring row's wrapped unit ("million") are dropped
+          const own=u1.map(c=>c.s).join(" ").trim();const sc=/(?:millions?|lakhs?|lacs?|crores?|billions?|trillions?)/i;
+          if(/\bper\b/i.test(unit))unit=[...new Set(unit.split(/\s+/))].join(" ");
+          else if(/^(?:₹|Rs\.?|INR)/i.test(own)){const m=(own.match(sc)||unit.match(sc)||[])[0];unit="₹ "+(m?m.toLowerCase().replace(/s$/,"").replace(/^lac$/,"lakh"):(unitHint.split(" ")[1]||"million"))}
+          else if(/^(?:%|(?:Times|Days|Count|x|Nos?\.?)\b)/i.test(own))unit=own.split(/\s+/)[0];
+          else if(!own&&/^(?:%|(?:Times|Days|Count|x)\b)/i.test(unit.replace(sc,"").trim()))unit=unit.replace(sc,"").trim().split(/\s+/)[0];
+          else unit=[...new Set(unit.split(/\s+/))].join(" ");
+          if(/^million$/i.test(unit))unit="₹ million";else if(/^(?:lakhs?|crores?)$/i.test(unit))unit="₹ "+unit.toLowerCase().replace(/s$/,"")}}
         if(uc.length&&/^(₹|Rs|INR|%|x|times|days?|ratio|number|nos?\.?|units?|mn|million|crore|lakh|MW|MT|tonnes?|in\s|\()/i.test(uc[0].s.trim())&&uc.map(c=>c.s).join(" ").length<24){unit=uc.map(c=>c.s).join(" ").trim();name=cleanKpiName(lc.filter(c=>!uc.includes(c)).map(c=>c.s).join(" "))}
         {const um=(name+" "+unit).match(/\b(million|crore|lakh|billion)\s*\)/i);name=cleanKpiName(name.replace(/\(?\s*(?:₹|Rs\.?|INR)\s*in\b\s*/gi," ").replace(/\s*\b(?:million|crore|lakh|billion)\s*\)/gi," "));
          if(/^\(?\s*(?:₹|Rs\.?|INR)\s*(?:\(?in)?\s*$/i.test(unit)||/^(?:million|crore|lakh)\)?$/i.test(unit))unit="₹ "+(um?um[1].toLowerCase():(unitHint.split(" ")[1]||"million"))}
         if(!unit&&unitHint)unit=unitHint;if(/^\(%\)$/.test(unit))unit="%";
         if(/\(in$/i.test(unit)){const nt=(R[i+1]?R[i+1].cells.map(c=>c.s).join(" "):"")+" "+(R[i+2]?R[i+2].cells.map(c=>c.s).join(" "):"");const um=nt.match(/million|crore|lakh|billion|thousand/i);unit=unit.replace(/\s*\(in$/i,"")+(um?" "+um[0].toLowerCase():"")}
-        const vals={};fyIdx.forEach(j=>{const y="FY"+String(kinds[j].y).slice(2);vals[y]=nc[j]?nc[j].s:""});
+        const vals={};fyIdx.forEach(j=>{const y="FY"+String(kinds[j].y).slice(2);if(!(y in vals))vals[y]=nc[j]?nc[j].s:""});
         const stubJ=kinds.findIndex(k=>k&&k.kind==="stub");const stub=stubJ>=0&&nc[stubJ]?nc[stubJ].s:"";const stubLab=stubJ>=0?labs[stubJ].replace(/\s+/g," ").trim():"";
         seen.add(name.toLowerCase());series.push({name,unit,vals,stub,stubLab,page:p})}
     });
@@ -3574,9 +3610,10 @@ function lkU(txt,u){return u&&/^https?:\/\//i.test(u)?`<a class="src" href="${es
 // page of a financial-summary figure, only while it still equals what was read from the RHP
 function finPg(i,k){if(!D||!D.fin||!D.fin.src||!D.finOrig)return null;const o=D.finOrig[i],y=W.years[i];if(!o||!y||o.label!==y.label||o[k]==null||o[k]===""||String(o[k])!==String(y[k]))return null;return D.fin.src[k]||null}
 // a currency unit in million / lakh / billion / thousand → factor to ₹ crore (null if not a rupee amount)
-function crFactor(u){const t=String(u||"").trim();const m=t.match(/\b(million|mn|lakhs?|lacs?|billion|bn|thousands?|crores?|cr)\b/i);if(!m)return null;
-  if(!/₹|\brs\b|rs\.|inr|rupee/i.test(t)&&!/^\(?\s*(?:in\s+)?(million|mn|lakhs?|lacs?|billion|bn|thousands?|crores?|cr)\s*\)?$/i.test(t))return null;
-  const w=m[1].toLowerCase();return /^(million|mn)$/.test(w)?0.1:/^(lakhs?|lacs?)$/.test(w)?0.01:/^(billion|bn)$/.test(w)?100:/^thousand/.test(w)?0.0001:1}
+function crFactor(u){const t=String(u||"").trim();const m=t.match(/\b(millions?|mn|lakhs?|lacs?|billions?|bn|trillions?|tn|thousands?|crores?|cr)\b/i);if(!m)return null;
+  if(/\bper\b/i.test(t))return null;
+  if(!/₹|\brs\b|rs\.|inr|rupee/i.test(t)&&!/^\(?\s*(?:in\s+)?(millions?|mn|lakhs?|lacs?|billions?|bn|trillions?|thousands?|crores?|cr)\s*\)?$/i.test(t))return null;
+  const w=m[1].toLowerCase();return /^(millions?|mn)$/.test(w)?0.1:/^(lakhs?|lacs?)$/.test(w)?0.01:/^(billions?|bn)$/.test(w)?100:/^(trillions?|tn)$/.test(w)?100000:/^thousand/.test(w)?0.0001:1}
 const crDp=v=>Math.abs(v)>=1000?0:Math.abs(v)>=10?1:2;
 function kpiCell(unit,s){const f=crFactor(unit);if(f==null)return esc(s||"—");const v2=cval(String(s||""));return fin(v2)?nf(v2*f,crDp(v2*f)):esc(s||"—")}
 const kpiUnit=u=>crFactor(u)!=null?"₹ cr":u;
@@ -3692,6 +3729,72 @@ function tScenBars(T,X,w){
 
 /* ================= themed report (PDF) ================= */
 // DRHP only: no price yet. What the shares on offer, the insiders' cost and the peers say, and what to check before the RHP
+// working capital cycle: days of inventory, receivables and payables on year-end balances, and what they say
+function wcCycle(){const Y=W.years||[];
+  const rows=Y.map((y,i)=>{const rev=v(y,"rev"),gp=v(y,"gp"),inv=v(y,"invb"),rec=v(y,"rec"),pay=v(y,"pay");const cogs=fin(rev)&&fin(gp)?rev-gp:null;const base=fin(cogs)&&cogs>0?cogs:rev;
+    const d=(x,b)=>fin(x)&&fin(b)&&b>0?x/b*365:null;const invD=d(inv,base),recD=d(rec,rev),payD=d(pay,base);
+    const nwc=[inv,rec].some(fin)?(inv||0)+(rec||0)-(pay||0):null;
+    return {i,label:y.label,rev,cogs,inv,rec,pay,invD,recD,payD,ccc:fin(recD)?(invD||0)+recD-(payD||0):null,nwc,nwcP:fin(nwc)&&fin(rev)&&rev>0?nwc/rev:null,cfo:v(y,"cfo"),ebitda:v(y,"ebitda"),onRev:!(fin(cogs)&&cogs>0)}});
+  const ok=rows.filter(r=>fin(r.ccc));if(!ok.length)return null;return {rows,ok,F:ok[0],L:ok[ok.length-1]}}
+function wcView(w){const {rows,F,L}=w;const out=[];const n0=x=>nf(Math.abs(x),0);const yrs=L.i-F.i;
+  const lvl=L.ccc<0?["good","Suppliers fund the business","The cycle is negative: it collects from customers and holds stock for less time than it takes to pay suppliers."]:L.ccc<=45?["good","Lean cycle","Cash is tied up for only about "+n0(L.ccc)+" days, so growth needs little extra capital."]:L.ccc<=90?["ok","Moderate cycle","About "+n0(L.ccc)+" days of cash sits in stock and receivables, a normal level for most manufacturing and trading businesses."]:L.ccc<=150?["warn","Long cycle","About "+n0(L.ccc)+" days of cash sits in stock and receivables, so every rupee of extra sales needs a lot of working capital."]:["bad","Very long cycle","Cash is tied up for about "+n0(L.ccc)+" days. Growth will keep needing fresh money: from profits, borrowings or this IPO."];
+  out.push(lvl);
+  if(yrs>0){const dc=L.ccc-F.ccc;if(Math.abs(dc)>=10){const ch=[["inventory",(L.invD||0)-(F.invD||0)],["receivable",(L.recD||0)-(F.recD||0)],["payable",-((L.payD||0)-(F.payD||0))]].sort((a,b)=>dc>0?b[1]-a[1]:a[1]-b[1])[0];
+      out.push([dc>0?"warn":"good",`Cycle ${dc>0?"lengthened":"shortened"} by ${n0(dc)} days (${F.label} → ${L.label})`,ch[0]==="payable"?(dc>0?`Mostly because it now pays suppliers faster: payable days ${n0(F.payD)} → ${n0(L.payD)}.`:`Mostly because it now takes longer to pay suppliers: payable days ${n0(F.payD)} → ${n0(L.payD)}. Check this isn’t stretched creditors.`):ch[0]==="inventory"?`Mostly from inventory: ${n0(F.invD)} → ${n0(L.invD)} days.`:`Mostly from receivables: ${n0(F.recD)} → ${n0(L.recD)} days.`])}
+    else{const mid=w.ok.slice(1,-1).find(r=>Math.abs(r.ccc-F.ccc)>=30&&Math.abs(r.ccc-L.ccc)>=30);
+      out.push(mid?["warn","Cycle swings from year to year",`${w.ok.map(r=>n0(r.ccc)).join(" → ")} days (${w.ok.map(r=>r.label).join(", ")}). Year-end balances move a lot, so look at the trend, not one year.`]:["ok","Cycle broadly stable",`${n0(F.ccc)} → ${n0(L.ccc)} days between ${F.label} and ${L.label}.`])}}
+  if(yrs>0&&fin(F.nwc)&&fin(L.nwc)&&F.nwc>0&&fin(F.rev)&&fin(L.rev)&&F.rev>0){const g=x=>Math.pow(x,1/yrs)-1;const gn=g(L.nwc/F.nwc),gr=g(L.rev/F.rev);
+    if(gn>gr+0.1)out.push(["warn","Working capital growing faster than sales",`Net working capital up ${pct(gn,0)} a year against revenue up ${pct(gr,0)} a year: growth is absorbing cash.`]);
+    else if(gn<gr-0.05)out.push(["good","Sales growing faster than working capital",`Revenue up ${pct(gr,0)} a year, net working capital up ${pct(gn,0)}: the business is getting more efficient with cash.`])}
+  {const ins=rows.slice(1).map((r,k)=>fin(r.nwc)&&fin(rows[k].nwc)?r.nwc-rows[k].nwc:null).filter(fin);const cf=rows.slice(1).map(r=>r.cfo).filter(fin);
+    if(ins.length&&cf.length){const a=ins.reduce((x,y)=>x+y,0),c=cf.reduce((x,y)=>x+y,0);if(a>0&&c>0&&a>0.5*c)out.push(["warn","Working capital is eating the cash",`₹${nf(a,1)} cr went into extra working capital over ${ins.length} year${ins.length>1?"s":""}, against ₹${nf(c,1)} cr of cash from operations.`]);
+      else if(a>0&&c<=0)out.push(["bad","Operations didn’t fund the working capital",`Working capital rose by ₹${nf(a,1)} cr while operations produced no net cash; the gap was funded by borrowing or equity.`])}}
+  if(fin(L.recD)&&fin(L.payD)&&L.recD>L.payD+30)out.push(["warn","It finances its customers",`It waits about ${n0(L.recD)} days to collect but pays suppliers in about ${n0(L.payD)} days.`]);
+  if(yrs>0&&fin(F.invD)&&fin(L.invD)&&L.invD>F.invD*1.25&&L.invD-F.invD>15)out.push(["warn","Inventory build-up",`Inventory days rose from ${n0(F.invD)} to ${n0(L.invD)}. Ask whether this is stock for confirmed orders or slow-moving goods.`]);
+  {const U=D&&D.uses;const o=U&&U.objects&&U.objects.find(x=>/working capital/i.test(x.label)&&fin(x.amt));if(o)out.push(["info","IPO money for working capital",`${cr(o.amt,1)} of the proceeds is earmarked for working capital${L.ccc>90?", which fits a long cycle":L.ccc<=45?"; unusual for a cycle this short, so read the RHP’s working capital assessment":""}.`])}
+  // the overall level first, then the four most serious points (they must fit beside the chart on one page)
+  const rk={bad:0,warn:1,info:2,ok:3,good:4};const rest=out.slice(1).map((x,k)=>[x,k]).sort((a,b)=>rk[a[0][0]]-rk[b[0][0]]||a[1]-b[1]).slice(0,4).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  return [out[0],...rest]}
+function wcPageHTML(head2,foot){const w=wcCycle();if(!w)return "";const {rows,L}=w;const Y=rows;const n=x=>fin(x)?nf(x,0):"—";const c1=x=>fin(x)?nf(x,1):"—";
+  const pg=k=>(D&&D.fin&&D.fin.src&&D.fin.src[k])||null;const lc=(x,k)=>fin(x)&&pg(k)?lk(c1(x),pg(k)):c1(x);
+  const onRev=L.onRev;const view=wcView(w);const ic={good:"✓",ok:"•",warn:"!",bad:"✕",info:"i"};
+  const tone=view.filter(x=>x[0]==="bad").length?"bad":view.filter(x=>x[0]==="warn").length>=2?"warn":view.filter(x=>x[0]==="warn").length?"ok":"good";
+  const verdict={good:"Comfortable",ok:"Watch",warn:"Needs attention",bad:"Concern"}[tone];
+  // bar chart: inventory + receivable days to the right, payable days to the left, cycle marked
+  const mR=Math.max(10,...Y.map(r=>(r.invD||0)+(r.recD||0))),mL=Math.max(10,...Y.map(r=>r.payD||0));const W0=360,x0=128,sc=Math.min((W0-x0-58)/mR,(x0-62)/mL),psc=sc;
+  const bars=Y.map((r,k)=>{const y=14+k*38;if(!fin(r.ccc))return `<text x="0" y="${y+16}" font-size="11" fill="#5A6B68">${esc(r.label)}: not enough data</text>`;
+    const iw=(r.invD||0)*sc,rw=(r.recD||0)*sc,pw2=(r.payD||0)*psc;return `<text x="0" y="${y+15}" font-size="12" font-weight="700" fill="#16202A">${esc(r.label)}</text>
+    <rect x="${x0-pw2}" y="${y+4}" width="${pw2}" height="16" rx="3" fill="#E0674A" opacity=".8"/><text x="${x0-pw2-4}" y="${y+16}" font-size="10" text-anchor="end" fill="#B4442B">${n(r.payD)}</text>
+    <rect x="${x0}" y="${y+4}" width="${iw}" height="16" fill="#E0A030"/><rect x="${x0+iw}" y="${y+4}" width="${rw}" height="16" rx="3" fill="#0E5A5F"/>
+    <text x="${x0+iw+rw+6}" y="${y+16}" font-size="11" font-weight="700" fill="#16202A">${n(r.ccc)} days</text>`}).join("");
+  const H0=Y.length*38+50;const svg=`<svg viewBox="0 0 ${W0} ${H0}" width="${W0}" height="${H0}"><line x1="${x0}" y1="6" x2="${x0}" y2="${Y.length*38+12}" stroke="#9AA8A6" stroke-width="1"/>${bars}
+    <g transform="translate(0,${Y.length*38+22})" font-size="10" fill="#5A6B68"><rect x="0" y="-8" width="9" height="9" fill="#E0674A" opacity=".8"/><text x="13" y="0">Payable days (suppliers’ credit)</text><rect x="190" y="-8" width="9" height="9" fill="#E0A030"/><text x="203" y="0">Inventory days</text>
+    <rect x="0" y="8" width="9" height="9" fill="#0E5A5F"/><text x="13" y="16">Receivable days</text><text x="190" y="16" font-weight="700" fill="#16202A">Bold = cash cycle (days)</text></g></svg>`;
+  const tiles=[["Inventory days",L.invD],["Receivable days",L.recD],["Payable days",L.payD],["Cash conversion cycle",L.ccc]].map(([t,x],k)=>{const F0=w.F;const p=[F0.invD,F0.recD,F0.payD,F0.ccc][k];const d=fin(x)&&fin(p)&&w.F!==L?x-p:null;
+    return `<div${k===3?' class="hl"':""}><b>${n(x)}</b><span>${t} (${esc(L.label)})</span>${fin(d)&&Math.abs(d)>=1?`<em class="${(k===2?d>0:d<0)?"up":"dn"}">${d>0?"▲":"▼"} ${nf(Math.abs(d),0)} vs ${esc(w.F.label)}</em>`:""}</div>`}).join("");
+  const tr=(l,f,cls)=>`<tr${cls?` class="${cls}"`:""}><td>${l}</td>${Y.map(r=>`<td>${f(r)}</td>`).join("")}</tr>`;
+  return `<div class="html2pdf__page-break"></div>
+  <div class="rp">${head2(7,"Working Capital Cycle","Risks &amp; the Numbers, continued · how long cash stays tied up",true)}
+    <div class="wc-top">${tiles}<div class="verd ${tone}"><span>Viewpoint</span><b>${verdict}</b></div></div>
+    <div class="two wc2"><div><h3 class="mh">Where the Days Go</h3>${svg}</div>
+    <div><h3 class="mh">Our Viewpoint</h3><div class="wl wl1">${view.map(([st,t,d])=>`<div class="${st==="ok"?"info":st}"><i>${ic[st]}</i><span><b>${esc(t)}</b><small>${esc(d)}</small></span></div>`).join("")}</div></div></div>
+    <h3 class="mh">The Numbers (₹ cr, year-end balances)</h3>
+    <table class="t2 fin wct"><thead><tr><th></th>${Y.map(r=>`<th>${esc(r.label)}</th>`).join("")}</tr></thead><tbody>
+      ${tr("Revenue from operations",r=>fin(r.rev)?lk(c1(r.rev),finPg(r.i,"rev")):"—")}
+      ${tr("Direct costs (materials + purchases ± change in stock)",r=>c1(r.cogs))}
+      ${tr("Inventories",r=>lc(r.inv,"invb"))}
+      ${tr("Trade receivables",r=>lc(r.rec,"rec"))}
+      ${tr("Trade payables",r=>lc(r.pay,"pay"))}
+      ${tr("Net working capital (stock + receivables − payables)",r=>c1(r.nwc),"sub")}
+      ${tr("… as % of revenue",r=>fin(r.nwcP)?pct(r.nwcP,1):"—")}
+      ${tr(`Inventory days${onRev?" (on revenue)":""}`,r=>n(r.invD),"dd")}
+      ${tr("Receivable days",r=>n(r.recD),"dd")}
+      ${tr(`Payable days${onRev?" (on revenue)":""}`,r=>n(r.payD),"dd")}
+      ${tr("Cash conversion cycle (days)",r=>fin(r.ccc)?`<b>${n(r.ccc)}</b>`:"—","tot")}
+      ${tr("Cash from operations",r=>c1(r.cfo))}
+    </tbody></table>
+    <p class="small2">Days = year-end balance ÷ ${onRev?"revenue":"direct costs (receivables: ÷ revenue)"} × 365. Cash conversion cycle = inventory days + receivable days − payable days: how long money paid out for stock and credit sales takes to come back. Year-end balances can differ from the average through the year, and businesses with seasonal sales can look better or worse at March 31.${onRev?" There is no direct-costs line in the statements, so inventory and payable days are on revenue.":""}</p>
+    ${foot()}</div>`}
 function drhpWatchHTML(X,A,CD){const F=D.F;const Y=W.years;const y=Y[Y.length-1];const O=W.offer;
   const fs=F.freshShares&&F.freshShares.v,os=F.ofsShares&&F.ofsShares.v;const tot=(fs||0)+(os||0);
   const pre=D.shares&&fin(D.shares.pre)?D.shares.pre*1e7:null;const post=fin(pre)?pre+(fs||0):null;
@@ -3743,7 +3846,7 @@ function reportHTML(){
   const row=(k,val)=>`<tr><td>${k}</td><td>${val||"—"}</td></tr>`;
   const al=W.alloc||{qib:50,nii:15,retail:35};
   let pn=1;const foot=()=>`<div class="r-foot"><span>IPOView · ${esc(co)} · IPO Note</span><span class="r-li">Prepared by Kunal Jain · <a href="${LINKEDIN}" target="_blank" rel="noopener">linkedin.com/in/kunaljainkj</a></span><span>${pn} / __PAGES__</span></div>`;
-  const head2=(n,title,kick)=>`${(pn++,"")}<div class="r-top"><span class="r-mini">${W.brand&&W.brand.logo?`<img src="${W.brand.logo}" alt="">`:""}<b>${esc(co)}</b></span><span>IPO Note · ${today}</span></div><div class="r-h"><span class="r-num">${String(pn).padStart(2,"0")}</span><div><span class="r-kick">${kick||""}</span><h2>${title}</h2></div></div>`;
+  const head2=(n,title,kick,keep)=>`${(keep?"":pn++,"")}<div class="r-top"><span class="r-mini">${W.brand&&W.brand.logo?`<img src="${W.brand.logo}" alt="">`:""}<b>${esc(co)}</b></span><span>IPO Note · ${today}</span></div><div class="r-h"><span class="r-num">${String(pn).padStart(2,"0")}</span><div><span class="r-kick">${kick||""}</span><h2>${title}</h2></div></div>`;
   const vpill=(term,Tt,V)=>`<div class="vp"><span>${term}</span><b>${Tt.value==null?"—":nf(Tt.value,1)}<small>/10</small></b><i style="background:${V.c}">${esc(V.t)}</i></div>`;
   const risks=D?(D.risks.some(r=>r.star)?D.risks.filter(r=>r.star):D.risks.slice(0,8)).slice(0,8):[];
   const flags=D?D.flags.filter(f=>f.nonNil>0).slice(0,10):[];const note=(W.view.thesis||"").trim();
@@ -3829,6 +3932,7 @@ function reportHTML(){
     ${flags.length?`<h3 class="mh">Red Flags to Read in the Document</h3><div class="chips red">${flags.map(f=>`<span class="${f.sev}">${esc(f.label)} · pp. ${f.pages.filter(h=>!h.nil).slice(0,4).map(h=>h.page).join(", ")}</span>`).join("")}</div>`:""}
     <h3 class="mh">Financial Summary (₹ cr)</h3><table class="t2 fin"><thead><tr><th></th>${W.years.map(y=>`<th>${esc(y.label)}</th>`).join("")}</tr></thead><tbody>${ykeys().map(([k,l])=>`<tr><td>${l}${verMark(k)}</td>${W.years.map((y,i)=>`<td>${fin(v(y,k))?lk(nf(v(y,k),1),finPg(i,k)):"—"}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="small2">✓ checked: adds up with related lines, or the RHP repeats the same figures elsewhere. ⚠ found on one page only: worth a look (page in the checklist). ✎ typed or changed by you.</p>${D&&D.fin&&D.fin.checks&&D.fin.checks.ok===false?`<p class="small2" style="color:#8A5A00">⚠ ${esc(D.fin.checks.msg)}</p>`:D&&D.fin&&D.fin.checks&&D.fin.checks.ok?`<p class="small2">✓ ${esc(D.fin.checks.msg)} Figures in ₹ crore, converted from the RHP’s ${esc(D.fin.unitName)}.</p>`:""}
     ${foot()}</div>
+  ${(()=>{try{return wcPageHTML(head2,foot)}catch(e){console.warn(e);return ""}})()}
   <div class="html2pdf__page-break"></div>
   <div class="rp">${head2(8,"Notes, Sources &amp; Disclaimer","How this report was built")}
     <div class="note2"><h4>${note?"In My Own Words":"Analyst’s Note"}</h4><p class="hand">${note?esc(note).replace(/\n+/g,"<br>"):"No note was written for this report. Add yours in the Rating &amp; Crux tab."}</p><p class="sig">${esc(who||"Kunal Jain")} · ${today}</p></div>
@@ -4059,7 +4163,7 @@ function renderWorkbench(){
 }
 function kpiBox(){const K=D&&D.kpi;if(!K||!K.rows.length)return "";const ys=K.years;const stub=K.rows.find(r=>r.stub)?K.rows.find(r=>r.stub).stubLab:"";
   return `<div class="box"><h4>Company KPIs From the RHP</h4><p class="note" style="margin-top:0">Read from the Key Performance Indicators table in the Basis for Offer Price section (${pgBtn(K.page)}). Check the units against the document.</p>
-  <div class="tbl"><table><thead><tr><th>KPI</th><th>Unit</th>${ys.map(y=>`<th>${y}</th>`).join("")}${stub?`<th>${esc(stub.slice(0,26))}</th>`:""}</tr></thead><tbody>${K.rows.map(r=>`<tr><td style="white-space:normal;min-width:180px">${esc(r.name)}</td><td class="muted small">${esc(r.unit)}</td>${ys.map(y=>`<td>${esc(r.vals[y]||"—")}</td>`).join("")}${stub?`<td class="muted">${esc(r.stub||"—")}</td>`:""}</tr>`).join("")}</tbody></table></div></div>`}
+  <div class="tbl"><table><thead><tr><th>KPI</th><th>Unit</th>${ys.map(y=>`<th>${y}</th>`).join("")}${stub?`<th>${esc(stub.slice(0,26))}</th>`:""}</tr></thead><tbody>${K.rows.map(r=>`<tr><td style="white-space:normal;min-width:180px">${esc(r.name)}</td><td class="muted small">${esc(kpiUnit(r.unit))}</td>${ys.map(y=>`<td>${r.vals[y]?kpiCell(r.unit,r.vals[y]):"—"}</td>`).join("")}${stub?`<td class="muted">${r.stub?kpiCell(r.unit,r.stub):"—"}</td>`:""}</tr>`).join("")}</tbody></table></div><p class="note">Rupee amounts converted to ₹ crore from the unit the RHP uses.</p></div>`}
 function swotBox(){const S=D&&D.swot;if(!S)return "";const q=(t,a,cls)=>`<div class="gb ${cls}"><h4>${t}</h4>${a.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p class="note">Not listed.</p>`}</div>`;
   return `<h4>SWOT From the Industry Report <span class="muted small" style="font-weight:400">${pgBtn(S.page)}</span></h4><div class="swot">${q("Strengths",S.s,"good")}${q("Weaknesses",S.w,"bad")}${q("Opportunities",S.o,"opp")}${q("Threats",S.t,"watch")}</div><p class="note">This is the industry consultant’s view as reproduced in the RHP, not IPOView’s.</p>`}
 function renderWbOut(){
