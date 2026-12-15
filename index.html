@@ -2657,13 +2657,17 @@ function parseAnchorGeo(grid,text){
     // an amount split by OCR ("14,9994 923 00"): also try the last two or three pieces joined
     for(let k=Math.max(0,rn.length-3);k<rn.length-1;k++){const n=ocrNum(rn.slice(k).map(x=>x.c.s).join(""));if(n&&!n.pct)R.amtOpts.push(n.v)}
     R.amtTok=rn.length?Math.max(...rn.map(x=>x.n.v)):null;
+    // every number on the row, wherever the columns sit (some letters put shares and amount both left of the %)
+    R.all=[...near.filter(c=>c.x1<R.px+2).map(c=>ocrNum(c.s)),...rn.map(x=>x.n)].filter(x=>x&&!x.pct&&x.v>0).map(x=>x.v);
   });
   // 3. the allocation price: stated in the letter, or the value most rows agree on
   if(!fin(P)){const votes={};real.forEach(R=>{(R.cands||[]).forEach(c=>{if(c>0&&c<100000&&fin(R.shTok&&R.shTok.v)&&fin(R.amtTok)&&Math.abs(R.shTok.v*c-R.amtTok)/R.amtTok<0.02)votes[c]=(votes[c]||0)+1})});
     const top=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];if(top)P=+top[0];
     if(!fin(P)){const cnt={};real.forEach(R=>(R.cands||[]).forEach(c=>{if(c>0&&c<100000)cnt[c]=(cnt[c]||0)+1}));const t2=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];if(t2&&t2[1]>=real.length*0.4)P=+t2[0]}}
   // 4. shares and amount per record, cross-checked with the price
-  real.forEach(R=>{const s0=R.shTok&&R.shTok.v;let a0=R.amtTok;R.shares=null;R.amt=null;
+  real.forEach(R=>{let s0=R.shTok&&R.shTok.v;let a0=R.amtTok;R.shares=null;R.amt=null;
+    // a pair on the row with shares × price = amount settles both, whichever columns they are in
+    if(fin(P)&&R.all&&R.all.length>=2){let hit=null;for(const sv of R.all)for(const av of R.all){if(sv===av||sv<1||!Number.isInteger(sv))continue;if(Math.abs(sv*P-av)/av<0.005&&(!hit||sv>hit[0]))hit=[sv,av]}if(hit){R.shares=hit[0];R.amt=hit[1];return}}
     if(fin(P)&&fin(s0)&&R.amtOpts){const ok=R.amtOpts.find(a=>a>0&&Math.abs(s0*P-a)/a<0.02);if(ok)a0=ok}
     if(fin(P)&&fin(s0)&&fin(a0)&&Math.abs(s0*P-a0)/a0<0.02){R.shares=s0;R.amt=a0}
     else if(fin(P)&&fin(a0)&&a0>P*10&&(!fin(s0)||Math.abs(s0*P-a0)/a0>=0.02)&&Math.abs(Math.round(a0/P)*P-a0)/a0<0.003){R.shares=Math.round(a0/P);R.amt=a0}
@@ -2684,6 +2688,13 @@ function parseAnchorGeo(grid,text){
       let b=null,bd=1e9;rr.forEach(R=>{const d=Math.min(Math.abs(R.y-r.y),R.serY!=null?Math.abs(R.serY-r.y):1e9);if(d<bd){bd=d;b=R}});
       if(b&&bd<34)(b.nameParts=b.nameParts||[]).push({y:r.y,s:parts.join(" ")})});
   });
+  // a wrapped line that can only end a name ("Limited", "Capital III", "Trust-I") belongs to the investor above it, and a
+  // table-heading word ("allocated") belongs to none
+  grid.forEach((rows,pi)=>{const rr=real.filter(R=>R.pi===pi);if(rr.length<2)return;
+    rr.forEach(R=>{if(!R.nameParts)return;R.nameParts=R.nameParts.filter(np=>!/^(?:allocated|allotted|investors?|anchor investors?|name of(?: the)?(?: anchor)? investors?)$/i.test(np.s.trim()))});
+    const first=R=>Math.max(R.serY!=null?R.serY:-1e9,R.y);
+    rr.forEach(R=>{(R.nameParts||[]).slice().forEach(np=>{if(np.y<=first(R)+2)return;const t=np.s.trim();if(t.split(/\s+/).length>4||!/^(?:Limited|Ltd\.?|LLP|Pvt\.?|Private|Inc\.?|Trust\b|Capital\s+[IVX]+(?:\s|$)|[IVX]{1,4}(?:\s|$)|Fund\s*[-–]?\s*[IVX]*\s*$|[-–(])/i.test(t))return;
+      const up=rr.filter(Q=>Q!==R&&first(Q)>np.y).sort((a,b)=>first(a)-first(b))[0];if(!up)return;R.nameParts=R.nameParts.filter(x=>x!==np);(up.nameParts=up.nameParts||[]).push(np)})})});
   real.forEach(R=>{R.name=(R.nameParts||[]).sort((a,b)=>b.y-a.y).map(x=>x.s).join(" ").replace(/[|_~]+/g," ").replace(/\s+/g," ").replace(/^[\s.,\-]+/,"").trim()});
   // 6. blocks: the first table is the allocation; later tables (mutual fund schemes, insurers) only tell us the investor type
   const blocks={};real.forEach(R=>{(blocks[R.block]=blocks[R.block]||[]).push(R)});
@@ -2743,7 +2754,7 @@ function anchorStats(){
   const AR=(W.anchor&&W.anchor.rows||[]).filter(r=>fin(num(r.amt))&&num(r.amt)>0);if(!AR.length)return null;
   const total=AR.reduce((s,r)=>s+num(r.amt),0);const by={};ACATS.forEach(([k])=>by[k]=0);AR.forEach(r=>by[r.cat||"oth"]+=num(r.amt));
   const sorted=[...AR].sort((a,b)=>num(b.amt)-num(a.amt));const top5=sorted.slice(0,5).reduce((s,r)=>s+num(r.amt),0)/total;
-  const up=AR.map(r=>r.name.toUpperCase()).join(" | ");const marquee=[...new Set(MARQUEE.filter(([k])=>up.includes(k)).map(([,l])=>l))];
+  const up=AR.map(r=>r.name.toUpperCase()).join(" | ");const marquee=[...new Set(MARQUEE.filter(([k])=>new RegExp("(?:^|[^A-Z])"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![A-Z])").test(up)).map(([,l])=>l))];
   const longOnly=(by.mf+by.ins+by.sov)/total;
   const issue=(num(W.offer.fresh)||0)+(num(W.offer.ofs)||0);
   const TL=timeline();const allot=TL&&TL.find(t=>/allotment/i.test(t[0]));const base=allot?allot[1]:null;
@@ -2766,7 +2777,7 @@ function renderAnchor(){
       <textarea id="aPaste" placeholder="Or paste rows like: 1 SBI Mutual Fund A/C SBI Flexicap Fund 3,57,142 7.14 420 15,00,00,000" style="margin-top:10px;min-height:90px"></textarea>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn primary sm" id="aParse">Read Pasted Rows</button>${A?`<button class="btn sm" id="aClear">Clear Anchors</button>`:""}<button class="btn sm" id="aAdd">+ Add Row</button></div>
     </div>
-    ${W.anchor&&W.anchor.rows.length?`<div class="box"><h4>Anchor Investors (${W.anchor.rows.length})</h4><p class="note" style="margin-top:0">Check the type for each investor; it drives the quality score.</p><div class="tbl" style="max-height:420px;overflow:auto"><table class="atab"><thead><tr><th>Investor</th><th>Type</th><th>₹ cr</th><th></th></tr></thead><tbody>${W.anchor.rows.map((r,i)=>`<tr><td><input class="aname" data-an="${i}" data-k="name" value="${esc(r.name)}"></td><td><select data-an="${i}" data-k="cat">${ACATS.map(([k,l])=>`<option value="${k}" ${r.cat===k?"selected":""}>${l}</option>`).join("")}</select></td><td><input inputmode="decimal" data-an="${i}" data-k="amt" value="${esc(r.amt)}"></td><td><button class="x2" data-rman="${i}" aria-label="Remove">×</button></td></tr>`).join("")}</tbody></table></div></div>`:""}
+    ${W.anchor&&W.anchor.rows.length?`<div class="box"><h4>Anchor Investors (${W.anchor.rows.length})</h4>${W.anchor.warn?`<div class="callout" style="margin:0 0 8px">⚠ Check this table against the letter: ${esc(W.anchor.warn)}.</div>`:""}<p class="note" style="margin-top:0">Check the type for each investor; it drives the quality score.</p><div class="tbl" style="max-height:420px;overflow:auto"><table class="atab"><thead><tr><th>Investor</th><th>Type</th><th>₹ cr</th><th></th></tr></thead><tbody>${W.anchor.rows.map((r,i)=>`<tr><td><input class="aname" data-an="${i}" data-k="name" value="${esc(r.name)}"></td><td><select data-an="${i}" data-k="cat">${ACATS.map(([k,l])=>`<option value="${k}" ${r.cat===k?"selected":""}>${l}</option>`).join("")}</select></td><td><input inputmode="decimal" data-an="${i}" data-k="amt" value="${esc(r.amt)}"></td><td><button class="x2" data-rman="${i}" aria-label="Remove">×</button></td></tr>`).join("")}</tbody></table></div></div>`:""}
   </div><div id="anchorOut"></div></div>`;
   renderAnchorOut();
 }
@@ -2776,11 +2787,11 @@ function renderAnchorOut(){
   const aw=anchorAwards(A);const mx=num(A.sorted[0].amt);
   const quip=A.longOnly>=0.5?"Long-only money showed up early. That’s the vote you want.":A.fpiShare>=0.5?"Mostly foreign money. Watch the 30-day unlock.":A.longOnly<0.25?"Few long-term funds in the book. Read that as a yellow flag.":"A mixed anchor book. Not a red flag, not a standing ovation.";
   o.innerHTML=`<div class="box"><div class="comp-head"><h4 style="margin:0">Who Backed It Early</h4><div class="stickers">${aw.map((a,i)=>sticker(a[0],a[1],a[2],[-3,3,-2,2,-4,4][i%6])).join("")}</div></div>
-    <div class="kpis"><div class="kpi"><span>Anchor book</span><b>${cr(A.total,0)}</b><small>${fin(A.pctIssue)?pct(A.pctIssue,0)+" of the issue":""}</small></div><div class="kpi"><span>Anchor investors</span><b>${A.n}</b><small>avg ${cr(A.avg,1)}</small></div><div class="kpi"><span>Long-only share</span><b>${pct(A.longOnly,0)}</b><small>MFs, insurers, sovereigns</small></div><div class="kpi"><span>Top-5 share</span><b>${pct(A.top5,0)}</b><small>${A.top5>=0.6?"concentrated":"well spread"}</small></div></div>
+    <div class="kpis"><div class="kpi"><span>Anchor book</span><b>${cr(A.total,A.total<100?2:0)}</b><small>${fin(A.pctIssue)?pct(A.pctIssue,0)+" of the issue":""}</small></div><div class="kpi"><span>Anchor investors</span><b>${A.n}</b><small>avg ${cr(A.avg,A.avg<10?2:1)}</small></div><div class="kpi"><span>Long-only share</span><b>${pct(A.longOnly,0)}</b><small>MFs, insurers, sovereigns</small></div><div class="kpi"><span>Top-5 share</span><b>${pct(A.top5,0)}</b><small>${A.top5>=0.6?"concentrated":"well spread"}</small></div></div>
     <div class="anc-mix">${anchorDonut(A,170)}<div class="anc-leg">${ACATS.filter(([k])=>A.by[k]>0).map(([k,l,c])=>`<div><i style="background:${c}"></i><span>${l}</span><b>${pct(A.by[k]/A.total,0)}</b></div>`).join("")}</div></div>
     ${quip?`<div class="quip2">${mascot(A.longOnly>=0.5?"cool":A.longOnly<0.25?"shock":"think",54)}<span>${esc(quip)}</span></div>`:""}</div>
   <div class="box"><h4>Marquee Names</h4>${A.marquee.length?`<div class="tags">${A.marquee.map(m=>`<span class="tag on">${esc(m)}</span>`).join("")}</div>`:`<p class="note" style="margin:0">No widely known fund houses recognised. Check the names yourself.</p>`}</div>
-  <div class="box"><h4>Top 10 Anchors</h4>${A.sorted.slice(0,10).map(r=>`<div class="rb2 wide"><span title="${esc(r.name)}">${esc(r.name)}</span><div><i style="width:${num(r.amt)/mx*100}%;background:${ACAT[r.cat||"oth"].c}"></i></div><b>${nf(num(r.amt),1)}</b></div>`).join("")}<p class="note">₹ crore. Bar colour shows the investor type.</p></div>
+  <div class="box"><h4>Top 10 Anchors</h4>${A.sorted.slice(0,10).map(r=>`<div class="rb2 wide"><span title="${esc(r.name)}">${esc(r.name)}</span><div><i style="width:${num(r.amt)/mx*100}%;background:${ACAT[r.cat||"oth"].c}"></i></div><b>${nf(num(r.amt),mx<10?2:1)}</b></div>`).join("")}<p class="note">₹ crore. Bar colour shows the investor type.</p></div>
   <div class="box"><h4>Lock-in Calendar</h4><div class="unlock"><div><span>50% of anchor shares unlock</span><b>${A.unlock30?fmtD(A.unlock30):"30 days after allotment"}</b><small>about ${cr(A.total/2,0)} at the issue price</small></div><div><span>Remaining 50% unlock</span><b>${A.unlock90?fmtD(A.unlock90):"90 days after allotment"}</b><small>about ${cr(A.total/2,0)} at the issue price</small></div></div><p class="note">Under SEBI rules, half of the anchor allotment is locked in for 30 days and the rest for 90 days from allotment. Unlock dates can bring selling pressure, especially from short-term holders.</p></div>`;
 }
 
@@ -4208,6 +4219,12 @@ async function loadAnchor(file,fromHero){const st=$("aStatus"),st2=$("aStatus2")
   if(fin(aPrice)&&(!fin(num(W.offer.price))||(W.src&&W.src.hi==="anchor"))){W.offer.price=aPrice;W.src=W.src||{};W.src.hi="anchor";deriveOffer()}
   if(rows.length){W.anchor={rows,file:file.name,price:aPrice};renderAnchor();renderScore();renderReportTab();renderWorkbench();renderPulse();
     const tot=rows.reduce((t,r)=>t+(num(r.amt)||0),0);
+    // cross-checks: the letter's total shares × the anchor price, and the size of the whole issue
+    {const exp=fin(AD.totalShares)&&fin(aPrice)?AD.totalShares*aPrice/1e7:null;const iss=(num(W.offer.fresh)||0)+(num(W.offer.ofs)||0);const warn=[];
+     if(fin(exp)&&exp>0&&Math.abs(tot-exp)/exp>0.02)warn.push(`the amounts add up to ${cr(tot,2)}, but the letter’s ${nf(AD.totalShares,0)} shares × ₹${nf(aPrice,0)} = ${cr(exp,2)}`);
+     if(iss>0&&tot>iss*0.75)warn.push(`the anchor book (${cr(tot,1)}) is larger than three-quarters of the whole issue (${cr(iss,1)}), which isn’t possible`);
+     W.anchor.warn=warn.length?warn.join("; "):null;
+     if(warn.length){say(`⚠ Loaded ${rows.length} anchor investors from ${file.name}, but ${W.anchor.warn}. Check the table in the Anchor Book tab before using it.`);renderAnchor();return}}
     say(`Loaded ${rows.length} anchor investors, ${cr(tot,1)} at ₹${nf(aPrice,0)} a share from ${file.name}.`+(AD.check===true?" ✓ Share count matches the total in the letter.":AD.check===false?` ⚠ Shares add up to ${nf(AD.sumShares,0)}, but the letter says ${nf(AD.totalShares,0)}. Check the table in the Anchor Book tab.`:""));if(fromHero&&D){openTab("report");$("analyser").scrollIntoView({behavior:"smooth"})}}else say("Couldn’t find investor rows in this file. Open the Anchor Book tab to paste the table.")}catch(e){console.error(e);say(e.message||"This file couldn’t be read.")}}
 document.addEventListener("dragover",e=>{if(e.target.closest&&(e.target.closest("#aDrop")||e.target.closest("#aDrop2")||e.target.closest("#cDrop")||e.target.closest("#cDrop2"))){e.preventDefault()}});
 document.addEventListener("drop",e=>{const zc=e.target.closest&&(e.target.closest("#cDrop")||e.target.closest("#cDrop2"));if(zc){e.preventDefault();if(e.dataTransfer.files[0])loadCap(e.dataTransfer.files[0]);return}const z2=e.target.closest&&e.target.closest("#aDrop2");if(z2){e.preventDefault();if(e.dataTransfer.files[0])loadAnchor(e.dataTransfer.files[0],true);return}const z=e.target.closest&&e.target.closest("#aDrop");if(z){e.preventDefault();if(e.dataTransfer.files[0])loadAnchor(e.dataTransfer.files[0])}});
