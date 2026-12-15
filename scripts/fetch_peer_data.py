@@ -634,6 +634,17 @@ def main():
     except Exception:  # noqa: BLE001
         have_prices, since = None, None
     prices = fetch_prices(cli, since)
+    # companies added by hand (BSE-only listings, data/manual.json) keep their price and place in the list
+    manual = {}
+    try:
+        with open(os.path.join(DATA, "manual.json"), encoding="utf-8") as f:
+            manual = json.load(f).get("companies") or {}
+    except Exception:  # noqa: BLE001
+        pass
+    if prices:
+        for sym, m in manual.items():
+            if m.get("price") and sym not in prices["prices"]:
+                prices["prices"][sym] = m["price"]
     if prices:
         with open(os.path.join(DATA, "prices.json"), "w", encoding="utf-8") as f:
             json.dump(prices, f, ensure_ascii=False, separators=(",", ":"))
@@ -673,6 +684,9 @@ def main():
         index["ver"] = 4
 
     uni, big = universe(cli, prices)
+    for sym, m in manual.items():
+        if m.get("item"):
+            items[sym] = dict(m["item"])
     for sym in [s for s, v in items.items() if not v.get("f") and is_fund(s, v.get("n"))]:
         items.pop(sym, None)
     for sym, m in uni.items():
