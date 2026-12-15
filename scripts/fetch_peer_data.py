@@ -87,19 +87,42 @@ def fetch_prices(cli, since=None):
             break
         ymd = d.strftime("%Y%m%d")
         url = f"https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{ymd}_F_0000.csv.zip"
+        out = {}
         try:
             rows = read_csv(first_csv_in_zip(cli.get(url, referer="https://www.nseindia.com/")))
+            for r in rows:
+                if r.get("SctySrs") not in ("EQ", "BE", "BZ", "SM", "ST"):
+                    continue
+                try:
+                    out[r["TckrSymb"]] = {"c": float(r["ClsPric"]), "isin": r.get("ISIN", ""), "n": r.get("FinInstrmNm", "")}
+                except (KeyError, ValueError):
+                    continue
         except Exception as e:  # noqa: BLE001
             log(f"NSE bhavcopy {ymd}: not available ({type(e).__name__})")
-            continue
-        out = {}
-        for r in rows:
-            if r.get("SctySrs") not in ("EQ", "BE", "BZ", "SM", "ST"):
-                continue
+        if not out:
+            # the security-wise bhavcopy (sec_bhavdata_full) is published separately; it has no ISIN or name, so keep those from the last file
+            url2 = f"https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_{d.strftime('%d%m%Y')}.csv"
             try:
-                out[r["TckrSymb"]] = {"c": float(r["ClsPric"]), "isin": r.get("ISIN", ""), "n": r.get("FinInstrmNm", "")}
-            except (KeyError, ValueError):
-                continue
+                prev = {}
+                try:
+                    with open(os.path.join(DATA, "prices.json"), encoding="utf-8") as f:
+                        prev = json.load(f).get("prices", {})
+                except Exception:  # noqa: BLE001
+                    pass
+                for r in read_csv(cli.get(url2, referer="https://www.nseindia.com/").decode("utf-8", "replace")):
+                    if r.get("SERIES") not in ("EQ", "BE", "BZ", "SM", "ST"):
+                        continue
+                    try:
+                        o = prev.get(r["SYMBOL"], {})
+                        out[r["SYMBOL"]] = {"c": float(r["CLOSE_PRICE"]), "isin": o.get("isin", ""), "n": o.get("n", "")}
+                    except (KeyError, ValueError):
+                        continue
+                if out:
+                    url = url2
+            except Exception as e:  # noqa: BLE001
+                log(f"NSE security-wise bhavcopy {ymd}: not available ({type(e).__name__})")
+        if not out:
+            continue
         if out:
             log(f"NSE bhavcopy {ymd}: {len(out)} prices")
             return {"exchange": "NSE", "date": d.isoformat(), "source": url, "prices": out}

@@ -4,6 +4,8 @@ on:
   schedule:
     # 13:45 UTC = 7:15 pm IST, Monday to Friday, after the exchanges publish the day's price file
     - cron: "45 13 * * 1-5"
+    # a second try later in the evening: GitHub sometimes skips scheduled runs, and NSE can publish late
+    - cron: "05 16 * * 1-5"
     # every two hours: company figures are checked in turns (about 40 minutes per run)
     - cron: "20 */2 * * *"
   workflow_dispatch: {}
