@@ -94,7 +94,7 @@ def fetch_prices(cli, since=None):
                 if r.get("SctySrs") not in ("EQ", "BE", "BZ", "SM", "ST"):
                     continue
                 try:
-                    out[r["TckrSymb"]] = {"c": float(r["ClsPric"]), "isin": r.get("ISIN", ""), "n": r.get("FinInstrmNm", "")}
+                    out[r["TckrSymb"]] = {"c": float(r["ClsPric"]), "isin": r.get("ISIN", ""), "n": r.get("FinInstrmNm", ""), "s": r.get("SctySrs", "")}
                 except (KeyError, ValueError):
                     continue
         except Exception as e:  # noqa: BLE001
@@ -114,7 +114,7 @@ def fetch_prices(cli, since=None):
                         continue
                     try:
                         o = prev.get(r["SYMBOL"], {})
-                        out[r["SYMBOL"]] = {"c": float(r["CLOSE_PRICE"]), "isin": o.get("isin", ""), "n": o.get("n", "")}
+                        out[r["SYMBOL"]] = {"c": float(r["CLOSE_PRICE"]), "isin": o.get("isin", ""), "n": o.get("n", ""), "s": r.get("SERIES", "")}
                     except (KeyError, ValueError):
                         continue
                 if out:
@@ -214,7 +214,7 @@ def _local(tag):
     return tag.rsplit("}", 1)[-1] if "}" in tag else tag.split(":")[-1]
 
 
-def parse_xbrl(blob):
+def parse_xbrl(blob, half=False):
     """Full-year figures from an NSE results XBRL (old results format or integrated filing).
     Amounts in crore (EPS and face value in rupees). Returns dict or raises ValueError."""
     root = ET.fromstring(blob)
@@ -277,6 +277,12 @@ def parse_xbrl(blob):
         if yr:
             cy = yr[0]
             py = next((c for c in yr if c["e"] < cy["e"]), None)
+    if not cy and half:
+        # a company listed during the year has only quarterly filings on NSE: take the longest year-to-date period
+        # (six months or more), marked as part of a year so the page uses only its margins and balance sheet
+        yr = sorted([f["c"] for f in rev_f if (days(f["c"]) or 0) >= 150], key=lambda c: ((days(c) or 0), c["e"]), reverse=True)
+        if yr:
+            cy = yr[0]
     if not cy:
         raise ValueError("no full-year figures")
 
@@ -350,7 +356,8 @@ def parse_xbrl(blob):
     nat = txt("NatureOfReportStandaloneConsolidated") or txt("WhetherResultsAreStandaloneOrConsolidated") or ""
     return {"name": txt("NameOfTheCompany") or txt("NameOfCompany"), "symbol": txt("Symbol"),
             "basis": "Consolidated" if re.search("consol", nat, re.I) else "Standalone",
-            "fy": ("CY" if cy["e"][5:7] == "12" else "FY") + cy["e"][2:4], "periodEnd": cy["e"], "x": x, "warn": warn}
+            "fy": ("CY" if cy["e"][5:7] == "12" else "FY") + cy["e"][2:4], "periodEnd": cy["e"], "x": x, "warn": warn,
+            "months": round((days(cy) or 365) / 30.4)}
 
 
 # ---------------------------------------------------------------- companies
@@ -453,6 +460,32 @@ def update_company(cli, sym, meta):
         if not (tried and nofull == tried):
             break  # failed for another reason: don't try other months
     if not bases:
+        # listed during the year: no year-end filing on NSE yet. Use the latest year-to-date (at least six months)
+        latest = {}
+        for e in entries:
+            xb = next((v for k, v in e.items() if isinstance(v, str) and "xbrl" in k.lower() and v.lower().endswith(".xml")), None)
+            to = parse_date(e.get("toDate") or e.get("to_date") or e.get("qe_Date") or "")
+            if not xb or not to:
+                continue
+            cons = str(e.get("consolidated") or "").lower()
+            basis = "Standalone" if ("non" in cons or "standalone" in cons) else ("Consolidated" if "consol" in cons else "Standalone")
+            if basis not in latest or to > latest[basis][0]:
+                latest[basis] = (to, xb, e)
+        for basis, (to, xb, e) in latest.items():
+            try:
+                fig = parse_xbrl(cli.get(xb, referer="https://www.nseindia.com/", tries=2), half=True)
+                if fig.get("months", 12) >= 11:
+                    continue
+                fy27 = to.year + (1 if to.month > 3 else 0)
+                bases.setdefault(basis, []).append({"fy": (f"H1FY{str(fy27)[2:]}" if fig["months"] == 6 else f"{fig['months']}mFY{str(fy27)[2:]}"),
+                    "periodEnd": fig["periodEnd"], "basis": basis, "months": fig["months"], "filed": e.get("creation_Date") or e.get("broadcast_Date") or "",
+                    "filing": "Integrated filing (part year)", "source": xb, "x": fig["x"], "warn": fig["warn"], "xname": fig["name"]})
+            except Exception as ex:  # noqa: BLE001
+                log(f"{sym}: {basis} part-year filing not read ({type(ex).__name__}: {str(ex)[:60]})")
+            time.sleep(0.8)
+        if bases:
+            log(f"{sym}: no year-end filing on NSE; using the {next(iter(bases.values()))[0]['fy']} figures (margins and balance sheet only)")
+    if not bases:
         return "none", old
     for b in bases:
         bases[b].sort(key=lambda y: y["periodEnd"], reverse=True)
@@ -472,6 +505,16 @@ def update_company(cli, sym, meta):
     return "ok", out
 
 
+# exchange-traded and index funds trade like shares but never file company results
+FUND_RE = re.compile(r"^[A-Z0-9_]+AMC\b(?:\s*-|\s+[A-Z0-9]+$)|\bETF\b|\bBEES\b|\bINAV\b|\bFOF\b|-\s*[A-Z0-9]*(?:ETF|BEES)\d*\s*$", re.I)
+
+
+def is_fund(sym, name):
+    if re.search(r"\b(?:Limited|Ltd\.?)\s*$", name or "", re.I):
+        return False
+    return bool(FUND_RE.search(name or "")) or bool(re.search(r"(?:ETF|BEES|IETF)\d*$", sym or ""))
+
+
 def universe(cli, prices):
     """Every NSE equity in today's price file, with industries from NSE's Nifty Total Market list."""
     uni, ind = {}, {}
@@ -485,7 +528,9 @@ def universe(cli, prices):
     except Exception as e:  # noqa: BLE001
         log(f"Industry list not reachable ({type(e).__name__}); industries kept from earlier runs")
     for sym, v in ((prices or {}).get("prices") or {}).items():
-        uni[sym] = {"n": v.get("n") or sym, "i": ""}
+        if is_fund(sym, v.get("n")):
+            continue
+        uni[sym] = {"n": v.get("n") or sym, "i": "", "s": v.get("s", "")}
     for sym, (i, n) in ind.items():
         uni.setdefault(sym, {"n": n, "i": ""})
         uni[sym]["i"] = i
@@ -622,6 +667,8 @@ def main():
         index["ver"] = 3
 
     uni, big = universe(cli, prices)
+    for sym in [s for s, v in items.items() if not v.get("f") and is_fund(s, v.get("n"))]:
+        items.pop(sym, None)
     for sym, m in uni.items():
         it = items.setdefault(sym, {})
         if not it.get("f") or not it.get("n"):
@@ -660,8 +707,11 @@ def main():
             return True
 
     pool = [s for s in items if s in uni or s in wanted]
+    # main-board companies before SME ones (NSE Emerge files half-yearly, under its own listing)
+    def sme(sym):
+        return items[sym].get("x") == "sme" or (uni.get(sym) or {}).get("s") in ("SM", "ST")
     order = sorted(pool, key=lambda s: (0 if s in wanted else 1, 0 if not items[s].get("ck") else 1,
-                                        0 if s in big else 1, age_key(s), s))
+                                        1 if sme(s) else 0, 0 if s in big else 1, age_key(s), s))
     done = ok = none = fail = 0
     streak = 0
     for sym in order:
@@ -693,7 +743,10 @@ def main():
             it["b"] = "".join(k[0] for k in sorted(b))
             it["f"] = "data/fund/" + fsafe(sym) + ".json"
             pref = b.get("Consolidated") or b.get("Standalone") or []
-            if pref and pref[0]["x"].get("rev") is not None:
+            if pref and pref[0].get("months", 12) < 11:
+                it["fy"] = pref[0]["fy"]
+                it.pop("r", None)
+            elif pref and pref[0]["x"].get("rev") is not None:
                 it["r"] = round(pref[0]["x"]["rev"])
             if out.get("name"):
                 it["n"] = out["name"]

@@ -2039,8 +2039,12 @@ async function loadFund(sym){const S=await siteData();const it=S.fund&&S.fund.it
   for(const [basis,ys] of Object.entries(j.bases||{})){const y=ys&&ys[0];if(!y||!y.x)continue;const prev=ys[1];
     const o={file:`NSE ${y.filing||"filing"}, ${y.fy}`,kind:"xbrl",warn:(y.warn||[]).map(t=>t.replace(/\bRs /g,"₹")),name:r.name,symbol:sym,sym,basis,fy:y.fy,x:{...y.x},filed:y.filed,sourceUrl:y.source};
     if(!fin(o.x.revP)&&prev&&prev.x&&fin(prev.x.rev)&&+String(prev.fy).slice(2)===+String(y.fy).slice(2)-1){o.x.revP=prev.x.rev;o.revPFrom=prev.fy}
-    r.byBasis[basis]=finishResult(o)}
-  if(!Object.keys(r.byBasis).length)return null;const c=r.byBasis[resWant()]||Object.values(r.byBasis)[0];r.fy=c.fy;r.file=c.file;r.x=c.x;return r}
+    // listed during the year: only a part-year filing on NSE. Its margins and balance sheet are fair to compare;
+    // amounts, growth, returns and P/E are not (they would need the year doubled up, which is a guess)
+    if(y.months&&y.months<11){o.part=y.months;o.fy=String(y.fy).replace(/^H1FY/,"H1 FY").replace(/^(\d+)mFY/,"$1 months FY");o.file=`NSE part-year filing, ${o.fy} (${y.months} months)`;o.x.eps=null;o.x.revP=null}
+    const fr=finishResult(o);if(o.part){["rev","growth","roe","roce"].forEach(k=>{fr.m[k]=null});fr.part=o.part}
+    r.byBasis[basis]=fr}
+  if(!Object.keys(r.byBasis).length)return null;const c=r.byBasis[resWant()]||Object.values(r.byBasis)[0];r.fy=c.fy;r.file=c.file;r.x=c.x;if(c.part)r.part=c.part;return r}
 // company name → NSE symbol in the data, by words in the name (Ltd/Limited/India and punctuation ignored)
 const coWords=n=>String(n||"").toLowerCase().replace(/&/g," and ").replace(/\(.*?\)/g," ").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w&&!/^(the|limited|ltd|pvt|private|co|company|corporation|corp|inc|plc|india|indian|and|of)$/.test(w));
 function symFor(name){const S=SITE;if(!S||!S.fund||!S.fund.items)return null;const q=coWords(name);if(!q.length)return null;
@@ -2069,7 +2073,7 @@ function rhpPeerList(){if(!SITE||!SITE.fund)return [];return (W.peers||[]).filte
 async function autoRhpPeers(){const S=await siteData();if(!S||!S.fund||(W.results||[]).length)return;const L=rhpPeerList();if(!L.length)return;W.autoDone=true;await addSyms(L,"Peers named in the RHP")}
 function fundIndustries(){const it=(SITE&&SITE.fund&&SITE.fund.items)||{};const m={};Object.values(it).forEach(v2=>{if(v2.i&&v2.f)m[v2.i]=(m[v2.i]||0)+1});return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0]))}
 function ensureFundList(){if(!SITE||!SITE.fund||!SITE.fund.items||document.getElementById("fpList"))return;const dl=document.createElement("datalist");dl.id="fpList";
-  dl.innerHTML=Object.entries(SITE.fund.items).filter(([,v2])=>v2.f).sort((a,b)=>String(a[1].n).localeCompare(String(b[1].n))).map(([k,v2])=>`<option value="${esc(v2.n)} — ${esc(k)}">`).join("");document.body.appendChild(dl)}
+  dl.innerHTML=Object.entries(SITE.fund.items).sort((a,b)=>String(a[1].n).localeCompare(String(b[1].n))).map(([k,v2])=>`<option value="${esc(v2.n)} — ${esc(k)}"${v2.f?"":` label="${esc(v2.n)} — ${esc(k)} (no NSE figures yet)"`}>`).join("");document.body.appendChild(dl)}
 {const nv=document.querySelector("nav.site");if(nv){const f=()=>nv.classList.toggle("scrolled",scrollY>8);addEventListener("scroll",f,{passive:true});f()}}
 {const lines=["reading risk factor #87 of 112 so you don’t have to","checking if the cash flows actually add up","comparing P/E with peers who’d rather not be compared","finding what’s hiding on page 312","asking the restated numbers awkward questions","counting how many times “subject to” appears"];let k=0;
   const el=document.getElementById("tick");if(el&&!matchMedia("(prefers-reduced-motion: reduce)").matches)setInterval(()=>{k=(k+1)%lines.length;el.style.opacity=0;setTimeout(()=>{el.textContent=lines[k];el.style.opacity=1},350)},3200)}
@@ -3131,7 +3135,10 @@ function extractPeersGrid(grid,pages,sec,F){
       // a name wrapped over three lines ("Arbuda" / "Agrochemicals 7.26 …" / "Limited"): the line above is its first word(s)
       else if(F.draft&&i>0&&name.length>=4){const prev=R[i-1];const pt=prev.cells.map(c=>c.s).join(" ").trim();if(!numCells(prev).length&&prev.cells.every(c=>c.x1<nc[0].x0-5)&&pt.length<30&&/^[A-Z][A-Za-z&.'\-]*(?:\s+[A-Z][A-Za-z&.'\-]*){0,2}$/.test(pt)&&!/(?:Limited|Ltd\.?|LLP)$/i.test(pt)&&!/^(?:Peer|Listed|Company|Name|Our|Particulars|Consolidated|Standalone|Notes?|Source|Sr|S\.?\s*No|Industry|Total|Average|Median)\b/i.test(pt)&&!name.toLowerCase().includes(pt.toLowerCase()))name=cleanPeerName(pt+" "+name)}
       // wrapped names: "Titagarh Rail" + next line "Systems Limited"
-      if(i+1<R.length&&!numCells(R[i+1]).length){const nt=R[i+1].cells.filter(c=>c.x1<nc[0].x0-5).map(c=>c.s).join(" ").trim();if(nt&&nt.length<45&&/^[A-Z(&][A-Za-z&.,'() \-]*$/.test(nt)&&!/^(Listed|Notes?|Source|\*)/i.test(nt)&&!/(?:Limited|Ltd\.?)$/i.test(name))name=cleanPeerName(name+" "+nt)}
+      if(i+1<R.length&&!numCells(R[i+1]).length){const nt=R[i+1].cells.filter(c=>c.x1<nc[0].x0-5).map(c=>c.s).join(" ").trim();if(nt&&nt.length<45&&/^[A-Z(&][A-Za-z&.,'() \-]*$/.test(nt)&&!/^(Listed|Notes?|Source|\*)/i.test(nt)&&!/(?:Limited|Ltd\.?)$/i.test(name))name=cleanPeerName(name+" "+nt);
+        // drafts: a word broken across lines ("Sonaselectio" / "n India Ltd**")
+        else if(F.draft&&/[a-z]$/.test(name)){let j=i+1;while(j<R.length&&j<=i+2&&!numCells(R[j]).length&&/^[*#\s]*$/.test(R[j].cells.map(c=>c.s).join("")))j++;
+          const n2=j<R.length&&!numCells(R[j]).length?R[j].cells.filter(c=>c.x1<nc[0].x0-5).map(c=>c.s).join(" ").trim().replace(/\*+/g,""):"";if(/^[a-z]{1,3}\s+[A-Z]/.test(n2)&&n2.length<45)name=cleanPeerName(name+n2)}}
       let labs=headerLabels(R,i,nc,16);
       if(/P\s*\/\s*E|price\s*(?:to|\/)\s*earnings/i.test(labs.join(" | ")))lastLabs={p,i,labs};
       if(badPeerName(name,own)||rows.some(r=>r.name===name))return;
@@ -3263,20 +3270,28 @@ function extractKPIs(grid,pages,sec,F,peers){
   const series=[],seen=new Set();let peerTabs=[],lastYr=null;
   for(let p=s.start;p<=end;p++){const R=grid[p-1]||[];
     const dataIdx=R.map((r,i)=>numCells(r).length>=2?i:-1).filter(i=>i>=0);
+    // drafts: a "Unit" column ("Million", "%", "Times") whose words sit on the wrapped label lines, not the number line
+    let uCols=[];if(F&&F.draft)R.forEach((r,k)=>r.cells.forEach(c=>{if(/^Units?$/i.test(c.s.trim()))uCols.push({k,x0:c.x0,x1:c.x1})}));
+    const inU=(c,i)=>{const u=uCols.filter(u=>u.k<i).pop();return !!u&&c.x0>=u.x0-22&&c.x1<=u.x1+40&&c.x0<=u.x1+10};
     R.forEach((row,i)=>{const nc=numCells(row);if(nc.length<2)return;
-      const lc=row.cells.filter(c=>c.x1<=nc[0].x0+2&&!nc.includes(c));if(!lc.length)return;
+      let uExtra=[],belowN=0;const dsn=c=>F&&F.draft&&/^\d{1,2}\.$/.test(c.s.trim());
+      const lc=row.cells.filter(c=>c.x1<=nc[0].x0+2&&!nc.includes(c));if(!lc.length&&!(uCols.length&&row.cells.some(c=>c.x1<=nc[0].x0+2)))return;
       let name=cleanKpiName(lc.map(c=>c.s).join(" "));
       {const di=dataIdx.indexOf(i),pi=di>0?dataIdx[di-1]:-1,ni=di<dataIdx.length-1?dataIdx[di+1]:R.length;
-       const lab=r=>{const t=r.cells.filter(c=>c.x1<nc[0].x0-4).map(c=>c.s).join(" ").trim();return t&&t.length<70&&!/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(t)&&!r.cells.some(c=>c.s.length>58)&&!/^(Notes?|Source|KPIs?|Particulars|S\.?\s?No)/i.test(t)?t:""};
+       const lab=r=>{const cs=r.cells.filter(c=>c.x1<nc[0].x0-4);const uc2=uCols.length?cs.filter(c=>inU(c,i)):[];if(uc2.length&&!/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(cs.filter(c=>!uc2.includes(c)).map(c=>c.s).join(" ").trim()))uExtra.push(...uc2.map(c=>({s:c.s,y:R.indexOf(r)})));const t=cs.filter(c=>!uc2.includes(c)).map(c=>c.s).join(" ").trim()||(uc2.length?" ":"");if(uCols.length&&(/^\*/.test(t)||/^(?:Operational|Financial|Other|Non[- ]financial)\s+(?:KPIs?|Indicators|Metrics|Parameters)$/i.test(t)))return "";return t&&t.length<70&&!/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(t)&&!r.cells.some(c=>c.s.length>58)&&!/^(Notes?|Source|KPIs?|Particulars|S\.?\s?No)/i.test(t)?t:""};
        const above=[],below=[];for(let k=i-1;k>pi&&i-k<=4;k--){const t=lab(R[k]);if(!t)break;if(pi>=0&&Math.abs(R[k].y-row.y)>Math.abs(R[k].y-R[pi].y))break;above.unshift(t)}
-       for(let k=i+1;k<ni&&k-i<=4;k++){const t=lab(R[k]);if(!t){if(/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(R[k].cells.map(c=>c.s).join("").trim()))continue;break}if(ni<R.length&&Math.abs(R[k].y-row.y)>Math.abs(R[k].y-R[ni].y))break;below.push(t)}
-       if(above.length||below.length)name=cleanKpiName([...above,lc.filter(c=>c.x1<nc[0].x0-4).map(c=>c.s).join(" "),...below].join(" "))}
+       const nLab=ni<R.length&&uCols.length?(()=>{const n2=numCells(R[ni]);return !R[ni].cells.some(c=>n2.length&&c.x1<n2[0].x0-4&&!inU(c,ni)&&!/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(c.s.trim()))})():false;
+       for(let k=i+1;k<ni&&k-i<=4;k++){if(nLab&&k===ni-1)break;const t=lab(R[k]);if(!t){if(/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(R[k].cells.map(c=>c.s).join("").trim()))continue;break}if(ni<R.length&&Math.abs(R[k].y-row.y)>Math.abs(R[k].y-R[ni].y))break;below.push(t)}
+       belowN=below.length;
+       if(above.length||below.length)name=cleanKpiName([...above,lc.filter(c=>c.x1<nc[0].x0-4&&!(uCols.length&&inU(c,i))&&!dsn(c)).map(c=>c.s).join(" "),...below].join(" "))
+       else if(lc.some(dsn))name=cleanKpiName(lc.filter(c=>!dsn(c)).map(c=>c.s).join(" "))
+       else if(uCols.length&&lc.some(c=>inU(c,i)))name=cleanKpiName(lc.filter(c=>!inU(c,i)).map(c=>c.s).join(" "))}
       let unitHint="";
       if(/\(\s*(?:₹|Rs\.?|INR)\s*in\b/i.test(name)&&/\b(million|crore|lakh|billion)\s*\)/i.test(name)){unitHint="₹ "+name.match(/\b(million|crore|lakh|billion)\s*\)/i)[1].toLowerCase();name=name.replace(/\(\s*(?:₹|Rs\.?|INR)\s*in\b/gi," ").replace(/\b(?:million|crore|lakh|billion)\s*\)/gi," ")}
       name=name.replace(/^(.{6,40}?)\s+\1\b/,"$1");
       name=name.replace(/\(?\s*(?:₹|Rs\.?|INR)\s*(?:in\s*)?(million|crore|lakh|billion)\s*\)?/i,(m,u)=>{unitHint="₹ "+u.toLowerCase();return " "}).replace(/\(\s*(?:₹|Rs\.?|INR)\s*(?:in)?\s*$|\s(?:million|crore|lakh)\)\s*/gi," ").replace(/\((%|x|times|days|number|Nos\.?)\)/i,(m,u)=>{unitHint=unitHint||u;return " "}).replace(/\(\d{1,2}\)/g," ");name=cleanKpiName(name);
       // label wrapped onto the next line ("Return On Capital" / "Employed9")
-      {let j=i+1;const fn=r=>r&&r.cells.length&&r.cells.every(c=>/^[(\[]?[\d*#^@†‡]{1,3}[)\]]?$/.test(c.s.trim()));while(j<R.length&&fn(R[j]))j++;
+      if(!uCols.length&&!(F&&F.draft&&belowN)){let j=i+1;const fn=r=>r&&r.cells.length&&r.cells.every(c=>/^[(\[]?[\d*#^@†‡]{1,3}[)\]]?$/.test(c.s.trim()));while(j<R.length&&fn(R[j]))j++;
        if(j<R.length&&!numCells(R[j]).length){const nt=R[j].cells.filter(c=>c.x1<nc[0].x0-5).map(c=>c.s).join(" ").trim();if(nt&&nt.length<40&&/^[A-Za-z(][\w()%\/ .,\-–]*$/.test(nt)&&!/^(Notes?|Source|\*)/i.test(nt))name=cleanKpiName(name+" "+nt)}}
       if(!/[A-Za-z]{2}/.test(name)||name.length>90||/^(weighted average|particulars|notes?|source|total|kpis?$|year|fiscal|period)/i.test(name))return;
       const labs=headerLabels(R,i,nc,16);const kinds=labs.map(colKind);const keep=fyKeep(kinds);
@@ -3296,6 +3311,7 @@ function extractKPIs(grid,pages,sec,F,peers){
         if(pk.some(k=>k&&pkey(name).startsWith(k.slice(0,6))))return;
         let unit="";
         let uc=lc.length>1?lc.slice(1).filter(c=>c.x0>lc[0].x1+8):[];
+        if(uCols.length){const u1=lc.filter(c=>inU(c,i));const all=[...u1.map(c=>({s:c.s,y:i})),...uExtra].sort((a,b)=>a.y-b.y);uc=[];if(all.length){unit=all.map(c=>c.s).join(" ").trim();if(/^million$/i.test(unit))unit="₹ million";else if(/^(?:lakhs?|crores?)$/i.test(unit))unit="₹ "+unit.toLowerCase().replace(/s$/,"")}}
         if(uc.length&&/^(₹|Rs|INR|%|x|times|days?|ratio|number|nos?\.?|units?|mn|million|crore|lakh|MW|MT|tonnes?|in\s|\()/i.test(uc[0].s.trim())&&uc.map(c=>c.s).join(" ").length<24){unit=uc.map(c=>c.s).join(" ").trim();name=cleanKpiName(lc.filter(c=>!uc.includes(c)).map(c=>c.s).join(" "))}
         {const um=(name+" "+unit).match(/\b(million|crore|lakh|billion)\s*\)/i);name=cleanKpiName(name.replace(/\(?\s*(?:₹|Rs\.?|INR)\s*in\b\s*/gi," ").replace(/\s*\b(?:million|crore|lakh|billion)\s*\)/gi," "));
          if(/^\(?\s*(?:₹|Rs\.?|INR)\s*(?:\(?in)?\s*$/i.test(unit)||/^(?:million|crore|lakh)\)?$/i.test(unit))unit="₹ "+(um?um[1].toLowerCase():(unitHint.split(" ")[1]||"million"))}
