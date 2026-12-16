@@ -1,7 +1,25 @@
 {
-"updated": "2026-12-16T12:18+05:30",
+"updated": "2026-12-16T13:10+05:30",
 "source": "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=11",
 "items": [
+{
+"date": "Nov 19, 2026",
+"title": "Foodlink F&amp;B Holdings India Limited - RHP Foodlink F&amp;B Holdings India Limited - Abridged Prospectus",
+"company": "Foodlink F&amp;B Holdings India Limited",
+"page": "https://www.sebi.gov.in/filings/public-issues/nov-2026/foodlink-fandb-holdings-india-limited-rhp_105865.html",
+"pdf": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1795156924590.pdf",
+"id": "1795156924590",
+"kind": "rhp"
+},
+{
+"date": "Nov 13, 2026",
+"title": "Mahanadi Coalfields Limited - RHP Mahanadi Coalfields Limited - Abridged Prospectus",
+"company": "Mahanadi Coalfields Limited",
+"page": "https://www.sebi.gov.in/filings/public-issues/nov-2026/mahanadi-coalfields-limited-rhp_105777.html",
+"pdf": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1794811073968.pdf",
+"id": "1794811073968",
+"kind": "rhp"
+},
 {
 "date": "Nov 12, 2026",
 "title": "Crystal Crop Protection Limited– RHP Crystal Crop Protection Limited - Abridged Prospectus",
