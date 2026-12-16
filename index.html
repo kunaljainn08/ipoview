@@ -2197,6 +2197,10 @@ async function prepImage(file){
   const url=URL.createObjectURL(file);const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error("Couldn’t open that image."));im.src=url});
   const sc=Math.max(1,Math.min(3,2000/img.naturalWidth));const w=Math.round(img.naturalWidth*sc),h=Math.round(img.naturalHeight*sc);
   const cv=document.createElement("canvas");cv.width=w;cv.height=h;const cx=cv.getContext("2d",{willReadFrequently:true});cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality="high";cx.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);
+  return cleanCanvas(cv,sc);
+}
+// erase coloured fills and table rules from a canvas so OCR sees only the text
+function cleanCanvas(cv,sc){const w=cv.width,h=cv.height;const cx=cv.getContext("2d",{willReadFrequently:true});
   const id=cx.getImageData(0,0,w,h),d=id.data,N=w*h;const g=new Uint8ClampedArray(N),m=new Uint8Array(N);
   for(let i=0,q=0;i<N;i++,q+=4){const r=d[q],gg=d[q+1],b=d[q+2];const y=(r*299+gg*587+b*114)/1000;g[i]=y;m[i]=(Math.max(r,gg,b)-Math.min(r,gg,b))>60&&y>=150?1:0}
   const W1=w+1,I=new Uint32Array(W1*(h+1));for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=m[y*w+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+row}}
@@ -2543,7 +2547,7 @@ function deep(A,S,R,M,CD){
 }
 
 /* ================= anchor book ================= */
-const AMC=/^(SBI|HDFC|ICICI PRUDENTIAL|NIPPON INDIA|KOTAK|AXIS|ADITYA BIRLA SUN LIFE|MIRAE ASSET|DSP|UTI|MOTILAL OSWAL|TATA|FRANKLIN|INVESCO|CANARA ROBECO|EDELWEISS|BANDHAN|QUANT|PGIM|HSBC|WHITEOAK|360 ONE|SUNDARAM|BARODA BNP|LIC MF|UNION|NAVI|ITI|JM|MAHINDRA MANULIFE|BAJAJ FINSERV|HELIOS|SAMCO|GROWW|OLD BRIDGE|SHRIRAM|QUANTUM|TRUST|NJ|PPFAS|PARAG PARIKH)\b/i;
+const AMC=/^(BANK OF INDIA|BOI|TAURUS|LIC|UNIFI|ZERODHA|TRUSTMF|SBI|HDFC|ICICI PRUDENTIAL|NIPPON INDIA|KOTAK|AXIS|ADITYA BIRLA SUN LIFE|MIRAE ASSET|DSP|UTI|MOTILAL OSWAL|TATA|FRANKLIN|INVESCO|CANARA ROBECO|EDELWEISS|BANDHAN|QUANT|PGIM|HSBC|WHITEOAK|360 ONE|SUNDARAM|BARODA BNP|LIC MF|UNION|NAVI|ITI|JM|MAHINDRA MANULIFE|BAJAJ FINSERV|HELIOS|SAMCO|GROWW|OLD BRIDGE|SHRIRAM|QUANTUM|TRUST|NJ|PPFAS|PARAG PARIKH)\b/i;
 const ACATS=[["mf","Domestic mutual funds","#0E5A5F"],["ins","Insurance","#22A68F"],["sov","Sovereign & pension","#3E64D1"],["fpi","Foreign investors (FPIs)","#E0A030"],["aif","AIFs & PMS","#9A5BD8"],["oth","Others","#9DB8B5"]];
 const ACAT=Object.fromEntries(ACATS.map(([k,l,c])=>[k,{l,c}]));
 function classifyAnchor(n){
@@ -2712,13 +2716,115 @@ function parseAnchorGeo(grid,text){
   const close=x=>fin(x)&&Math.abs(sum-x)<=Math.max(5,sum*0.002);
   return {rows,price:P,totalShares:close(rowTot)?rowTot:(statedTotal||rowTot),sumShares:sum,check:close(rowTot)||close(statedTotal)?true:(fin(statedTotal)||fin(rowTot)?false:null)};
 }
-async function readAnchorFile(file){
+// OCR words tagged with the line Tesseract put them on (it follows a tilted scan better than y-positions do)
+function ocrLineWords(d){if(!d||!d.tsv)return null;const ws=String(d.tsv).split("\n").map(l=>l.split("\t")).filter(c=>c.length>=12&&+c[0]===5&&c[11]&&c[11].trim()).map(c=>({s:c[11],x0:+c[6],y0:+c[7],x1:+c[6]+ +c[8],y1:+c[7]+ +c[9],line:c[1]+"."+c[2]+"."+c[3]+"."+c[4]}));return ws.length?ws:null}
+// rows from OCR lines: one row per Tesseract line, cells split where the gap between words is wide
+function ocrRows(items){const by=new Map();items.forEach(it=>{if(!by.has(it.line))by.set(it.line,[]);by.get(it.line).push(it)});
+  const rows=[...by.values()].map(ws=>{ws.sort((a,b)=>a.transform[4]-b.transform[4]);const fs=ws.map(w=>w.transform[0]).sort((a,b)=>a-b)[ws.length>>1];const y=ws.reduce((t,w)=>t+w.transform[5],0)/ws.length;
+    const cells=[];let cur=null;ws.forEach(w=>{const x=w.transform[4],x1=x+w.width;if(cur&&x-cur.x1<=fs*1.0){cur.s+=" "+w.str;cur.x1=Math.max(cur.x1,x1)}else{if(cur)cells.push(cur);cur={x0:x,x1,s:w.str}}});if(cur)cells.push(cur);
+    cells.forEach(c=>c.s=c.s.replace(/\s+/g," ").trim());return {y,fs,cells:cells.filter(c=>c.s)}});
+  rows.sort((a,b)=>b.y-a.y);return rows}
+// scanned PDF (a photo or scan of the letter): render each page and read it with OCR, keeping word positions
+async function ocrPdfRows(pdf,say){
+  await loadTesseract();let worker=null;const grid=[],grid2=[];let out="";
+  try{worker=await Tesseract.createWorker("eng",1,{});
+    try{await worker.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"})}catch(e){}
+    const n=Math.min(pdf.numPages,8);
+    for(let i=1;i<=n;i++){if(say)say(`Reading scanned page ${i} of ${n} (OCR)…`);
+      const p=await pdf.getPage(i);const v1=p.getViewport({scale:1});const sc=Math.min(4,2400/v1.width);const vp=p.getViewport({scale:sc});
+      const cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const cx=cv.getContext("2d",{willReadFrequently:true});cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);
+      await p.render({canvasContext:cx,viewport:vp}).promise;
+      // pass 1 as scanned, pass 2 with table rules erased: each misses different cells, and the reconciler merges them
+      const raw=document.createElement("canvas");raw.width=cv.width;raw.height=cv.height;raw.getContext("2d").drawImage(cv,0,0);
+      for(const [k,img] of [[0,raw],[1,cleanCanvas(cv,sc)]]){
+      const r=await worker.recognize(img,{},{text:true,blocks:true,tsv:true});
+      // back to PDF points (y up), so the same row builder and readers work as for a text PDF
+      const ws=ocrLineWords(r.data)||wordsOf(r.data);
+      const items=ws.filter(w=>w.s&&w.s.trim()&&!/^[|_—–\-]+$/.test(w.s.trim())).map(w=>{const fs=Math.max(4,(w.y1-w.y0)/sc);return {str:w.s,width:(w.x1-w.x0)/sc,transform:[fs,0,0,fs,w.x0/sc,v1.height-(w.y0+w.y1)/2/sc],line:w.line}});
+      const rows=items.some(it=>it.line!=null)?ocrRows(items):buildRows({items});
+      if(k===0){grid.push(rows);out+=rows.map(r=>r.cells.map(c=>c.s).join("   ")).join("\n")+"\n"}else grid2.push(rows)}}
+  }finally{if(worker)try{await worker.terminate()}catch(e){}}
+  return {text:out,grid,ocr:true,passes:[grid,grid2]};
+}
+// ---- reading an OCR'd anchor letter: every row is checked with shares × price = amount, and two OCR passes are merged ----
+const ocrLetters=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+function nameDice(a,b){a=ocrLetters(a);b=ocrLetters(b);if(a.length<2||b.length<2)return 0;const g=x=>{const m=new Map();for(let i=0;i<x.length-1;i++){const k=x.slice(i,i+2);m.set(k,(m.get(k)||0)+1)}return m};const A=g(a),B=g(b);let n=0;A.forEach((v,k)=>{n+=Math.min(v,B.get(k)||0)});return 2*n/(a.length+b.length-2)}
+function ocrNameClean(t){
+  let s=String(t||"").replace(/[“”‘’"`~_=|©®™»«°¢§¥£€*^<>{}\[\]\\]/g," ").replace(/(?<=[A-Z])!(?=[A-Z\s]|$)/g,"I").replace(/\s+/g," ").trim();
+  s=s.replace(/^[^A-Za-z0-9(]+/,"").replace(/^\(?\s*[0-9iIl]{1,2}\s*[.,):]\s*/,"").replace(/^\d{1,2}\s+(?=[A-Z])/,"");
+  // drop stray 1-2 character bits that are not words of a name
+  const KEEP=/^(?:of|and|the|for|de|du|la|le|des|in)$/;
+  let w=s.split(" ").filter(x=>x&&!(/^[a-z]{1,4}$/.test(x)&&!KEEP.test(x))&&!/^[a-z]+[A-Z]/.test(x)&&!(/\d/.test(x)&&/[a-z]/.test(x))&&!/^[^A-Za-z0-9&]+$/.test(x));
+  w=w.filter((x,i,a)=>/[A-Za-z]{2,}/.test(x)||/^\d{3,}$/.test(x)&&i===0&&/[A-Za-z]{2,}/.test(a[1]||"")||/^(?:&|I|II|III|IV|V|VI|VII|VIII|IX|X|-|–|\(\w+\)|[A-Z]\.?)$/.test(x)&&i>0&&i<a.length-1||/^\d{1,3}$/.test(x)&&i>0&&/^(?:SERIES|SCHEME|PLAN|TRANCHE|CELL|CLASS|PORTFOLIO|SR\.?|NO\.?)$/i.test(a[i-1]));
+  // OCR often fuses a fund house with the next word ("ITIELSS"): split it back when the rest is a known fund word
+  if(w.length){const m=w[0].match(/^([A-Z]{2,5})(ELSS|FLEXI|SMALL|MID|LARGE|MULTI|FOCUSED|VALUE|GROWTH|EQUITY|TAX|BALANCED|INFRA\w*)$/);
+    if(m){const amc=["ITI","DSP","UTI","SBI","JM","PGIM","HSBC","NAVI","LIC","BOI","AXIS","TATA","QUANT"].find(a=>a.length===m[1].length&&[...a].filter((ch,k)=>ch!==m[1][k]).length<=1);if(amc)w.splice(0,1,amc,m[2])}}
+  return w.join(" ").replace(/[^A-Za-z0-9)&.]+$/,"").replace(/\s+([,.)])/g,"$1").trim();
+}
+function ocrNameScore(n){const w=n.split(" ");return w.filter(x=>/^[A-Za-z&().'\-]{2,13}$/.test(x)).length*3-w.filter(x=>/[A-Za-z]{14,}/.test(x)).length*6-(n.match(/[^A-Za-z0-9 &().,'\-]/g)||[]).length*2+(AMC.test(n)?2:0)}
+function ocrAnchorRecs(grid,P,T){
+  const out=[];let table=0;const tabs=[[],[]];let inT=false,pend=[];
+  grid.forEach(rows=>rows.forEach(r=>{const txt=r.cells.map(c=>c.s).join(" ");
+    if(/name\s*of|scheme|investor/i.test(txt)&&/(share|equity|amount|allocat)/i.test(txt)&&!/\d{2},\d{2}/.test(txt)){inT=true;pend=[];return}
+    if(!inT)return;
+    if(/^\W*(?:grand\s*)?t[o0]ta[l1]\b/i.test(txt)||/^\W*[a-z]{0,4}\s*\d{1,3}(?:[.,]\d{2})?\s*%?\s*$/i.test(txt)&&/100[.,]0/.test(txt)||/\b100[.,]00\s*%/.test(txt)){inT=false;table++;pend=[];return}
+    const aw=(txt.match(/[A-Za-z]{2,}/g)||[]);
+    if(aw.length>9&&!/\d{2},\d{2},\d{3}/.test(txt)){inT=false;pend=[];return}
+    const toks=[];r.cells.forEach(c=>c.s.split(/\s+/).forEach(t=>{const t2=t.replace(/^[^\d(]+|[^\d%]+$/g,"");if(!/\d/.test(t2)||!/^[\d,.]+%?$/.test(t2))return;const pct=/%$/.test(t2)||/^\d{1,2}[.,]\d{2}$/.test(t2);const v=pct?parseFloat(t2.replace(/%/,"").replace(",",".")):+t2.replace(/[.,]/g,"");if(fin(v)&&v>0)toks.push({v,pct,raw:t2,x:c.x0})}));
+    const big=toks.filter(t=>!t.pct&&t.v>=1000);
+    const fc=r.cells.findIndex(c=>/\d[\d,]{4,}/.test(c.s.replace(/[^\d,]/g,""))&&big.some(t=>c.s.includes(t.raw)));
+    const nm=ocrNameClean(r.cells.slice(0,fc<0?r.cells.length:fc).map(c=>c.s).join(" "));
+    if(!big.length){if(/[A-Za-z]{3,}/.test(nm)&&!(aw.length&&aw.filter(x=>/^(?:no|of|equity|shares?|allocated|allocation|amount|total|as|a|anchor|investors?|portion|sr|name|scheme|rs|in)$/i.test(x)).length>=aw.length*0.6))pend.push(nm);return}
+    let name=nm;if(pend.length){const prev=out[out.length-1];const pj=pend.join(" ");
+      if(pj.split(" ").length<=3&&/^(?:Limited|Ltd\.?|LLP|Fund|Trust|Series|Scheme|Plan|Opportunities|[IVX]{1,4}|-)/i.test(pj)&&prev&&prev.t===table)prev.parts.push(pj);
+      else if(name.split(" ").length>=3)out.push({t:table,parts:[pj],S:null,A:null,how:"",pct:null});
+      else name=pj+" "+name}pend=[];
+    // pick shares S and amount A from this row: A/P must be a whole number of shares
+    let S=null,A=null,how="";const pc=toks.find(t=>t.pct&&t.v<=100);
+    if(fin(P))for(const a of big)if(a.v>=P*100){const sh=a.v/P;if(Math.abs(sh-Math.round(sh))<1e-6){const m=big.find(b=>b!==a&&b.v===Math.round(sh));if(m){S=m.v;A=a.v;how="pair";break}if(!S){S=Math.round(sh);A=a.v;how="amount"}}}
+    if(!S&&fin(P)){const sh=big.filter(b=>b.v<1e9&&/,/.test(b.raw)&&b.v>=100&&(!fin(T)||b.v<=T)).sort((x,y)=>x.x-y.x)[0];if(sh){S=sh.v;A=S*P;how="shares"}}
+    if(S&&pc&&fin(T)&&how!=="pair"&&Math.abs(S/T*100-pc.v)>0.05+pc.v*0.02){const alt=Math.round(pc.v*T/100);how+="?";S=S;}
+    out.push({t:table,parts:[name],S,A,how,pct:pc?pc.v:null})}));
+  out.forEach(R=>R.name=R.parts.join(" ").replace(/\s+/g," ").trim());return out;
+}
+function parseAnchorOCR(RD){
+  const text=RD.text||"";const flat=text.replace(/\s+/g," ");
+  const pm=flat.match(/Allocation\s+Price\s+of\s*[^\d]{0,4}([\d,]+(?:\.\d+)?)/i)||flat.match(/price of\s*[^\d]{0,4}([\d,]+(?:\.\d+)?)\s*[-\/]?\s*per\b/i);const P=pm?num(pm[1]):null;
+  const tm=flat.match(/allocation of\s*([\d,]{6,})\s*Equ/i);const T=tm?num(tm[1]):null;
+  if(!fin(P))return {rows:[]};
+  const passes=(RD.passes||[RD.grid]).filter(g=>g&&g.length).map(g=>ocrAnchorRecs(g,P,T));
+  const main=passes.map(rs=>rs.filter(r=>r.t===0));
+  // line the passes up (names compared letter by letter), then keep the reading where shares × price = amount
+  const conf=r=>r.how==="pair"?3:r.how==="amount"?2:r.how==="shares"?1:0;
+  let seq=main[0]||[];
+  for(let k=1;k<main.length;k++){const a=seq,b=main[k];const n=a.length,m=b.length;const D=[...Array(n+1)].map(()=>Array(m+1).fill(0));
+    const sim=(x,y)=>{const sameS0=x.S&&y.S&&x.S===y.S;if(ocrLetters(x.name).length<4||ocrLetters(y.name).length<4)return sameS0?0.6:-1;const d=nameDice(x.name,y.name);const sameS=x.S&&y.S&&x.S===y.S;return d>=0.55||sameS&&d>=0.3?d+(sameS?0.3:0):-1};
+    for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){const sc=sim(a[i-1],b[j-1]);D[i][j]=Math.max(D[i-1][j],D[i][j-1],sc>0?D[i-1][j-1]+sc:-1e9)}
+    const res=[];let i=n,j=m;
+    while(i>0||j>0){if(i>0&&j>0){const sc=sim(a[i-1],b[j-1]);if(sc>0&&Math.abs(D[i][j]-(D[i-1][j-1]+sc))<1e-9){res.push([a[i-1],b[j-1]]);i--;j--;continue}}
+      if(i>0&&(j===0||D[i][j]===D[i-1][j])){res.push([a[i-1],null]);i--}else{res.push([null,b[j-1]]);j--}}
+    res.reverse();
+    seq=res.map(([x,y])=>{if(!x)return y;if(!y)return x;const best=conf(y)>conf(x)?y:x;const nm=ocrNameScore(y.name)>ocrNameScore(x.name)?y.name:x.name;return {...best,name:nm}})}
+  const mfNames=passes.flatMap(rs=>rs.filter(r=>r.t>=1&&r.S));const mfCtx=/domestic\s+mutual\s+funds?/i.test(flat);
+  const same=(m,r)=>m.S===r.S&&(nameDice(m.name,r.name)>=0.45||ocrLetters(m.name).includes(ocrLetters(r.name).slice(0,12)));
+  seq.forEach(r=>{mfNames.filter(m=>same(m,r)).forEach(m=>{if(ocrNameScore(m.name)>ocrNameScore(r.name))r.name=m.name});r.mf=mfCtx&&mfNames.some(m=>same(m,r))});
+  // a record seen by only one pass with no numbers we trust is dropped; the totals check below says if anything is missing
+  seq=seq.filter(r=>r.S&&r.name&&/[A-Za-z]{3,}/.test(r.name));
+  // a second table (e.g. "allocated to domestic mutual funds") marks those anchors as mutual funds
+  const listed=mfCtx&&mfNames.length>=1;
+  const rows=seq.map(r=>{let cat=classifyAnchor(r.name);if(r.mf)cat="mf";else if(listed&&cat==="mf")cat="oth";
+    return {name:r.name,shares:r.S,price:P,amt:+(r.S*P/1e7).toFixed(4),cat}});
+  const sum=rows.reduce((t,r)=>t+r.shares,0);
+  return {rows,price:P,totalShares:T,sumShares:sum,check:fin(T)?sum===T:null,ocr:true};
+}
+async function readAnchorFile(file,say){
   if(/\.pdf$/i.test(file.name)||file.type==="application/pdf"){
     if(!window.pdfjsLib)throw new Error("The PDF reader could not load. Check your connection.");
     pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out="";const grid=[];
     for(let i=1;i<=Math.min(pdf.numPages,60);i++){const p=await pdf.getPage(i);const tc=await p.getTextContent();const rows=buildRows(tc);grid.push(rows);out+=rows.map(r=>r.cells.map(c=>c.s).join("   ")).join("\n")+"\n"}
-    return {text:out,grid,scanned:out.replace(/\s/g,"").length<pdf.numPages*40};
+    if(out.replace(/\s/g,"").length<pdf.numPages*40){try{const R=await ocrPdfRows(pdf,say);if(R.text.replace(/\s/g,"").length>=pdf.numPages*40)return R}catch(e){console.warn(e)}return {text:out,grid,scanned:true}}
+    return {text:out,grid};
   }
   if(/\.xlsx?$/i.test(file.name)&&window.XLSX){const wb=XLSX.read(await file.arrayBuffer());return {text:wb.SheetNames.map(n=>XLSX.utils.sheet_to_csv(wb.Sheets[n],{FS:"   "})).join("\n")}}
   return {text:await file.text()};
@@ -2793,7 +2899,7 @@ function renderAnchorOut(){
     <div class="anc-mix">${anchorDonut(A,170)}<div class="anc-leg">${ACATS.filter(([k])=>A.by[k]>0).map(([k,l,c])=>`<div><i style="background:${c}"></i><span>${l}</span><b>${pct(A.by[k]/A.total,0)}</b></div>`).join("")}</div></div>
     ${quip?`<div class="quip2">${mascot(A.longOnly>=0.5?"cool":A.longOnly<0.25?"shock":"think",54)}<span>${esc(quip)}</span></div>`:""}</div>
   <div class="box"><h4>Marquee Names</h4>${A.marquee.length?`<div class="tags">${A.marquee.map(m=>`<span class="tag on">${esc(m)}</span>`).join("")}</div>`:`<p class="note" style="margin:0">No widely known fund houses recognised. Check the names yourself.</p>`}</div>
-  <div class="box"><h4>Top 10 Anchors</h4>${A.sorted.slice(0,10).map(r=>`<div class="rb2 wide"><span title="${esc(r.name)}">${esc(r.name)}</span><div><i style="width:${num(r.amt)/mx*100}%;background:${ACAT[r.cat||"oth"].c}"></i></div><b>${nf(num(r.amt),mx<10?2:1)}</b></div>`).join("")}<p class="note">₹ crore. Bar colour shows the investor type.</p></div>
+  <div class="box"><h4>Top 10 Anchors</h4>${A.sorted.slice(0,10).map(r=>`<div class="rb2 wide"><span title="${esc(r.name)}">${esc(r.name)}</span><div><i style="width:${num(r.amt)/mx*100}%;background:${ACAT[r.cat||"oth"].c}"></i></div><b>${nf(num(r.amt),2)}</b></div>`).join("")}<p class="note">₹ crore. Bar colour shows the investor type.</p></div>
   <div class="box"><h4>Lock-in Calendar</h4><div class="unlock"><div><span>50% of anchor shares unlock</span><b>${A.unlock30?fmtD(A.unlock30):"30 days after allotment"}</b><small>about ${cr(A.total/2,0)} at the issue price</small></div><div><span>Remaining 50% unlock</span><b>${A.unlock90?fmtD(A.unlock90):"90 days after allotment"}</b><small>about ${cr(A.total/2,0)} at the issue price</small></div></div><p class="note">Under SEBI rules, half of the anchor allotment is locked in for 30 days and the rest for 90 days from allotment. Unlock dates can bring selling pressure, especially from short-term holders.</p></div>`;
 }
 
@@ -3221,15 +3327,15 @@ function extractCapStructure(pages,from,to){
   from=Math.max(1,from||1);to=Math.min(pages.length,to||pages.length);
   const txt=pages.slice(from-1,to).join("\n");const flat=txt.replace(/\s+/g," ");const pageOf=i=>{let acc=0;for(let p=from;p<=to;p++){acc+=pages[p-1].replace(/\s+/g," ").length+1;if(acc>i)return p}return to};
   const C={};
-  let m=flat.match(/ISSUED,?\s*SUBSCRIBED AND PAID[- ]UP (?:EQUITY )?(?:SHARE )?CAPITAL\s*\(?\s*(?:BEFORE|PRIOR TO) THE (?:OFFER|ISSUE)\s*\)?[^0-9\[]{0,160}?([\d,]{6,})\s*Equity Shares/i)||flat.match(/ISSUED,?\s*SUBSCRIBED AND PAID[- ]UP (?:EQUITY )?(?:SHARE )?CAPITAL(?!\s*\(?\s*(?:AFTER|POST))[^0-9\[]{0,160}?([\d,]{6,})\s*Equity Shares/i);
+  let m=flat.match(/ISSUED,?\s*SUBSCRIBED AND PAID[- ]UP (?:EQUITY )?(?:SHARE )?CAPITAL\s*\(?\s*(?:BEFORE|PRIOR TO) THE (?:OFFER|ISSUE)\s*\)?[^0-9\[]{0,160}?(?:[\d,]{6,}\s*shares\b[^\[]{0,80}?Compris\w*\s*of\s*)?([\d,]{6,})\s*Equity Shares/i)||flat.match(/ISSUED,?\s*SUBSCRIBED AND PAID[- ]UP (?:EQUITY )?(?:SHARE )?CAPITAL(?!\s*\(?\s*(?:AFTER|POST))[^0-9\[]{0,160}?([\d,]{6,})\s*Equity Shares/i);
   if(m){C.preShares=num(m[1]);C.prePage=pageOf(m.index)}
   m=flat.match(/([\d,]{6,})\s*Equity Shares of face value (?:of )?(?:₹|Rs\.?|INR)\s*(\d+(?:\.\d+)?)/i);if(m)C.fv=num(m[2]);
   m=flat.match(/AUTHORI[SZ]ED SHARE CAPITAL[^0-9]{0,120}?([\d,]{6,})\s*Equity Shares/i);if(m)C.authorised=num(m[1]);
-  m=flat.match(/Fresh Issue of (?:up to )?(?:\[[●•]\]|[\d,]+) Equity Shares[^]{0,140}?aggregating up to\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)\s*(million|crore|lakh|billion)/i);if(m)C.fresh=toCr(m[1],m[2]);
-  m=flat.match(/Offer for Sale of (?:up to )?(?:\[[●•]\]|[\d,]+) Equity Shares[^]{0,140}?aggregating (?:up )?to\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)\s*(million|crore|lakh|billion)/i);if(m)C.ofs=toCr(m[1],m[2]);
+  m=flat.match(/Fresh Issue of (?:up to )?(?:\[[●•]\]|[\d,]+) Equity Shares?[^]{0,140}?aggregating up to\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)\s*(million|crore|lakh|billion)/i);if(m)C.fresh=toCr(m[1],m[2]);
+  m=flat.match(/Offer for Sale of (?:up to )?(?:\[[●•]\]|[\d,]+) Equity Shares?[^]{0,140}?aggregating (?:up )?to\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)\s*(million|crore|lakh|billion)/i);if(m)C.ofs=toCr(m[1],m[2]);
   m=flat.match(/(?:our Company has|there are)\s+([\d,]+)\s+(?:equity\s+)?Shareholders/i);if(m)C.nHolders=num(m[1]);
   const NW="(?:(?![0-9]{1,2}[.)](?:\\s|$))[A-Z0-9][A-Za-z0-9.&'’()\\-]*|&)";
-  const ROW=new RegExp("(?:^|\\s)(?:\\d{1,2}[.)]\\s+)?((?:"+NW+"\\s+){0,7}[A-Z][A-Za-z.&'’()\\-]*)\\s+([\\d,]{3,})\\s+(\\d{1,3}\\.\\d{1,2}|Negligible|Neg\\.)(?=\\s|%|$)","g");
+  const ROW=new RegExp("(?:^|\\s)(?:\\d{1,2}[.)]\\s+)?((?:"+NW+"\\s+){0,7}(?:[A-Z][A-Za-z.&'’()\\-]*|\\((?:HUF|[A-Z][A-Za-z ]{0,20})\\)))\\s+([\\d,]{3,})\\s+(\\d{1,3}\\.\\d{1,2}|Negligible|Neg\\.)(?=\\s|%|$)","g");
   // text left between one row's numbers and the next row's name is the wrapped rest of the name ("Private Limited", "Inc.")
   const tailOf=t=>{const x=t.replace(/\[[●•]\]|[-–—*#^$@]|\bN\.?A\.?\b|\bNil\b|[\d,]+(?:\.\d+)?%?/g," ").replace(/\s+/g," ").trim();return x&&x.split(" ").length<=6&&/^(?:(?:[A-Z][A-Za-z.&'’()\-]*|&|of|and)\s*)+$/.test(x)&&!/^(Sub|Total|Promoter|Other|Public|Note|Source|As certified)/i.test(x)?x:""};
   const cleanN=n=>n.replace(/^\s*\d{1,2}[.)]\s*/,"").replace(/^(?:(?:Promoters?|Promoter Group|Name of (?:the )?Shareholders?|Name|Pre-Offer|Post-Offer|Members of the Promoter Group|Individuals?|Bodies Corporate)\s+)+/i,"").replace(/\s+/g," ").trim();
@@ -3246,8 +3352,8 @@ function extractCapStructure(pages,from,to){
   const fixSuffix=out=>{for(let k=1;k<out.length;k++){const m3=out[k].name.match(/^((?:(?:Private|Pvt\.?|Limited|Ltd\.?|LLP|HUF|Inc\.?|\(Cayman\)|Pte\.?)\s+)+)(?=[A-Z])/);if(m3){out[k-1].name+=" "+m3[1].trim();out[k].name=out[k].name.slice(m3[1].length).trim()}}};
   m=flat.match(/\bour Promoters?\s+(?:collectively\s+)?holds?\b[^.]{0,80}?(\d{1,3}(?:\.\d{1,2})?)\s*%\s*of the (?:pre-?\s*(?:Offer|Issue)|issued)/i);if(m&&+m[1]<=100)C.promStated=+m[1];
   // promoter and promoter-group holdings
-  let i=flat.search(/(?:Details of )?(?:the )?(?:equity )?shareholding of (?:our )?Promoters?(?: and (?:the )?(?:members of (?:the |our )?)?Promoter Group)?(?=[^.]{0,400}?(?:Pre-?\s*Offer|Pre-?\s*Issue|No\. of|Number of))/i);
-  if(i>=0){let seg=flat.slice(i,i+4000);const e=seg.search(/Total\s*\(\s*A\s*\+\s*B\s*\)\s*[\d,]{4,}\s+\d/i);if(e>0){const m2=seg.slice(e).match(/^Total\s*\(\s*A\s*\+\s*B\s*\)\s*([\d,]{4,})\s+(\d{1,3}(?:\.\d{1,2})?)/i);if(m2)C.promTotal={shares:num(m2[1]),pct:+m2[2]};seg=seg.slice(0,e)}
+  let i=flat.search(/(?:Details of )?(?:the )?(?:equity )?shareholding of (?:our |the )?Promoters?(?: and (?:the )?(?:members of (?:the |our )?)?Promoter Group)?(?=(?:(?!\.\s)[^]){0,600}?(?:Pre-?\s*Offer|Pre-?\s*Issue|No\. of|Number of))/i);
+  if(i>=0){let seg=flat.slice(i,i+4000);const e=seg.search(/Total\s*\(\s*(?:[A-Z]\s*=\s*)?A\s*\+\s*B\s*\)\s*[\d,]{4,}\s+\d/i);if(e>0){const m2=seg.slice(e).match(/^Total\s*\(\s*(?:[A-Z]\s*=\s*)?A\s*\+\s*B\s*\)\s*([\d,]{4,})\s+(\d{1,3}(?:\.\d{1,2})?)/i);if(m2)C.promTotal={shares:num(m2[1]),pct:+m2[2]};seg=seg.slice(0,e)}
     const cut=seg.search(/(?:Sub-?total|Total)\s*\(\s*A\s*\)/i);const rows=rowsIn(seg);rows.forEach(r=>r.grp=cut>0&&r.at>cut?"PG":"P");C.promoters=rows.slice(0,25);C.promPage=pageOf(i)}
   // shareholders holding 1% or more (as on the date of the document)
   i=flat.search(/holding 1% or more of the (?:paid[- ]up|issued|subscribed)/i);
@@ -3255,10 +3361,11 @@ function extractCapStructure(pages,from,to){
   // weighted average cost of acquisition for promoters / selling shareholders
   i=flat.search(/(?:Weighted )?average cost of acquisition (?:at which (?:the )?(?:specified securities|Equity Shares) were acquired )?(?:of (?:Equity Shares (?:by|of) )?|per Equity Share (?:by|of) |by )?(?:our )?Promoters?/i);
   if(i>=0){let seg=flat.slice(i,i+3000);const e=seg.search(/As certified|Note[s]?:|\(The remainder|\d{1,2}\.\s+Weighted average cost of acquisition of all/i);if(e>200)seg=seg.slice(0,e);
-    const WR=new RegExp("((?:"+NW+"\\s+){0,8}[A-Z][A-Za-z.&'’()\\-]*)\\s+([\\d,]{4,})\\s+(\\d{1,6}\\.\\d{1,2})\\b","g");const out=[];let mm,prev=null;
-    while((mm=WR.exec(seg))){if(prev){const tl=tailOf(seg.slice(prev.end,mm.index));if(tl)prev.r.name=(prev.r.name+" "+tl).slice(0,80)}prev=null;
-      const n=cleanN(mm[1].replace(/^(?:Promoters?\^?|Selling Shareholders?|Investor Selling Shareholders?|Promoter Group Selling Shareholder)\s+/i,""));if(n&&!/^(Total|Name|Number)/i.test(n)&&!out.some(o=>o.name===n)){const r={name:n.slice(0,70),shares:num(mm[2]),cost:+mm[3]};out.push(r);prev={r,end:mm.index+mm[0].length}}}
-    fixSuffix(out);C.waca=out.slice(0,15);C.wacaPage=pageOf(i)}
+    seg=seg.replace(/([A-Za-z)])[*^#†]+(?=\s)/g,"$1");
+    const WR=new RegExp("((?:"+NW+"\\s+){0,8}(?:[A-Z][A-Za-z.&'’()\\-]*|\\((?:HUF|[A-Z][A-Za-z ]{0,20})\\)))\\s+([\\d,]{4,})\\s+(\\d{1,6}\\.\\d{1,2})\\b","g");const out=[];let mm,prev=null;
+    while((mm=WR.exec(seg))){if(prev){const btw=seg.slice(prev.end,mm.index);const tl=/[A-Za-z]{2,}[^\d]*\d[\d,]{4,}/.test(btw)?"":tailOf(btw);if(tl)prev.r.name=(prev.r.name+" "+tl).slice(0,80)}prev=null;
+      const n=cleanN(mm[1].replace(/^.*\b(?:N\.?A\.?|Nil|Shareholders?|Promoters?\^?|Prospectus|Offer|Group)\s+(?=[A-Z])/,"").replace(/^(?:Promoters?\^?|Selling Shareholders?|Investor Selling Shareholders?|Promoter Group Selling Shareholder)\s+/i,""));if(n&&!/^(Total|Name|Number)/i.test(n)&&!out.some(o=>o.name===n)){const r={name:n.slice(0,70),shares:num(mm[2]),cost:+mm[3]};out.push(r);prev={r,end:mm.index+mm[0].length}}}
+    fixSuffix(out);C.waca=out.slice(0,30);C.wacaPage=pageOf(i)}
   return Object.keys(C).length?C:null;
 }
 function capNow(){return W.capDoc||(D&&D.cap)||null}
@@ -4214,7 +4321,8 @@ function renderWbOut(){
   </div>`;
 }
 function updateStickers(){const el=document.querySelector("#tab-comp .stickers");if(!el)return;const CD=compData(analyse());el.innerHTML=awards(CD).map((a,i)=>sticker(a[0],a[1],a[2],[-4,3,-2,4,-3,2][i%6])).join("")||`<span class="note">Stickers appear once you add peer figures.</span>`}
-async function loadAnchor(file,fromHero){const st=$("aStatus"),st2=$("aStatus2");const say=t=>{if(st)st.textContent=t;if(st2)st2.textContent=t};say("Reading "+file.name+"…");try{const RD=await readAnchorFile(file);if(RD.scanned){say("This PDF looks like a scanned image, so its text can’t be read. Open the Anchor Book tab and paste the table, or upload the Excel/CSV version.");return}let AD=parseAnchorDoc(RD.text);let AG={rows:[]};try{AG=parseAnchorGeo(RD.grid,RD.text)}catch(e){console.warn(e)}
+async function loadAnchor(file,fromHero){const st=$("aStatus"),st2=$("aStatus2");const say=t=>{if(st)st.textContent=t;if(st2)st2.textContent=t};say("Reading "+file.name+"…");try{const RD=await readAnchorFile(file,say);if(RD.scanned){say("This PDF is a scanned image and the OCR reader couldn’t read it (it needs an internet connection the first time). Open the Anchor Book tab and paste the table, or upload the Excel/CSV version.");return}let AD=parseAnchorDoc(RD.text);let AG={rows:[]};try{AG=parseAnchorGeo(RD.grid,RD.text)}catch(e){console.warn(e)}
+  if(RD.ocr){let AO={rows:[]};try{AO=parseAnchorOCR(RD)}catch(e){console.warn(e)}if(AO.rows.length>=2&&(AO.check===true||AG.check!==true))AG=AO}
   if(AG.rows.length&&(AD.check!==true)&&(AG.check===true||AG.rows.length>AD.rows.length))AD=AG;
   let rows=AD.rows;if(rows.length<2){rows=parseAnchorGrid(RD.grid);if(rows.length<2)rows=parseAnchorText(RD.text)}
   const aPrice=fin(AD.price)?AD.price:(rows.map(r=>num(r.price)).filter(x=>fin(x)&&x>=10).sort((a,b)=>b-a)[0]||null);
