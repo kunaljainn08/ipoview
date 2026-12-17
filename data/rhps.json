@@ -1,7 +1,25 @@
 {
-"updated": "2026-12-17T04:37+05:30",
+"updated": "2026-12-17T11:37+05:30",
 "source": "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=11",
 "items": [
+{
+"date": "Nov 23, 2026",
+"title": "Monomark Engineering (India) Limited - RHP Monomark Engineering (India) Limited - Abridged Prospectus",
+"company": "Monomark Engineering (India) Limited",
+"page": "https://www.sebi.gov.in/filings/public-issues/nov-2026/monomark-engineering-india-limited-rhp_105932.html",
+"pdf": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1795410085057.pdf",
+"id": "1795410085057",
+"kind": "rhp"
+},
+{
+"date": "Nov 20, 2026",
+"title": "Matangi Rubber Limited - RHP Matangi Rubber Limited - Abridged Prospectus",
+"company": "Matangi Rubber Limited",
+"page": "https://www.sebi.gov.in/filings/public-issues/nov-2026/matangi-rubber-limited-rhp_105931.html",
+"pdf": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1795409658818.pdf",
+"id": "1795409658818",
+"kind": "rhp"
+},
 {
 "date": "Nov 19, 2026",
 "title": "Foodlink F&amp;B Holdings India Limited - RHP Foodlink F&amp;B Holdings India Limited - Abridged Prospectus",
