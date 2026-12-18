@@ -1110,25 +1110,54 @@ const RCATS=[
   ["Offer & share price",/(?:the )?offer|equity shares|share price|listing|volatil|dilution/i],
   ["Macro & external",/econom|inflation|exchange rate|foreign|pandemic|COVID|war|political|natural/i]
 ];
+// how much a numbered line reads like a risk-factor heading (risk words), and whether it is a row of a table instead
+const RISKW=/\b(?:advers\w*|affect\w*|may|could|might|risks?|depend\w*|significant\w*|substantial\w*|unable|inability|subject to|fail\w*|loss(?:es)?|no assurance|cannot|uncertain\w*|disrupt\w*|declin\w*|compet\w*|concentrat\w*|negative|delay\w*|penalt\w*|litigation|proceedings|breach\w*|exposed?|volatil\w*|not|limited|reliance|rely|relies|any|downturn|impact\w*|harm\w*|contribut\w*|derive[sd]?|we|our|us)\b/gi;
+function riskScore(t){return (String(t).slice(0,300).match(RISKW)||[]).length}
+function riskRowLike(t,n){const head=t.slice(0,120);
+  const nums=(head.match(/(?:₹\s*)?\d[\d,.]*%?/g)||[]).length,words=(head.match(/(?:^|[\s(“"])[a-z]{3,}\b/g)||[]).length;
+  return /^(?:M\/s\.?|Mr\.|Mrs\.|Ms\.|Dr\.|Shri|Smt\.?|(?:Customer|Supplier|Vendor|Client|Dealer|Distributor)\s*(?:No\.?\s*)?\d|TM\/|\S*\d\S*\/\S*\d)/i.test(head)  // party rows, trademark/application numbers
+    ||/^(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4}\b/.test(head)  // dated incident lists
+    ||/^\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i.test(head)
+    ||/(?:\s-){3}|###|\s—\s—|(?:\s0\.00){2}/.test(head)                            // blank cells of a table
+    ||new RegExp(`(?:^|\\s)${n+1}\\.\\s+(?:[A-Z]|Customer|Supplier)`).test(head)&&nums>=2 // the next row of the same table flattened onto this line
+    ||(head.match(/[A-Za-z]{3,}/g)||[]).length<2                                    // hardly any words: figures only
+    ||riskScore(head)===0&&(words<3||nums>=3&&words<5&&nums>=words)}                // mostly figures, and none of the words a risk is written in
 function extractRisks(pages,sec,draft){
   const s=sec.risk;if(!s)return [];
   const end=Math.min(s.end,s.start+90);const out=[];let expect=1;
+  const cutAt=t=>{let k=0;const re=/[.?]["”]?(?=\s|$)/g;let m;while((m=re.exec(t))){k=m.index;const pre=t.slice(Math.max(0,k-6),k);
+      if(k>30&&!/(?:\bM\/s|\bRs|\bNo|\bLtd|\bPvt|\bCo|\bInc|\bMr|\bMrs|\bMs|\bDr|\bSr|\bvs|\bi\.e|\be\.g|\bSt|\bNos?|\bAs|\bp|\bpp|\bviz|\b[A-Z])$/.test(pre))return k+1}return -1};
   for(let p=s.start;p<=end;p++){
     const lines=pages[p-1].split("\n");
     for(let i=0;i<lines.length;i++){
       // the numbered list of materiality criteria comes before the risks, which restart at 1 under "Internal risk factors"
       if(draft&&/^\s*(?:A\.\s*)?INTERNAL RISK(?:S| FACTORS)?\b/i.test(lines[i])&&out.length<=5){out.length=0;expect=1;continue}
-      const m=lines[i].match(/^\s*(\d{1,3})\.\s+([A-Z“"(].*)$/);
+      const m=lines[i].match(/^\s*(\d{1,3})\.(?:\s+|(?=[A-Z][a-z]))([A-Z“"(₹].*)$/);
       if(!m)continue;const n=+m[1];
-      if(n!==expect)continue;
-      // a numbered row of a table (names with share counts, "Customer No. 2 … 8.48%") is not a risk factor
-      if(draft){const head=m[2].slice(0,90);if(/^(?:M\/s\.?|Mr\.|Mrs\.|Ms\.|Dr\.|Shri|Smt\.?|Customer\s+No\.?|Supplier\s+No\.?)\s/i.test(head)||((head.match(/\d[\d,.]*%?/g)||[]).length>=3&&(head.match(/(?:^|\s)[a-z]{3,}\b/g)||[]).length<2))continue}
-      let t=m[2];let j=i+1;
-      while(!/[.?]["”]?\s*$/.test(t)&&t.length<380&&j<lines.length){t+=" "+lines[j].trim();j++}
-      const cut=t.search(/[.?]["”]?(\s|$)/);if(cut>30)t=t.slice(0,cut+1);
-      if(t.length<25)continue;
-      const cat=(RCATS.find(([,re])=>re.test(t))||["Other"])[0];
-      out.push({n,title:t.replace(/\s+/g," ").trim(),page:p,cat,star:false});expect++;
+      // one heading the reader could not make out (a broken line) must not stop the list: a clear risk heading numbered
+      // one past the expected number is taken, with the gap left in the numbering
+      if(n<1||n>expect+1)continue;
+      // a numbered row of a table (customers with amounts, trademarks, dated incidents, "- - -" cells) is never a risk factor
+      if(riskRowLike(m[2].trim(),n))continue;
+      // the heading runs on until its first full stop, across lines and onto the next page (page numbers and running headers dropped)
+      let t=m[2];let j=i+1,pp=p,L=lines,guard=0;
+      if(/:\s*$/.test(t.trim())&&t.trim().length<120)t=t.trim().replace(/:$/,".");   // a short heading ending in a colon: "Delays in ESIC Returns:"
+      while(cutAt(t)<0&&t.length<420&&guard++<30){
+        if(j>=L.length){if(pp>=end)break;pp++;L=pages[pp-1].split("\n");j=0;continue}
+        const x=L[j].trim();j++;
+        if(!x||/^\d{1,4}$/.test(x)||/^(?:RISK FACTORS|SECTION\s+[IVX]+.*)$/i.test(x))continue;
+        if(/^\s*\d{1,3}\.\s+[A-Z“"]/.test(x))break;
+        t+=" "+x}
+      const cut=cutAt(t);if(cut>30)t=t.slice(0,cut);
+      t=t.replace(/\s+/g," ").trim();
+      if(t.length<25||riskRowLike(t,n))continue;
+      const item={n,title:t,page:p,cat:(RCATS.find(([,re])=>re.test(t))||["Other"])[0],star:false};
+      if(n===expect){out.push(item);expect++;continue}
+      if(n===expect+1){if(out.length&&riskScore(t)>=3&&!riskRowLike(t,n)){out.push(item);expect=n+1}continue}
+      // a lower number again: the real risk heading that a footnote or table row took the number of earlier
+      // (e.g. "2. ADTV in Equity Futures represents …" under a table, then the real risk factor 2)
+      const prev=out.slice(n-1);
+      if(prev.length&&prev.length<=4&&riskScore(t)>=2&&prev.every(r=>riskScore(r.title)<=1)){out.length=n-1;out.push(item);expect=n+1}
     }
   }
   return out;
@@ -1209,7 +1238,7 @@ async function loadFile(file){
   if(fin(F.ofs.v))W.offer.ofs=+F.ofs.v.toFixed(2);else if(!F.hasOFS)W.offer.ofs=0;
   W.src={};if(fin(F.band.hi)){W.offer.price=F.band.hi;W.src.hi="rhp"}
   if(fin(F.lot.v)){W.pulse.lot=F.lot.v;W.src.lot="rhp"}
-  W.about=safe(()=>aboutFromDoc(pages,sec,F&&F.draft),"");if(fin(F.band.lo)){W.priceLow=F.band.lo;W.src.lo="rhp"}W.dates={open:F.open.v,close:F.close.v};
+  {const AB=safe(()=>aboutFromDoc(pages,sec,F&&F.draft,true),{about:"",more:""});W.about=AB.about;D.bizMore=AB.more}if(fin(F.band.lo)){W.priceLow=F.band.lo;W.src.lo="rhp"}W.dates={open:F.open.v,close:F.close.v};
   const FIN=mergeFin(safe(()=>extractFinancials(pages,sec),null),safe(()=>extractFinancialsGrid(grid,pages,sec),null));D.fin=FIN;
   if(FIN&&FIN.rows.length){W.years=FIN.rows;W.unit="cr";D.finOrig=JSON.parse(JSON.stringify(FIN.rows))}
   const SH=safe(()=>extractShares(pages,sec,F,FIN),null);D.shares=SH;if(SH)W.offer.shares=+SH.post.toFixed(4);
@@ -2364,9 +2393,9 @@ async function detectFromPdf(pdf){
   }catch(e){console.warn(e);return null}
 }
 function detectFromImage(dataURL){return new Promise(res=>{const img=new Image();img.onload=()=>{const sc=Math.min(1,400/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(img,0,0,c.width,c.height);const r=analyseColours(g,c.width,c.height,1,true);res({c1:r?r.c1:null,c2:r?r.c2:null,logo:c.toDataURL("image/png")})};img.onerror=()=>res(null);img.src=dataURL})}
-function aboutFromDoc(pages,sec,draft){
-  const s=sec.business;if(!s)return "";
-  let txt=pages.slice(s.start-1,Math.min(s.end,s.start+3)).join("\n");
+function aboutFromDoc(pages,sec,draft,full){
+  const s=sec.business;if(!s)return full?{about:"",more:""}:"";
+  let txt=pages.slice(s.start-1,Math.min(s.end,s.start+4)).join("\n");
   const ov=txt.search(/\n\s*(?:Overview|Business Overview|Introduction|Company Overview)\s*\n/i);
   if(ov>=0)txt=txt.slice(ov).replace(/^\s*\n?\s*(?:Overview|Business Overview|Introduction|Company Overview)\s*\n/i,"");
   else txt=txt.replace(/^[\s\S]*?OUR BUSINESS/,"");
@@ -2374,8 +2403,10 @@ function aboutFromDoc(pages,sec,draft){
   txt=txt.replace(/\n/g," ").replace(/\s+/g," ").replace(/^\s*(?:Who we are|Who We Are|Overview|Introduction)\s+/,"").replace(/^(?:\d{1,2}\s+)+(?=[A-Z])/,"").replace(/([a-z,)”"])\s\d{1,2}(?:\s\d{1,2})*(?=\s+(?:[A-Z]|[a-z]{3,}))/g,"$1").replace(/\s+([,.;:])/g,"$1");
   const bad=/forward[- ]looking|Some of the information|Unless otherwise|industry report|Analysys|Report\b|please see|See “|refer to|Certain information|in this section|This section|assurance|third[- ]party|statistical|“Industry Overview”|on page|pages \d|Red Herring Prospectus|Draft Red Herring|actual results/i;
   const sents=txt.split(/(?<=[a-z0-9)%][.])\s+(?=[A-Z])/).map(x=>x.trim()).filter(x=>x.length>60&&!bad.test(x.slice(0,300))&&!(draft&&/unless the context (?:otherwise )?requires|^In this chapter|refers? to Our Company|Certificate of Incorporation|Corporate Identification Number/i.test(x))&&/\b(?:we|our|the Company|is|are)\b/i.test(x)).map(x=>x.length>460?x.slice(0,x.lastIndexOf(" ",440))+"…":x);
-  let out="";for(const x of sents){if((out+" "+x).length>760)break;out+=(out?" ":"")+x;if(/…$/.test(x))break}
-  return out;
+  // the first sentences make "About the Company"; the ones after them go on the "Business at a Glance" page, so the two never repeat
+  let out="",i=0;for(;i<sents.length;i++){const x=sents[i];if(out&&(out+" "+x).length>440)break;out+=(out?" ":"")+x;if(/…$/.test(x)){i++;break}}
+  let more="";for(;i<sents.length;i++){const x=sents[i];if((more+" "+x).length>900)break;more+=(more?" ":"")+x}
+  return full?{about:out,more}:out;
 }
 /* ================= objects of the offer: the utilisation table, read as the RHP prints it ================= */
 // the "Proposed utilisation and deployment of Net Proceeds" table, when the objects only appear there: wrapped labels
@@ -4364,7 +4395,10 @@ function bizHTML(T){
   const about=(W.about||"").trim();const fresh=num(W.offer.fresh);
   const objs=B.objects.length?B.objects:(F?F.objects.filter(o=>o.on).map(o=>({label:o.label,amt:null,page:o.page})):[]);
   const objTot=B.objects.reduce((s,o)=>s+(o.amt||0),0);
-  return `<div class="biz-about">${about?`<p>${esc(about)}</p>`:`<p class="small2">Add a short description in the Report Studio tab.</p>`}</div>
+  // never the same text as "About the Company" on page 1: the overview sentences that come after it, minus any already there
+  const seen=t=>{const k=String(t).toLowerCase().replace(/[^a-z0-9]+/g," ").trim().slice(0,70);return k.length>20&&String(about).toLowerCase().replace(/[^a-z0-9]+/g," ").includes(k)};
+  const more=(D&&D.bizMore?D.bizMore.split(/(?<=[a-z0-9)%][.])\s+(?=[A-Z])/):[]).filter(x=>!seen(x)).join(" ");
+  return `${more?`<div class="biz-about"><p>${esc(more)}</p></div>`:""}
   <div class="two"><div class="box2"><h4>What the Company Says It Does Well</h4>${B.strengths.length?`<ol class="lst">${B.strengths.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:`<p class="small2">Strength headings weren’t found automatically. See “Our Strengths” in the Our Business section${D&&D.sec.business?` (from p. ${D.sec.business.start})`:""}.</p>`}</div>
   <div class="box2"><h4>Where It’s Headed</h4>${B.strategies.length?`<ol class="lst">${B.strategies.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:`<p class="small2">Strategy headings weren’t found automatically. See “Our Strategies” in the Our Business section.</p>`}</div></div>
   <div class="two"><div class="box2"><h4>Use of the Money <span class="only">From the RHP</span></h4>${useOfMoneyHTML(objs,fresh)}</div>
