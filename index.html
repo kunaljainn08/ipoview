@@ -1039,12 +1039,23 @@ function extractFacts(pages,sec){
   F.fv={v:r?num(r.m[1]):null,page:r&&r.page};
   const cover=pages.slice(0,coverTo).join(" ").replace(/\s+/g," ");
   const brl=[];BRLMS.forEach(b=>{if(cover.toLowerCase().includes(b.toLowerCase())&&!brl.some(x=>x.toLowerCase().includes(b.split(" ")[0].toLowerCase())))brl.push(b)});
+  // and the names printed in the cover's lead-manager box, whoever they are ("Cumulative Capital Private Limited")
+  for(let p=1;p<=Math.min(coverTo,3);p++){const L=pages[p-1].split("\n");const st=L.findIndex(l=>/^\s*(?:DETAILS\s+OF\s+THE\s+)?(?:BOOK\s+RUNNING\s+)?LEAD\s+MANAGERS?(?:\s+TO\s+THE\s+(?:OFFER|ISSUE))?\s*$|^\s*BOOK RUNNING LEAD MANAGERS?\b/i.test(l));if(st<0)continue;
+    for(let i=st+1;i<Math.min(L.length,st+40);i++){if(/^\s*REGISTRAR\b/i.test(L[i]))break;
+      const c=L[i].trim().split(/\s{3,}/)[0].trim();
+      if(/^[A-Z][A-Za-z0-9&.,'() -]{2,70}\s(?:Private\s+Limited|Pvt\.?\s+Ltd\.?|Limited|LLP|Ltd\.?)$/i.test(c)&&!/^(?:Names?|E-?mail|Tel|Website|Contact|SEBI|Investor)\b/i.test(c)){
+        const short=c.replace(/\s+(?:Private\s+Limited|Pvt\.?\s+Ltd\.?|Limited|LLP|Ltd\.?)$/i,"").replace(/\s+(?:\(India\)|India)$/,"").trim();
+        // the tail of a name wrapped onto two lines ("Private Limited", "Markets Limited", "Company Limited") is not a name
+        const ws=short.split(/\s+/);if(ws.length<2||/^(?:Private|Company|Markets?|Capital|Securities|Limited|India|Services|Advisors|Finance|Financial)$/i.test(ws[0]))continue;
+        const nm=/[a-z]/.test(short)?short:ws.map(w=>w.length<=3?w:w[0]+w.slice(1).toLowerCase()).join(" ");
+        const fw=nm.split(" ")[0].toLowerCase();if(!brl.some(x=>x.toLowerCase().split(" ")[0]===fw))brl.push(nm)}}
+    break}
   F.brlms={v:brl.length?brl.join(", "):null,page:brl.length?1:null};
   const reg=REGISTRARS.find(x=>cover.toLowerCase().includes(x.toLowerCase()));F.registrar={v:reg||null,page:reg?1:null};
   r=null;
   for(let p=1;p<=coverTo&&!r;p++){const L=pages[p-1].split("\n");for(let i=0;i<L.length&&!r;i++){const m=L[i].match(/(?:PROMOTERS? OF (?:OUR|THE) COMPANY(?: (?:ARE|IS))?|\bOUR PROMOTERS?(?: (?:ARE|IS))?(?=\s*:))\s*:?\s*(.+)$/i);if(!m)continue;
     let v=m[1].split(/\s{3,}/)[0];const nx=L[i+1]?L[i+1].trim().split(/\s{3,}/)[0]:"";if(nx&&(/(?:\bAND|,)\s*$/i.test(v)||/^(?:AND|&)\s/i.test(nx)||/^\(?[A-Z]+\)?\s+(?:LIMITED|LTD\.?|LLP|INC\.?)\b/.test(nx)))v+=" "+nx.replace(/\s+(?:DETAILS OF|REGISTERED|CONTACT).*$/,"");v=v.replace(/\s*(?:For further details|For details|See)\b.*$/i,"");
-    if(/[A-Za-z]{3}/.test(v)&&v.length<=220&&!/^\[/.test(v))r={m:[null,v],page:p}}}
+    if(/[A-Za-z]{3}/.test(v)&&v.length<=700&&!/^\[/.test(v))r={m:[null,v],page:p}}}
   if(!r)r=findIn(pages,sumFrom,sumTo,/Our Promoters? (?:are|is)\s+([^.;]{4,260}?)(?:\.\s|\.$|;)/);
   if(!r)r=findIn(pages,1,Math.min(N,60),/(?:the )?Promoters? of (?:our|the) Company (?:are|is)\s+([^.;]{4,200}?)(?:\.\s|\.$|;|\s{3,})/i);
   const tc=x=>/[a-z]/.test(x)?x:x.split(/(,\s*|\s+and\s+)/i).map(seg=>{const corp=/\b(PRIVATE|LIMITED|LTD|HOLDINGS|LLP|TRUST|FUND|CAYMAN|PTE|INC|CORPORATION|VENTURES|CAPITAL|INVESTMENTS?)\b/.test(seg);return seg.replace(/\b([A-Z]{2,4})\b(?=\s+[A-Z])/g,w=>corp&&!/^(AND|OF|THE|PVT)$/.test(w)?"\u0001"+w+"\u0002":w)}).join("").toLowerCase().replace(/(^|[\s(\-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(And|Of|The)\b/g,w=>w.toLowerCase()).replace(/\b(Mr|Ms|Mrs|Dr)\b\.?/g,"$1.").replace(/\u0001([a-z]+)\u0002/gi,(m,w)=>w.toUpperCase());
@@ -2450,18 +2461,22 @@ function extractObjects(pages,sec,draft){
       if(t.length>140||/^(?:The|We|Our|In addition|For further|Further|Notes?:)\b/.test(t)&&!cellsOf(t).slice(1).some(c=>AMT.test(c)))break}
     const from=hdr>=0?hdr+1:s+1;const rows=[];let pend="",pendLast="";
     for(let i=from;i<=e;i++){let t=L[i].t.replace(/\s*\(\d\)\s*$/,"");if(!t||/^(?:\(\d\))+$/.test(t)||/^\(?[a-z]\)$/.test(t))continue;const cs=cellsOf(t);
+      // a line of amounts only ("5,500.00   500.00   5,000.00"): the label is wrapped around it, above (pending) and below
+      // (continued on the next lines), and the first amount is the object's total, the rest the year-wise deployment
+      if(cs.every(c=>AMT.test(c.replace(/\(\d\)$/,"")))&&pend){const raw=cs[0].replace(/\(\d\)$/,""),tbd=/\[[●•]\]/.test(raw);
+        rows.push({label:pend.replace(/^(?:\(?\d+\)?\.?|\([a-z]\)|[a-z]\))\s*/i,""),raw,tbd,v:tbd?null:num(raw.replace(/^Up\s*to\s*/i,"")),p:L[i].p,wrap:true});pend="";pendLast="";continue}
       let ai=cs.findIndex((c,j)=>j>0&&AMT.test(c.replace(/\(\d\)$/,"")));
       // drafts: an amount alone on its line belongs to the label wrapped around it; a bullet under a heading takes the heading
       if(draft&&ai<0&&cs.length===1&&AMT.test(cs[0])&&!/\[[●•]\]/.test(cs[0])&&pendLast){const raw=cs[0];rows.push({label:pendLast.replace(/^(?:\(?\d+\)?\.?|\([a-z]\)|[a-z]\))\s*/i,""),raw,tbd:false,v:num(raw),p:L[i].p});pend="";pendLast="";continue}
       if(draft&&ai>0&&/^[•▪●\-–]\s*/.test(cs[0])&&pendLast&&!/^[•▪●]/.test(pendLast)){cs.splice(0,ai,pendLast);ai=1;pend="";pendLast=""}
       if(ai<0){if(/^(?:S\.?\s*No|No\.|from the|proposed|of the Net|Fiscal|Estimated|Amount|deployment)/i.test(t))continue;
         if(draft&&/^[•▪●]/.test(t))continue;
-        if(rows.length&&(/^[a-z(]/.test(t)||(!draft&&/\b(?:of|for|in|and|to|the|by|our|certain)$/i.test(rows[rows.length-1].label))))rows[rows.length-1].label+=" "+t;else{pend+=(pend?" ":"")+t;pendLast=t}continue}
+        if(rows.length&&(/^[a-z(]/.test(t)||/\b(?:of|for|in|and|to|the|by|our|certain|or|towards|from|with)$/i.test(rows[rows.length-1].label)&&(!draft||rows[rows.length-1].wrap)))rows[rows.length-1].label+=" "+t;else{pend+=(pend?" ":"")+t;pendLast=t}continue}
       let lab=cs.slice(0,ai).join(" ").replace(/^(?:\(?\d+\)?\.?|\([a-z]\)|[a-z]\))\s*/i,"").replace(/\s+/g," ").trim();
       if(!lab&&pend){lab=pend;pend=""}else if(pend&&/^[a-z]/.test(lab)){lab=pend+" "+lab;pend=""}else pend="";
       const raw=cs[ai].replace(/\(\d\)$/,"");const tbd=/\[[●•]\]/.test(raw);
       rows.push({label:lab,raw,tbd,v:tbd?null:num(raw.replace(/^Up\s*to\s*/i,"")),p:L[i].p})}
-    const clean=rows.filter(r=>r.label&&!/^(?:Total|Net Proceeds|Gross Proceeds)\b/i.test(r.label));
+    const clean=rows.filter(r=>r.label&&!/^(?:Total|Net Proceeds|Gross Proceeds)\b/i.test(r.label)&&!/^[,.\d₹\s-]/.test(r.label)&&/[A-Za-z]{3}/.test(r.label));
     if(clean.length>=2||(clean.length>=1&&clean.some(r=>!r.tbd))){const sc=clean.filter(r=>!r.tbd).length;if(!best||sc>best.sc||(sc===best.sc&&e<best.e))best={rows:clean,e,from,sc}}
   }
   if(!best){const dt=deployTableObjects(L);if(!dt)return null;best=dt}
