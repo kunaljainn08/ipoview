@@ -2208,7 +2208,9 @@ function cleanCanvas(cv,sc){const w=cv.width,h=cv.height;const cx=cv.getContext(
   const out=new Uint8ClampedArray(g);const R=3;
   for(let y=0;y<h;y++){const y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);for(let x=0;x<w;x++){if(!m[y*w+x])continue;const x0=Math.max(0,x-R),x1=Math.min(w,x+R+1);if(I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0]>=(y1-y0)*(x1-x0)*0.85)out[y*w+x]=255}}
   const hmin=Math.max(60,Math.round(w*0.06)),vmin=Math.max(50,Math.round(28*sc));const rl=[];
-  for(let y=0;y<h;y++){let st=-1,long=0;for(let x=0;x<=w;x++){const dk=x<w&&g[y*w+x]<150;if(dk&&st<0)st=x;else if(!dk&&st>=0){if(x-st>=hmin){for(let k=st;k<x;k++)out[y*w+k]=255;long+=x-st}st=-1}}if(long>=w*0.3)rl.push(y)}
+  for(let y=0;y<h;y++){let st=-1;for(let x=0;x<=w;x++){const dk=x<w&&g[y*w+x]<150;if(dk&&st<0)st=x;else if(!dk&&st>=0){if(x-st>=hmin)for(let k=st;k<x;k++)out[y*w+k]=255;st=-1}}
+    // table row borders can be thin grey lines: look for long light-dark runs too
+    let st2=-1,long=0;for(let x=0;x<=w;x++){const dk=x<w&&g[y*w+x]<205;if(dk&&st2<0)st2=x;else if(!dk&&st2>=0){if(x-st2>=hmin)long+=x-st2;st2=-1}}if(long>=w*0.3)rl.push(y)}
   // table row borders (pixel rows), merged when a rule is several pixels thick
   cv._rules=rl.filter((y,i)=>i===0||y-rl[i-1]>2);
   for(let x=0;x<w;x++){let st=-1;for(let y=0;y<=h;y++){const dk=y<h&&g[y*w+x]<150;if(dk&&st<0)st=y;else if(!dk&&st>=0){if(y-st>=vmin)for(let k=st;k<y;k++)out[k*w+x]=255;st=-1}}}
@@ -2558,7 +2560,7 @@ function classifyAnchor(n){
   if(/INSURANCE|ASSURANCE/.test(s))return "ins";
   if(/MUTUAL FUND|\bMF\b/.test(s))return "mf";
   if(/\bAIF\b|ALTERNATIVE INVESTMENT|CATEGORY\s*(?:I|II|III|1|2|3)\b|\bPMS\b|PORTFOLIO MANAGEMENT/.test(s))return "aif";
-  if(/PENSION|PROVIDENT|RETIREMENT|SUPERANNUATION|NPS TRUST/.test(s))return "sov";
+  if(/PENSION|PROVIDENT|SUPERANNUATION|NPS TRUST|RETIREMENT\s+(?:SYSTEM|BOARD|PLAN\b|FUND\b(?!\s*[-–]?\s*THE))/.test(s)&&!/TRUSTEE|A\/C|MUTUAL|SUN LIFE|\bSCHEME\b/.test(s))return "sov";
   // known anchor names from past IPOs (fund house → type)
   try{const d=anchorDir(n);if(d&&d.c)return d.c}catch(e){}
   if(/TRUSTEE|ASSET MANAGEMENT|\bAMC\b|A\/C/.test(s))return "mf";
@@ -2753,6 +2755,8 @@ async function ocrPdfRows(pdf,say){
       grid.push(rows);out+=rows.map(r=>r.cells.map(c=>c.s).join("   ")).join("\n")+"\n"}
     // pass 2 only when pass 1 doesn't add up: the same pages with table rules erased read different cells, and the reconciler merges both
     let ok=false;try{const A1=parseAnchorOCR({text:out,grid,passes:[grid]});ok=A1.check===true}catch(e){}
+    // pass 2 reads the page as columns of text (mode 4), which catches rows that mode 6 runs together
+    if(!ok)try{await worker.setParameters({tessedit_pageseg_mode:"4"})}catch(e){}
     if(!ok)for(let i=0;i<cleaned.length;i++){if(say)say(`Checking scanned page ${i+1} of ${cleaned.length} again (OCR)…`);const [cv,sc,v1,ru]=cleaned[i];
       const rows=toRows(await worker.recognize(cv,{},{text:true,blocks:true,tsv:true}),sc,v1);if(ru)rows.rules=ru;grid2.push(rows)}
   }finally{if(worker)try{await worker.terminate()}catch(e){}}
@@ -2773,14 +2777,27 @@ function ocrNameClean(t){
     if(m){const amc=["ITI","DSP","UTI","SBI","JM","PGIM","HSBC","NAVI","LIC","BOI","AXIS","TATA","QUANT"].find(a=>a.length===m[1].length&&[...a].filter((ch,k)=>ch!==m[1][k]).length<=1);if(amc)w.splice(0,1,amc,m[2])}}
   return w.join(" ").replace(/[^A-Za-z0-9)&.]+$/,"").replace(/\s+([,.)])/g,"$1").trim();
 }
+// is this name written in capitals? (then words with small letters in it are OCR noise)
+function ocrCaps(n){const w=String(n||"").split(/\s+/).filter(x=>/[A-Za-z]{2,}/.test(x));return w.length>=2&&w.filter(x=>!/[a-z]/.test(x)).length>=w.length*0.55}
+function ocrCapsTidy(n){if(!ocrCaps(n))return n;const w=n.split(/\s+/).filter(x=>!/[a-z]/.test(x)||/^(?:of|and|the|for)$/.test(x));
+  // stray 2–3 letter capitals left at the end (stamp and watermark bits), unless they are real name endings
+  while(w.length>2&&/^[A-Z]{1,3}\)?$/.test(w[w.length-1])&&!/^(?:LTD|PLC|LLP|CO|INC|ODI|PTE|IPO|LLC|SA|AG|NV|BV|I|II|III|IV|V|VI|VII|VIII|IX|X|AIF|PCC|VCC|LP|USA|UK|ETF|CAP|MID|AMC)$/.test(w[w.length-1].replace(/\)$/,"")))w.pop();
+  return w.join(" ").replace(/[^A-Za-z0-9).&]+$/,"").trim()}
 function ocrNameScore(n){const w=n.split(" ");return w.filter(x=>/^[A-Za-z&().'\-]{2,13}$/.test(x)).length*3-w.filter(x=>/[A-Za-z]{14,}/.test(x)).length*6-(n.match(/[^A-Za-z0-9 &().,'\-]/g)||[]).length*2+(AMC.test(n)?2:0)}
-function ocrAnchorRecs(grid,P,T){
+function ocrAnchorRecs(grid,P,T,forceMode){
   const out=[];let table=0;const tabs=[[],[]];let inT=false,pend=[],susp=false;
-  grid.forEach((rows,pi)=>{const RU=rows.rules&&rows.rules.length>=4?rows.rules:null;const band=r=>RU?pi+":"+RU.filter(y=>y>r.y).length:null;
+  // where do the numbers sit in a wrapped row? "tail" = on the first line, the name runs on below (serial and numbers together)
+  const SER=/^\W{0,2}\d{1,3}\s*[.,)](?=\s)/;const hasNum=t=>/\d[\d,.]{5,}\d/.test(t);let nS=0,nN=0;
+  grid.forEach(rows=>rows.forEach(r=>{const t=r.cells.map(c=>c.s).join(" ");if(SER.test(t)){if(hasNum(t))nS++;else if(/[A-Za-z]{3,}/.test(t))nN++}}));
+  const HDRW=aw=>aw.length&&aw.filter(x=>/^(?:no|of|equity|shares?|allocated|allocation|amount|total|as|a|anchor|investors?|portion|sr|name|scheme|rs|in|price|percentage|per|bid|the|inr|rupees|share\)|allocatio|investo)$/i.test(x)).length>=aw.length*0.6;
+  const mode=forceMode||(nS>=3&&nS>=2*nN?"tail":"head");const tsum=()=>out.filter(o=>o.t===table&&o.S).reduce((a,o)=>a+o.S,0);
+  grid.forEach((rows,pi)=>{let RU=rows.rules&&rows.rules.length>=4?rows.rules:null;let band=r=>RU?pi+":"+RU.filter(y=>y>r.y).length:null;
+   // the rules only help if each band holds one investor: two rows with numbers in one band means the row lines weren't found
+   if(RU){const seen=new Map();rows.forEach(r=>{const t=r.cells.map(c=>c.s).join(" ");if(hasNum(t)){const b=band(r);seen.set(b,(seen.get(b)||0)+1)}});if([...seen.values()].some(v=>v>=2)){RU=null;band=()=>null}}
    const flush=()=>{const prev=out[out.length-1];if(RU&&prev&&pend.length&&pend.every(q=>q.b===prev.band))prev.parts.push(...pend.map(q=>q.n));pend=[]};
    rows.forEach(r=>{const txt=r.cells.map(c=>c.s).join(" ");
     if(/name\s*of|scheme|investor/i.test(txt)&&/(share|equity|amount|allocat)/i.test(txt)&&!/\d{2},\d{2}/.test(txt)){inT=true;pend=[];return}
-    if(!inT&&susp&&fin(P)){const nums=(txt.match(/\d[\d,]{3,}(?:[.,]\d{1,2})?/g)||[]).map(x=>{const d=x.match(/^(\d[\d,.]*\d{3})[.,](\d{1,2})$/);return d?+(d[1].replace(/[.,]/g,"")+"."+d[2]):+x.replace(/[.,]/g,"")});
+    if(!inT&&susp&&fin(P)){const nums=(txt.match(/\d[\d,.]{3,}\d/g)||[]).map(x=>{const d=x.match(/^(\d[\d,.]*\d{3})[.,](\d{1,2})$/);return d?+(d[1].replace(/[.,]/g,"")+"."+d[2]):+x.replace(/[.,]/g,"")});
       if(nums.some(a=>a>=P*100&&Math.abs(a/P-Math.round(a/P))<1e-6&&nums.includes(Math.round(a/P))))inT=true;
       // between pages: keep name lines that sit inside a table row (same band as the numbers that follow)
       else if(RU&&!nums.length){const aw0=txt.match(/[A-Za-z]{2,}/g)||[];if(aw0.length&&aw0.length<=9){const nm0=ocrNameClean(txt);if(/[A-Za-z]{3,}/.test(nm0))pend.push({n:nm0,b:band(r)})}else pend=[]}}
@@ -2795,7 +2812,16 @@ function ocrAnchorRecs(grid,P,T){
     const big=toks.filter(t=>!t.pct&&t.v>=1000);
     const fc=r.cells.findIndex(c=>/\d[\d,]{4,}/.test(c.s.replace(/[^\d,]/g,""))&&big.some(t=>c.s.includes(t.raw)));
     const nm=ocrNameClean(r.cells.slice(0,fc<0?r.cells.length:fc).map(c=>c.s).join(" "));
-    if(!big.length){if(/[A-Za-z]{3,}/.test(nm)&&!(aw.length&&aw.filter(x=>/^(?:no|of|equity|shares?|allocated|allocation|amount|total|as|a|anchor|investors?|portion|sr|name|scheme|rs|in)$/i.test(x)).length>=aw.length*0.6))pend.push(RU?{n:nm,b:band(r)}:nm);return}
+    if(!big.length&&!RU&&mode==="tail"&&!SER.test(txt)&&!HDRW(aw)){const prev=out[out.length-1];const x0=(r.cells[0]||{}).x0;
+      // a continuation line of the investor above: same name column, nothing out in the number columns
+      // in an all-capitals table a real continuation line is in capitals too; watermark and stamp noise isn't
+      const capsName=prev?ocrCaps(prev.parts[0]):false;const wds=nm.split(" ").filter(w=>/[A-Za-z]/.test(w));const capOk=!capsName||wds.length&&wds.filter(w=>!/[a-z]/.test(w)&&/[A-Z]{2,}|^&$/.test(w)).length>=wds.length*0.7;
+      if(capOk&&prev&&prev.t===table&&prev.nx!=null&&Math.abs(x0-prev.nx)<=30&&r.cells.every(c=>c.x0<prev.numX-5)&&/[A-Za-z]{3,}/.test(nm))prev.parts.push(nm);
+      return}
+    if(!big.length){if(/[A-Za-z]{3,}/.test(nm)&&!(aw.length&&HDRW(aw)))pend.push(RU?{n:nm,b:band(r)}:nm);return}
+    // a "Total" row the OCR misread: its shares equal the sum so far
+    const ts=tsum();if(ts>0&&big.some(b=>b.v===ts||fin(T)&&b.v===T)&&ocrLetters(nm).length<=8){inT=false;susp=false;table++;pend=[];return}
+    const isTot=S0=>ts>0&&(S0===ts||fin(T)&&S0===T)&&ocrLetters(nm).length<=8;
     let name=nm;
     if(RU&&pend.length){const prev=out[out.length-1];const b=band(r);const mine=[],prevs=[];
       pend.forEach(q=>{if(q.b===b)mine.push(q.n);else if(prev&&prev.band===q.b)prevs.push(q.n)});
@@ -2807,17 +2833,20 @@ function ocrAnchorRecs(grid,P,T){
     // pick shares S and amount A from this row: A/P must be a whole number of shares
     let S=null,A=null,how="";const pc=toks.find(t=>t.pct&&t.v<=100);
     if(fin(P))for(const a of big)if(a.v>=P*100){const sh=a.v/P;if(Math.abs(sh-Math.round(sh))<1e-6){const m=big.find(b=>b!==a&&b.v===Math.round(sh));if(m){S=m.v;A=a.v;how="pair";break}if(!S){S=Math.round(sh);A=a.v;how="amount"}}}
-    if(!S&&fin(P)){const sh=big.filter(b=>b.v<1e9&&/,/.test(b.raw)&&b.v>=100&&(!fin(T)||b.v<=T)).sort((x,y)=>x.x-y.x)[0];if(sh){S=sh.v;A=S*P;how="shares"}}
+    if(!S&&fin(P)){const sh=big.filter(b=>b.v<1e9&&/[,.]/.test(b.raw)&&b.v>=100&&(!fin(T)||b.v<=T)).sort((x,y)=>x.x-y.x)[0];if(sh){S=sh.v;A=S*P;how="shares"}}
     if(S&&pc&&fin(T)&&how!=="pair"&&Math.abs(S/T*100-pc.v)>0.05+pc.v*0.02){const alt=Math.round(pc.v*T/100);how+="?";S=S;}
-    out.push({t:table,parts:[name],S,A,how,pct:pc?pc.v:null,band:RU?band(r):null})});flush()});
-  out.forEach(R=>R.name=R.parts.join(" ").replace(/\s+/g," ").trim());return out;
+    if(isTot(S)){inT=false;susp=false;table++;pend=[];return}
+    const nc=r.cells.find(c=>/[A-Za-z]{2,}/.test(c.s));const numX=Math.min(...big.map(b=>b.x));
+    out.push({t:table,parts:[name],S,A,how,pct:pc?pc.v:null,band:RU?band(r):null,nx:nc?(SER.test(nc.s)&&nc.s.replace(SER,"").trim()?nc.x0+20:nc.x0):null,numX})});flush()});
+  out.forEach(R=>R.name=R.parts.join(" ").replace(/\s+/g," ").trim());out.mode=mode;return out;
 }
 function parseAnchorOCR(RD){
   const text=RD.text||"";const flat=text.replace(/\s+/g," ");
   const pm=flat.match(/Allocation\s+Price\s+of\s*[^\d]{0,4}([\d,]+(?:\.\d+)?)/i)||flat.match(/price of\s*[^\d]{0,4}([\d,]+(?:\.\d+)?)\s*[-\/]?\s*per\b/i);const P=pm?num(pm[1]):null;
-  const tm=flat.match(/allocation of\s*([\d,]{6,})\s*Equ/i);const T=tm?num(tm[1]):null;
+  const tm=flat.match(/allocation of\s*([\d][\d,.]{5,})\s*Equ/i);const T=tm?+tm[1].replace(/[.,]/g,""):null;
   if(!fin(P))return {rows:[]};
-  const passes=(RD.passes||[RD.grid]).filter(g=>g&&g.length).map(g=>ocrAnchorRecs(g,P,T));
+  // the first pass decides how wrapped rows are laid out; the other passes follow it
+  let mode0=null;const passes=(RD.passes||[RD.grid]).filter(g=>g&&g.length).map((g,k)=>{const o=ocrAnchorRecs(g,P,T,mode0);if(k===0)mode0=o.mode;return o});
   const main=passes.map(rs=>rs.filter(r=>r.t===0));
   // line the passes up (names compared letter by letter), then keep the reading where shares × price = amount
   const conf=r=>r.how==="pair"?3:r.how==="amount"?2:r.how==="shares"?1:0;
@@ -2829,21 +2858,32 @@ function parseAnchorOCR(RD){
     while(i>0||j>0){if(i>0&&j>0){const sc=sim(a[i-1],b[j-1]);if(sc>0&&Math.abs(D[i][j]-(D[i-1][j-1]+sc))<1e-9){res.push([a[i-1],b[j-1]]);i--;j--;continue}}
       if(i>0&&(j===0||D[i][j]===D[i-1][j])){res.push([a[i-1],null]);i--}else{res.push([null,b[j-1]]);j--}}
     res.reverse();
-    seq=res.map(([x,y])=>{if(!x)return y;if(!y)return x;const best=conf(y)>conf(x)?y:x;
+    seq=res.map(([x,y])=>{if(!x)return y&&{...y,only:true};if(!y)return {...x,only:true};const best=conf(y)>conf(x)?y:x;
       // take the other pass's spelling only when it is the same name read better; a weak match (same shares, different words) keeps its own name
       const nm=nameDice(x.name,y.name)>=0.6?(ocrNameScore(y.name)>ocrNameScore(x.name)?y.name:x.name):(ocrLetters(x.name).length>=6?x.name:y.name);return {...best,name:nm}})}
   const mfNames=passes.flatMap(rs=>rs.filter(r=>r.t>=1&&r.S));const mfCtx=/domestic\s+mutual\s+funds?/i.test(flat);
   // each scheme in the mutual-fund table is paired with one anchor: same shares, closest name
   const taken=new Set();
   mfNames.forEach(m=>{let bi=-1,bd=0.4;seq.forEach((r,i)=>{if(taken.has(i)||r.S!==m.S)return;const d=nameDice(m.name,r.name);if(d>bd){bd=d;bi=i}});
-    if(bi>=0){taken.add(bi);const r=seq[bi];if(mfCtx)r.mf=true;if(bd>=0.6&&ocrNameScore(m.name)>ocrNameScore(r.name))r.name=m.name}});
+    if(bi>=0){taken.add(bi);const r=seq[bi];if(mfCtx&&!/^(?:ins|sov)$/.test(classifyAnchor(r.name)))r.mf=true;if(bd>=0.6&&ocrNameScore(m.name)>ocrNameScore(r.name))r.name=m.name}});
   // a record seen by only one pass with no numbers we trust is dropped; the totals check below says if anything is missing
   seq=seq.filter(r=>r.S&&r.name&&/[A-Za-z]{3,}/.test(r.name));
+  // one extra row read by only one pass (a wrapped name split in two): drop it when that makes the shares add up to the letter's total
+  if(fin(T)&&main.length>1){const sum0=seq.reduce((a,r)=>a+r.S,0);if(sum0>T){const ex=sum0-T;
+    const cand=seq.map((r,i)=>[r,i]).filter(([r,i])=>r.only&&r.S===ex);
+    const pick=cand.find(([r,i])=>(seq[i-1]&&seq[i-1].S===r.S)||(seq[i+1]&&seq[i+1].S===r.S))||cand[0];
+    if(pick){const [r,i]=pick;const nb=[seq[i-1],seq[i+1]].find(o=>o&&o.S===r.S&&!o.only);if(nb&&ocrNameScore(r.name)>ocrNameScore(nb.name)&&nameDice(r.name,nb.name)>=0.5)nb.name=r.name;seq.splice(i,1)}}}
   // a second table (e.g. "allocated to domestic mutual funds") marks those anchors as mutual funds
-  seq.forEach(r=>{r.name=r.name.replace(/^(?:\S+\s+)?Shares?\)?\s+(?=[A-Z])/i,"").trim()});
-  const rows=seq.map(r=>{let cat=classifyAnchor(r.name);if(r.mf)cat="mf";
+  seq.forEach(r=>{r.name=ocrCapsTidy(r.name.replace(/^(?:\S+\s+)?Shares?\)?\s+(?=[A-Z])/i,"").trim())});
+  // when every scheme in the letter's mutual-fund list was found, an anchor that looks like a fund house but isn't on the list is not a mutual fund (e.g. a group's life insurer whose name was cut short)
+  const nSch=+((flat.match(/total of\s*(\d{1,3})\s*schemes/i)||[])[1]||0);const nMf=seq.filter(r=>r.mf).length;
+  const rows=seq.map(r=>{let cat=classifyAnchor(r.name);if(r.mf)cat="mf";else if(nSch&&nMf===nSch&&cat==="mf")cat=/\bLIFE\b/.test(r.name.toUpperCase())?"ins":"oth";
     return {name:r.name,shares:r.S,price:P,amt:+(r.S*P/1e7).toFixed(4),cat}});
   const sum=rows.reduce((t,r)=>t+r.shares,0);
+  // the letter states the mutual funds' total ("3,26,83,384 Equity Shares … were allocated to 11 domestic mutual funds"): one extra "MF" row that makes it overshoot is not a mutual fund
+  const mm=flat.match(/([\d][\d.,]{5,})\s*Equity Shares\s*\(i\.\s*e\.?[^)]{0,80}\)\s*(?:were|was|have been|has been)\s*allo\w+\s*to\s*\d+\s*domestic\s*mutual/i);
+  if(mm){const st=+mm[1].replace(/[.,]/g,"");const mfs=rows.filter(r=>r.cat==="mf");const ex=mfs.reduce((a,r)=>a+r.shares,0)-st;
+    if(ex>0){const c=mfs.filter(r=>r.shares===ex);const pick=c.find(r=>/\bLIFE\b/i.test(r.name)&&!/MUTUAL|FUND|SCHEME/i.test(r.name))||(c.length===1?c[0]:null);if(pick)pick.cat=/\bLIFE\b/i.test(pick.name)?"ins":"oth"}}
   return {rows,price:P,totalShares:T,sumShares:sum,check:fin(T)?sum===T:null,ocr:true};
 }
 async function readAnchorFile(file,say){
@@ -3024,9 +3064,10 @@ const FROWS=[
   ["inv",/^(?:\(?Increase\)?\s*\/\s*\(?decrease\)?\s+in\s+inventor|Changes?\s+in\s+inventor)(?:y|ies)\b/i],
   ["ncf",/^Net (?:increase|decrease|\(?decrease\)?|\(?increase\)?)\s*(?:\/\s*\(?(?:increase|decrease)\)?)?\s*in\s+cash and cash equivalents?\b/i],
   ["exc",/^Exceptional items?\b(?!.{0,20}\band tax)/i],
-  ["cfo",/^Net cash\b(?:(?!\bbefore\b|\bper\b).){0,70}?\boperating\s+activities\b/i],
-  ["cfi",/^Net cash\b(?:(?!\bbefore\b|\bper\b).){0,70}?\binvesting\s+activities\b/i],
-  ["cff",/^Net cash\b(?:(?!\bbefore\b|\bper\b).){0,70}?\bfinancing\s+activities\b/i],
+  // "Net cash from operating activities", or the NBFC style "Cash generated from/(used in) operations (A)", "… investing activities (B)", "… financing activities (C)"
+  ["cfo",/^(?:Net cash\b(?:(?!\bbefore\b|\bper\b).){0,70}?\boperating\s+activities\b|Cash\s+(?:generated|flows?|inflow)\b.{0,40}?\b(?:operating\s+activities|operations)\s*[\[(]\s*A\s*[\])])/i],
+  ["cfi",/^(?:Net cash\b(?:(?!\bbefore\b|\bper\b).){0,70}?\binvesting\s+activities\b|Cash\s+(?:generated|flows?|inflow)\b.{0,40}?\binvesting\s+activities\s*[\[(]\s*B\s*[\])])/i],
+  ["cff",/^(?:Net cash\b(?:(?!\bbefore\b|\bper\b).){0,70}?\bfinancing\s+activities\b|Cash\s+(?:generated|flows?|inflow)\b.{0,40}?\bfinancing\s+activities\s*[\[(]\s*C\s*[\])])/i],
   ["capex",/^(?:Purchase|Acquisition|Payments?\s+(?:for|towards)\s+(?:the\s+)?(?:purchase|acquisition))\s+of\s+(?:property,?\s*plant\s*(?:and|&)\s*equipment|PPE|fixed assets|tangible assets)/i],
   ["cash",/^Cash and (?:cash equivalents|bank balances)\b(?!.{0,12}\b(?:at the|for the|in the|comprise|includ))/],
   ["rec",/^Trade receivables\b/i],
