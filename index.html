@@ -2490,13 +2490,20 @@ function extractBusiness(pages,sec,draft){
 
 /* ================= deeper analysis (the IPOView edge) ================= */
 const MONTHS={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
-function parseDate(s){if(!s)return null;const t=String(s).toLowerCase();let m=t.match(/([a-z]+)\s+(\d{1,2}),?\s*(\d{4})/);if(m&&MONTHS[m[1]]!=null)return new Date(+m[3],MONTHS[m[1]],+m[2]);m=t.match(/(\d{1,2})\s+([a-z]+),?\s*(\d{4})/);if(m&&MONTHS[m[2]]!=null)return new Date(+m[3],MONTHS[m[2]],+m[1]);return null}
+const monIdx=w=>{w=String(w||"").toLowerCase().replace(/\./g,"");if(MONTHS[w]!=null)return MONTHS[w];const k=Object.keys(MONTHS).find(x=>w.length>=3&&x.startsWith(w.slice(0,3))&&(w.length===3||x.startsWith(w)||w==="sept"));return k!=null?MONTHS[k]:null};
+function parseDate(s,yHint){if(!s)return null;if(s instanceof Date)return s;const t=String(s).toLowerCase();let m=t.match(/([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})/);if(m&&monIdx(m[1])!=null)return new Date(+m[3],monIdx(m[1]),+m[2]);
+  m=t.match(/(\d{1,2})(?:st|nd|rd|th)?[\s\-\/]+([a-z]{3,9})\.?[\s,\-\/]+(\d{4})/);if(m&&monIdx(m[2])!=null)return new Date(+m[3],monIdx(m[2]),+m[1]);
+  m=t.match(/\b(\d{1,2})[\-\/.](\d{1,2})[\-\/.](\d{4})\b/);if(m&&+m[2]>=1&&+m[2]<=12)return new Date(+m[3],+m[2]-1,+m[1]);
+  // no year ("Dec 17"): use the year the page mentions, or this year
+  if(yHint){m=t.match(/\b([a-z]{3,9})\.?\s+(\d{1,2})\b/);if(m&&monIdx(m[1])!=null)return new Date(yHint,monIdx(m[1]),+m[2]);m=t.match(/\b(\d{1,2})\s+([a-z]{3,9})\b/);if(m&&monIdx(m[2])!=null)return new Date(yHint,monIdx(m[2]),+m[1])}
+  return null}
 function addWorkdays(d,n){const x=new Date(d);while(n>0){x.setDate(x.getDate()+1);const w=x.getDay();if(w!==0&&w!==6)n--}return x}
 const fmtD=d=>d?d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"}):"—";
 function timeline(){
   const F=D?D.F:null;const close=parseDate(W.dates&&W.dates.close||(F&&F.close.v));const open=parseDate(W.dates&&W.dates.open||(F&&F.open.v));const anchor=parseDate(F&&F.anchor.v);
-  if(!close)return null;
-  return [["Anchor bidding",anchor],["Issue opens",open],["Issue closes",close],["Basis of allotment",addWorkdays(close,1)],["Refunds and demat credit",addWorkdays(close,2)],["Listing (T+3)",addWorkdays(close,3)]].filter(x=>x[1]);
+  const G=W.dates||{};const al=parseDate(G.allot),rf=parseDate(G.refund),li=parseDate(G.listing);
+  if(!close&&!li)return null;
+  return [["Anchor bidding",anchor],["Issue opens",open],["Issue closes",close],["Basis of allotment",al||(close&&addWorkdays(close,1))],["Refunds and demat credit",rf||(close&&addWorkdays(close,2))],[li?"Listing":"Listing (T+3)",li||(close&&addWorkdays(close,3))]].filter(x=>x[1]);
 }
 // report: peer comparison with one company per row (the IPO first), metrics in tables of up to six columns, and the peer median
 function peerTablesHTML(CD){const mets=METRICS.filter(([k])=>CD.some(c=>fin(c.v[k])));if(!mets.length)return "";
@@ -3864,8 +3871,16 @@ function parseSubscription(text){
 function parsePaste(t){
   const flat=t.replace(/\u00a0/g," ").replace(/Rs\.?\s*/gi,"₹").replace(/INR\s*/gi,"₹");const got=[];const n=x=>num(String(x).replace(/[,₹\s]/g,""));
   W.src=W.src||{};const mark=k=>{W.src[k]="paste"};
-  let m=flat.match(/Price\s*Band[^\d₹]{0,25}₹?\s*([\d,]+(?:\.\d+)?)\s*(?:to|-|–|—)\s*₹?\s*([\d,]+(?:\.\d+)?)/i);
-  if(m){W.priceLow=n(m[1]);W.offer.price=n(m[2]);mark("lo");mark("hi");got.push(`price band ₹${m[1]}–₹${m[2]}`)}
+  // price band: every "Price Band" on the page (side lists can show other IPOs' bands), keep the one in this IPO's own summary
+  let m=null;{const PB=/Price\s*Band[^\d₹\n]{0,25}(?:\n[^\d₹\n]{0,25})?₹?\s*([\d,]+(?:\.\d+)?)\s*(?:(?:to|-|–|—)\s*₹?\s*([\d,]+(?:\.\d+)?))?(?!\s*%)/gi;const all=[];let x;
+    while((x=PB.exec(flat))){const lo=n(x[1]),hi=x[2]?n(x[2]):lo;if(fin(lo)&&fin(hi)&&lo>0&&hi>=lo&&hi<1e6)all.push({x,lo,hi})}
+    // the right one sits near this page's lot size / unlisted price / issue size, or is the band repeated most often
+    // distance to this IPO's own lot size / unlisted price; side lists of other IPOs don't carry those
+    const anc=[];let y;const AR=/Lot\s*Size|Unlisted\s*(?:Market\s*)?Price|Minimum\s*(?:Investment|Amount|Bid)|Issue\s*Size/gi;while((y=AR.exec(flat)))anc.push(y.index);
+    const dist=a=>anc.length?Math.min(...anc.map(i=>Math.abs(i-a.x.index))):1e9;const cnt=a=>all.filter(b=>b.lo===a.lo&&b.hi===a.hi).length;
+    const best=all.slice().sort((a,b)=>dist(a)-dist(b)||cnt(b)-cnt(a))[0];
+    if(best)m=[best.x[0],String(best.lo),String(best.hi)]}
+  if(m){W.priceLow=n(m[1]);W.offer.price=n(m[2]);mark("lo");mark("hi");got.push(m[1]===m[2]?`price ₹${m[1]}`:`price band ₹${m[1]}–₹${m[2]}`)}
   else{m=flat.match(/(?:Issue|Offer|Final)\s*Price[^\d₹]{0,25}₹?\s*([\d,]+(?:\.\d+)?)/i);if(m){W.offer.price=n(m[1]);mark("hi");got.push("price ₹"+m[1])}}
   m=flat.match(/(?:Lot\s*Size|Market\s*Lot|Minimum\s*(?:Bid|Lot|Order)(?:\s*Quantity)?|Bid\s*Lot)[^\d]{0,25}([\d,]+)\s*(?:Equity\s*)?Shares?/i);
   if(m){W.pulse.lot=n(m[1]);mark("lot");got.push("lot "+m[1]+" shares")}
@@ -3873,6 +3888,23 @@ function parsePaste(t){
   if(m){W.pulse.unl=n(m[1]);W.pulse.gmp=null;mark("unl");got.push("unlisted price ₹"+m[1])}
   else{m=flat.match(/\b(?:GMP|Grey\s*Market\s*Premium)\b[^\d₹\-−]{0,30}₹?\s*([\-−]?[\d,]+(?:\.\d+)?)/i);const pr=num(W.offer.price);
     if(m){const g=n(m[1].replace("−","-"));if(fin(pr)){W.pulse.unl=pr+g;mark("unl");got.push("unlisted price ₹"+nf(pr+g,0))}else{W.pulse.gmp=g;got.push("unlisted premium ₹"+m[1])}}}
+  // key dates: "Open Dec 17", "IPO Open Date Wed, Dec 17, 2026", "IPO Date December 17, 2026 to December 21, 2026", "Listing Dec 24", "17-12-2026"
+  {const yrs=(flat.match(/\b20\d{2}\b/g)||[]).map(Number).filter(y=>y>2015&&y<2100);const yH=yrs.length?yrs.sort((a,b)=>yrs.filter(v=>v===b).length-yrs.filter(v=>v===a).length)[0]:new Date().getFullYear();
+    const DT="((?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\\s*)?(?:[A-Za-z]{3,9}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s*\\d{4})?|\\d{1,2}(?:st|nd|rd|th)?[\\s\\-\\/]+[A-Za-z]{3,9}\\.?(?:[\\s,\\-\\/]+\\d{4})?|\\d{1,2}[\\-\\/.]\\d{1,2}[\\-\\/.]\\d{4}))";
+    const findAll=lab=>{const re=new RegExp("(?:^|[^A-Za-z])(?:"+lab+")[^A-Za-z0-9\\n]{0,6}(?:\\n[^A-Za-z0-9\\n]{0,6})?"+DT,"gi");const out=[];let r;while((r=re.exec(flat))){const d=parseDate(r[1],yH);if(d&&!isNaN(d)){const y=d.getFullYear();if(y>2015&&y<2100)out.push({d,i:r.index})}}return out};
+    // a page can list other IPOs' dates too: use the run where open → close → allotment/listing follow each other
+    const L={open:"IPO\\s*Open(?:ing)?\\s*Date|Open(?:ing)?\\s*Date|Issue\\s*Opens?|Bid(?:ding)?\\s*(?:Start|Opens?)|Opens?(?:\\s*on)?",close:"IPO\\s*Clos(?:e|ing)\\s*Date|Clos(?:e|ing)\\s*Date|Issue\\s*Closes?|Bid(?:ding)?\\s*(?:End|Closes?)|Closes?(?:\\s*on)?",
+      allot:"(?:Tentative\\s*)?(?:Basis\\s*of\\s*)?Allotment(?:\\s*Date)?|Finali[sz]ation\\s*of\\s*Basis\\s*of\\s*Allotment",refund:"Initiation\\s*of\\s*Refunds?|Refunds?(?:\\s*Date)?",listing:"(?:Tentative\\s*)?Listing\\s*Date|Listing(?:\\s*on)?"};
+    const C0={};Object.keys(L).forEach(k=>C0[k]=findAll(L[k]));
+    let anchorI=null;{const cl=C0.close.find(c=>[...C0.allot,...C0.listing].some(x=>x.i>c.i&&x.i-c.i<600&&x.d>=c.d));if(cl)anchorI=cl.i;else if(C0.close.length)anchorI=C0.close[0].i}
+    const pick=(k,before)=>{const A=C0[k];if(!A.length)return null;if(anchorI==null)return A[0].d;const c=before?A.filter(x=>x.i<=anchorI&&anchorI-x.i<600).pop():A.filter(x=>x.i>=anchorI&&x.i-anchorI<900)[0];return (c||A[0]).d};
+    const find=k=>pick(k,k==="open");
+    const G=W.dates=W.dates||{};const put=(k,d,l)=>{if(d){G[k]=d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});mark("d_"+k);got.push(l+" "+G[k])}};
+    let o=null,c=null;const rg=flat.match(new RegExp("IPO\\s*Date[^A-Za-z0-9]{0,6}"+DT+"\\s*(?:to|-|–|—)\\s*"+DT,"i"));if(rg){o=parseDate(rg[1],yH);c=parseDate(rg[2],yH)}
+    c=c||find("close");o=o||find("open");if(o&&c&&o>c)o=null;
+    put("open",o,"opens");put("close",c,"closes");
+    const al=find("allot"),rf=find("refund"),li=find("listing");
+    put("allot",al&&(!c||al>=c)?al:null,"allotment");put("refund",rf&&(!c||rf>=c)?rf:null,"refunds");put("listing",li&&(!c||li>=c)?li:null,"listing")}
   {const S=parseSubscription(t);
     if(S&&!S.none){[["qib","QIB"],["nii","NII"],["retail","Retail"],["total","Total"]].forEach(([k,l])=>{if(fin(S[k])){W.pulse[k]=S[k];mark(k);got.push(l+" "+nf(S[k],2)+"x")}else{W.pulse[k]=null;if(W.src)delete W.src[k]}});if(S.how==="day-wise")got.push("(latest day)")}
     else if(S&&S.none){["qib","nii","retail","total"].forEach(k=>{W.pulse[k]=null;if(W.src)delete W.src[k]});got.push("no subscription figures yet (bidding hasn’t opened), so subscription is blank")}}
@@ -4454,6 +4486,8 @@ function quickForm(){
     ${links}
     <div class="qf-paste"><textarea id="qfPaste" placeholder="Fastest way: open the IPO page on Chittorgarh, your broker or NSE, press Ctrl+A then Ctrl+C, and paste here. IPOView fills every box it recognises."></textarea><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="btn primary sm" id="qfClip">📋 Fill from Clipboard</button><button class="btn sm" id="qfGo">Fill From Pasted Page</button><span class="small" id="qfOut"></span></div>${grabBox()}</div>
     <div class="row-inputs" style="margin-top:10px">${f("lo","Price band low, ₹",W.priceLow,"e.g. 1065")}${f("hi","Price band high, ₹",W.offer.price,"e.g. 1119")}${f("lot","Lot size, shares",P.lot,"e.g. 12")}${f("unl","Unlisted price, ₹",P.unl,"optional")}${f("qib","QIB subscription, x",P.qib,"optional")}${f("nii","NII subscription, x",P.nii,"optional")}${f("retail","Retail subscription, x",P.retail,"optional")}${f("total","Total subscription, x",P.total,"optional")}${f("repay","Debt repaid from proceeds, ₹ cr",W.debtRepay,"from Objects")}</div>
+    <div class="row-inputs" style="margin-top:6px">${(()=>{const G=W.dates||{},FF=D&&D.F;const dv=(k,fb)=>G[k]||fb||"";const fd=(k,l,v2)=>`<label class="fld">${l}<input data-qf="d_${k}" value="${esc(v2)}" placeholder="e.g. 17 Dec 2026">${srcTag("d_"+k,v2)}</label>`;
+      return fd("open","Issue opens",dv("open",FF&&FF.open&&FF.open.v))+fd("close","Issue closes",dv("close",FF&&FF.close&&FF.close.v))+fd("allot","Allotment",dv("allot"))+fd("listing","Listing date",dv("listing"))})()}</div>
     <p class="note">${F&&F.freshShares&&F.freshShares.v?`The issue size is worked out from ${nf(F.freshShares.v,0)} fresh shares${F.ofsShares&&F.ofsShares.v?` and ${nf(F.ofsShares.v,0)} OFS shares`:""} at the upper price. `:""}Websites like NSE and Chittorgarh block other sites from reading their pages directly, so IPOView takes live numbers from what you copy: one click on the IPOView Grab bookmark, one click on Fill from Clipboard. The report updates as you go.</p></details>`;
 }
 let qfT=null;
@@ -4648,7 +4682,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("input",e=>{
   const t=e.target,d=t.dataset;
   if(d.y!=null){W.years[+d.y][d.k]=t.value;if(d.k==="label"){}renderWbOut();return}
-  if(d.qf){W.qfOpen=true;const v2=t.value;const k=d.qf;W.src=W.src||{};W.src[k]="manual";const tg=t.parentElement&&t.parentElement.querySelector(".qs");if(tg){tg.className="qs "+(v2?"man":"miss");tg.textContent=v2?"Typed by you":"Not found online: type or paste"}if(k==="lo")W.priceLow=v2;else if(k==="hi"){W.offer.price=v2}else if(k==="repay")W.debtRepay=v2;else W.pulse[k]=v2;quickUpdate();return}
+  if(d.qf){W.qfOpen=true;const v2=t.value;const k=d.qf;W.src=W.src||{};W.src[k]="manual";const tg=t.parentElement&&t.parentElement.querySelector(".qs");if(tg){tg.className="qs "+(v2?"man":"miss");tg.textContent=v2?"Typed by you":"Not found online: type or paste"}if(k==="lo")W.priceLow=v2;else if(k==="hi"){W.offer.price=v2}else if(k==="repay")W.debtRepay=v2;else if(k.startsWith("d_")){W.dates=W.dates||{};W.dates[k.slice(2)]=v2}else W.pulse[k]=v2;quickUpdate();return}
   if(d.o){W.offer[d.o]=t.value;if(d.o==="price")deriveOffer();if(d.o==="fresh")W.offer.freshDerived=false;if(d.o==="ofs")W.offer.ofsDerived=false;if(d.o==="promPost")W.offer.promPostDerived=false;renderWbOut();renderPulseOut();return}
   if(d.pu){W.pulse[d.pu]=t.value;renderPulseOut();return}
   if(d.adj){const k="adj"+d.adj;W[k]=num(t.value)||0;const a=$(k==="adjST"?"adjSTv":"adjLTv");if(a)a.textContent=(W[k]>0?"+":"")+nf(W[k],1);return}
