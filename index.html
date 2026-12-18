@@ -2378,6 +2378,29 @@ function aboutFromDoc(pages,sec,draft){
   return out;
 }
 /* ================= objects of the offer: the utilisation table, read as the RHP prints it ================= */
+// the "Proposed utilisation and deployment of Net Proceeds" table, when the objects only appear there: wrapped labels
+// ("1. Repayment / and/or pre- / payment …"), sub-items (a)–(d) under a heading, and several amount columns
+// (total cost, already deployed, from internal accruals, from the Net Proceeds, deployment by year)
+function deployTableObjects(L){
+  const st=L.findIndex(x=>/Proposed\s+utili[sz]ation|(?:Utili[sz]ation|Deployment)\s+of\s+(?:the\s+)?Net\s+Proceeds|Requirement\s+of\s+funds/i.test(x.t)&&L.slice(L.indexOf(x),L.indexOf(x)+90).some(y=>/^\s*Total\b/i.test(y.t))&&L.slice(L.indexOf(x),L.indexOf(x)+90).filter(y=>/\d[\d,]*\.\d{2}\s+\S*\d[\d,]*\.\d{2}/.test(y.t)).length>=2);
+  if(st<0)return null;const NUM=/^(?:[\d,]+\.\d{1,2}|\d{1,3}(?:,\d{2,3})+)[#*^]*$|^\[[●•]\]$/;
+  const items=[];let cur=null,end=-1;
+  for(let i=st+1;i<Math.min(L.length,st+90);i++){const t=L[i].t;if(!t)continue;if(/^Total\b/i.test(t)&&/\d[\d,]*\.\d{2}|\[[●•]\]/.test(t)){end=i;break}
+    const m=t.match(/^(\d{1,2})\.\s+(.*)$/)||t.match(/^\(([a-z])\)\s+(.*)$/);
+    const toks=t.split(/\s+/);const nums=toks.filter(w=>NUM.test(w));const text=toks.filter(w=>!NUM.test(w)&&!/^[-–#*^]+$/.test(w)).join(" ");
+    if(m){cur={lvl:/\d/.test(m[1])?1:2,label:"",vals:null,p:L[i].p};items.push(cur);const tx=m[2].split(/\s+/).filter(w=>!NUM.test(w)&&!/^[-–#*^]+$/.test(w)).join(" ");cur.label=tx}
+    else if(cur&&text&&!/^(?:Sr\.?|No\.|Particulars|Amount|Estimated|Total|Bridge|Internal|Accruals|\([A-D]\)|[A-D]$|deployment\b|from the|be funded|Proceeds|Fiscal|\(in)/i.test(text))cur.label+=" "+text;
+    if(cur&&nums.length&&!cur.vals)cur.vals=nums}
+  const withV=items.filter(x=>x.vals);if(withV.length<2||end<0)return null;
+  // which column is "from the Net Proceeds"? the one that equals the yearly deployment after it (or the last column)
+  const pick=vals=>{const n=vals.map(w=>/\[/.test(w)?null:num(w.replace(/[#*^]/g,"")));if(n.every(x=>x==null))return {tbd:true,v:null};
+    for(let i=0;i<n.length-1;i++){const tail=n.slice(i+1);if(n[i]!=null&&tail.every(x=>x!=null)&&Math.abs(n[i]-tail.reduce((a,b)=>a+b,0))<0.02)return {v:n[i]}}
+    return n[n.length-1]==null?{tbd:true,v:null}:{v:n[n.length-1]}};
+  const rows=[];let parent=null;
+  items.forEach(it=>{if(it.lvl===1)parent=it;if(!it.vals)return;const lab0=it.label.replace(/(\w)-\s+(\w)/g,"$1-$2").replace(/[*#^]+/g,"").replace(/\s+/g," ").replace(/[;,.]?\s*(?:;|and)?\s*$/i,"").replace(/[;,]\s*$/,"").trim();
+    const lab=it.lvl===2&&parent?(/capital expenditure|capex/i.test(parent.label)?"Capital expenditure – ":parent.label.split(/\s+/).slice(0,4).join(" ")+" – ")+lab0:lab0;
+    const pv=pick(it.vals);rows.push({label:lab,raw:pv.tbd?"[●]":String(pv.v),tbd:!!pv.tbd,v:pv.v,p:it.p})});
+  return rows.length>=2?{rows,e:end,from:st,sc:rows.filter(r=>!r.tbd).length}:null}
 function extractObjects(pages,sec,draft){
   const o=sec&&sec.objects;if(!o)return null;const L=[];
   for(let p=o.start;p<=Math.min(pages.length,o.end||o.start+12,o.start+12);p++)(pages[p-1]||"").split("\n").forEach(t=>L.push({t:t.trim(),p}));
@@ -2410,7 +2433,7 @@ function extractObjects(pages,sec,draft){
     const clean=rows.filter(r=>r.label&&!/^(?:Total|Net Proceeds|Gross Proceeds)\b/i.test(r.label));
     if(clean.length>=2||(clean.length>=1&&clean.some(r=>!r.tbd))){const sc=clean.filter(r=>!r.tbd).length;if(!best||sc>best.sc||(sc===best.sc&&e<best.e))best={rows:clean,e,from,sc}}
   }
-  if(!best)return null;
+  if(!best){const dt=deployTableObjects(L);if(!dt)return null;best=dt}
   const near=L.slice(Math.max(0,best.from-6),best.e+1).map(x=>x.t).join(" ");const unit=unitOf(near)||unitOf(L.slice(0,best.e).map(x=>x.t).join(" ").slice(-3000))||10;
   const unitName=unit===10?"million":unit===100?"lakh":"crore";
   const objs=best.rows.map(r=>({label:r.label.replace(/\s+/g," ").replace(/[\s(,:]+$/,"").replace(/\s*\(\d\)$/,"").replace(draft?/\s+(?:for|of|at|to|towards|in)$/i:/$^/,"").replace(draft?/^(?:\d+\.\s*)+/:/$^/,""),amt:r.tbd?null:+(r.v/unit).toFixed(2),tbd:r.tbd,page:r.p}));
