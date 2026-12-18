@@ -2515,6 +2515,10 @@ function deep(A,S,R,M,CD){
   // growth priced in
   const pe=bands.hi&&bands.hi.pe;let impliedG=null,yearsToPeer=null;
   if(fin(pe)&&pe>0&&fin(pem)&&pem>0){impliedG=pe>pem?Math.pow(pe/pem,1/3)-1:0;const g=fin(A.patCagr)&&A.patCagr>0?A.patCagr:null;if(pe>pem&&g)yearsToPeer=Math.log(pe/pem)/Math.log(1+g)}
+  // when it is priced at or below peers: how big is the discount, and do growth, returns and margins explain it?
+  let priced=null;if(fin(pe)&&pe>0&&fin(pem)&&pem>0&&pe<=pem){const me=CD.find(c=>c.me);const mv=k=>me&&fin(me.v[k])?me.v[k]:null;
+    const cmp=[["growth","revenue growth","%"],["roe","ROE","%"],["ebm","EBITDA margin","%"],["patm","PAT margin","%"]].map(([k,l])=>{const a=mv(k),b=peerMedian(CD,k);return fin(a)&&fin(b)?{k,l,a,b,d:a-b}:null}).filter(Boolean);
+    priced={pe,pem,disc:1-pe/pem,cmp,patCagr:A.patCagr,nPeers:CD.filter(c=>!c.me&&fin(c.v.pe)&&c.v.pe>0).length}}
   // 3-year scenarios
   const gUser=num(W.assume&&W.assume.g);const baseG=fin(gUser)?gUser/100:fin(A.patCagr)?Math.max(0,Math.min(0.3,A.patCagr)):null;
   const exitUser=num(W.assume&&W.assume.exitPE);const baseExit=fin(exitUser)?exitUser:fin(pem)?pem:pe;
@@ -2548,7 +2552,7 @@ function deep(A,S,R,M,CD){
   if(fin(A.promPost))track.push(`Promoter holding staying at ${nf(A.promPost,1)}% after lock-in expiry`);
   if(D&&D.risks.some(r=>r.star))track.push("Updates on the starred risk factors in quarterly results");
   track.push("Quarterly results versus the run-rate implied by the IPO valuation");
-  return {bands,minInv,maxRetailLots,sHNI,bHNI,fv,lossNote,pem,evm,impliedG,yearsToPeer,scen,baseG,baseExit,listing,pro,q,grades,questions,track,eps,lot};
+  return {bands,minInv,maxRetailLots,sHNI,bHNI,fv,lossNote,pem,evm,impliedG,yearsToPeer,priced,scen,baseG,baseExit,listing,pro,q,grades,questions,track,eps,lot};
 }
 
 /* ================= anchor book ================= */
@@ -2777,6 +2781,18 @@ function ocrNameClean(t){
     if(m){const amc=["ITI","DSP","UTI","SBI","JM","PGIM","HSBC","NAVI","LIC","BOI","AXIS","TATA","QUANT"].find(a=>a.length===m[1].length&&[...a].filter((ch,k)=>ch!==m[1][k]).length<=1);if(amc)w.splice(0,1,amc,m[2])}}
   return w.join(" ").replace(/[^A-Za-z0-9)&.]+$/,"").replace(/\s+([,.)])/g,"$1").trim();
 }
+// the valuation note when the issue is priced at or below its peers: the size of the discount and what explains it, from this IPO's own numbers
+function pricedHTML(Q){if(!Q)return "The issue is priced at or below the peer median P/E.";const pp=v=>nf(v,1)+"%";
+  const lead=Q.disc<0.05?`At the upper band it trades at <b>${nf(Q.pe,1)}x</b> earnings, in line with the peer median of <b>${nf(Q.pem,1)}x</b>`:`At the upper band it trades at <b>${nf(Q.pe,1)}x</b> earnings against a peer median of <b>${nf(Q.pem,1)}x</b>, a discount of <b>${nf(Q.disc*100,0)}%</b>`;
+  const worse=Q.cmp.filter(c=>c.d<-(c.k==="growth"?3:2)),better=Q.cmp.filter(c=>c.d>(c.k==="growth"?3:2));
+  const say=c=>`${c.l} ${pp(c.a)} vs peers’ ${pp(c.b)}`;
+  let why;
+  if(!Q.cmp.length)why=Q.disc<0.05?" so the price asks for no more growth than its peers deliver.":" so the price does not depend on beating peers. Add peer growth and ROE in the Peers tab to see whether the discount is earned.";
+  else if(worse.length&&!better.length)why=`. The discount looks earned rather than a bargain: ${worse.map(say).join("; ")}.`;
+  else if(better.length&&!worse.length)why=`, even though it does better on ${better.map(say).join("; ")}. ${Q.disc>=0.15?"That gap is the opportunity, if the numbers hold up.":"Fair to slightly cheap."}`;
+  else if(better.length&&worse.length)why=`. Mixed picture: stronger on ${better.map(say).join("; ")}, weaker on ${worse.map(say).join("; ")}.`;
+  else why=`, with ${Q.cmp.slice(0,2).map(say).join(" and ")} broadly level with peers${Q.disc>=0.15?", so the discount is worth asking about: is it the size, the sector or the promoter?":"."}`;
+  return lead+why+(Q.nPeers&&Q.nPeers<3?` <span class="small2">(Only ${Q.nPeers} listed peer${Q.nPeers>1?"s":""} with a P/E: read the median loosely.)</span>`:"")}
 // is this name written in capitals? (then words with small letters in it are OCR noise)
 function ocrCaps(n){const w=String(n||"").split(/\s+/).filter(x=>/[A-Za-z]{2,}/.test(x));return w.length>=2&&w.filter(x=>!/[a-z]/.test(x)).length>=w.length*0.55}
 function ocrCapsTidy(n){if(!ocrCaps(n))return n;const w=n.split(/\s+/).filter(x=>!/[a-z]/.test(x)||/^(?:of|and|the|for)$/.test(x));
@@ -3333,7 +3349,10 @@ function finalizeFin(cand){
    if(ys.length){const bad=ys.filter(y=>{const d=val("cfo",y)+val("cfi",y)+val("cff",y)-val("ncf",y);return Math.abs(d)>Math.max(0.06,Math.abs(val("ncf",y))*0.01+0.02*Math.max(Math.abs(val("cfo",y)),Math.abs(val("cfi",y)),Math.abs(val("cff",y)))*0.05)});
      recon.cf=bad.length?{ok:false,msg:`Operating + investing + financing cash flow doesn’t equal the net change in cash for ${bad.map(y=>"FY"+String(y).slice(2)).join(", ")} (cash flow p. ${pick.cfo.page}); check those figures against the RHP.`}:{ok:true,msg:`Operating + investing + financing cash flow equals the net change in cash for every year.`};
      if(recon.cf.ok===false)recon.ok=recon.ok===true?false:recon.ok;recon.msg=recon.msg+" "+recon.cf.msg}}
-  const get=(k,y)=>{const c=pick[k];if(!c||c.vals[y]==null)return null;return k==="epsd"?c.vals[y]:+(c.vals[y]/c.unit).toFixed(2)};
+  const get0=(k,y)=>{const c=pick[k];if(!c||c.vals[y]==null)return null;return k==="epsd"?c.vals[y]:+(c.vals[y]/c.unit).toFixed(2)};
+  // one cash-flow total missing (an unusual label, or a line split over two rows): work it out as net change in cash − the other two
+  const cfDer=[];const get=(k,y)=>{let x=get0(k,y);if(x==null&&/^cf[oif]$/.test(k)){const o=["cfo","cfi","cff"].filter(z=>z!==k).map(z=>get0(z,y));const n=get0("ncf",y);
+    if(n!=null&&o.every(z=>z!=null)){x=+(n-o[0]-o[1]).toFixed(2);cfDer.push(({cfo:"operating",cfi:"investing",cff:"financing"})[k]+" FY"+String(y).slice(2))}}return x};
   let payParts=false;
   const rows=years.map(y=>{const r={label:"FY"+String(y).slice(2)};["rev","ebitda","dep","fin","pat","nw","debt","cash","cfo","cfi","cff","capex","rec"].forEach(k=>r[k]=get(k,y));{const pb=get("pbt",y);if(pb!=null)r.pbt=pb}
     // working capital: inventories and trade payables (the payables line, or its two parts: MSME + other creditors)
@@ -3347,6 +3366,7 @@ function finalizeFin(cand){
     {const m=get("mat",y),pu=get("pur",y),iv=get("inv",y);if(r.rev!=null&&(m!=null||pu!=null))r.gp=+(r.rev-(m||0)-(pu||0)-(iv||0)).toFixed(2)}
     return r});
   const src={};Object.entries(pick).forEach(([k,c])=>src[k]=c.page);if(payParts&&pick.payA)src.pay=pick.payA.page;
+  if(cfDer.length){["cfo","cfi","cff"].forEach(k=>{if(!src[k]&&pick.ncf)src[k]=pick.ncf.page});recon.msg=(recon.msg||"")+` Worked out from the net change in cash (the line wasn’t found): ${cfDer.join(", ")}.`}
   const unitName={10:"₹ million",100:"₹ lakh",1:"₹ crore"}[pick.rev.unit]||"₹ million";
   const ly=years[years.length-1];
   // each line: ✓ when it is part of an identity that adds up, or the RHP repeats the same figures on another page;
@@ -4153,7 +4173,7 @@ function reportHTML(){
     <tr><td>Minimum application (₹)</td><td>${fin(X.minInv.lo)?nf(X.minInv.lo,0):"—"}</td><td>${fin(X.minInv.hi)?nf(X.minInv.hi,0):"—"}</td></tr></tbody></table>
     ${X.fv?`<h3 class="mh">Peer-Implied Value <span class="only">Only in IPOView</span></h3><div class="fvb">${tFairBar(T,X,640)}</div><p class="small2">Applying the listed peers’ median P/E (${xx(X.pem)}) to earnings gives ₹${nf(X.fv.pe,0)} a share${fin(X.fv.ev)?`; applying their median EV/EBITDA (${xx(X.evm)}) after adjusting for debt, cash and the fresh issue gives ₹${nf(X.fv.ev,0)}`:""}. The midpoint is ${X.fv.updown>=0?nf(X.fv.updown*100,0)+"% above":nf(-X.fv.updown*100,0)+"% below"} the upper band.</p>`:""}
     ${X.lossNote?`<div class="callout2"><b>Peer multiples don’t apply.</b> ${esc(W.company||"The company")} ${X.lossNote.loss?`made a loss in ${esc(lastFY())}`:"has no positive earnings to compare"}${X.lossNote.ebNeg?" and its EBITDA was negative":""}, so the peers’ P/E${X.lossNote.ebNeg?" and EV/EBITDA":""} can’t give it a value.${fin(X.lossNote.ps)&&fin(X.lossNote.psm)?` On sales instead: at the upper band it is valued at <b>${nf(X.lossNote.ps,1)}x</b> its latest revenue, against a peer median of <b>${nf(X.lossNote.psm,1)}x</b>${X.lossNote.ps>X.lossNote.psm?` (${nf(X.lossNote.ps/X.lossNote.psm,1)} times the peers)`:""}.`:""}</div>`:""}
-    ${fin(X.impliedG)?`<div class="callout2"><b>Growth already priced in.</b> ${X.impliedG>0?`To fall to the peer median P/E within three years, earnings must grow about <b>${pct(X.impliedG,0)} a year</b> with no change in price.${fin(X.yearsToPeer)?` At its historical profit growth, that takes about <b>${nf(X.yearsToPeer,1)} years</b>.`:""}`:"The issue is priced at or below the peer median P/E, so it doesn’t need above-peer growth to justify the price."}</div>`:""}
+    ${fin(X.impliedG)?`<div class="callout2"><b>${X.impliedG>0?"Growth already priced in.":X.priced&&X.priced.disc>=0.05?"Priced below its peers.":"Priced in line with peers."}</b> ${X.impliedG>0?`To fall to the peer median P/E within three years, earnings must grow about <b>${pct(X.impliedG,0)} a year</b> with no change in price.${fin(X.yearsToPeer)?` At its historical profit growth, that takes about <b>${nf(X.yearsToPeer,1)} years</b>.`:""}`:pricedHTML(X.priced)}</div>`:""}
     ${CD.length>1?peerTablesHTML(CD):""}
     ${foot()}</div>`}
   <div class="html2pdf__page-break"></div>
