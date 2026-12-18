@@ -613,6 +613,7 @@ nav.site .links a.cta .arr{display:inline-block;margin-left:6px;transition:trans
 .rep2 .t3{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}.rep2 .t3 th{color:#5A6B68;font-weight:700;text-align:right;padding:3px 4px;border-bottom:1.5px solid var(--c1)}.rep2 .t3 th:first-child,.rep2 .t3 td:first-child{text-align:left}.rep2 .t3 td{text-align:right;padding:3px 4px;border-bottom:1px solid #EEF2F1}
 .rep2 .mini-g{display:flex;align-items:center;gap:6px;margin-top:6px}.rep2 .mini-g p{margin:0;font-size:12.5px}
 .rep2 .q3{font-weight:500;opacity:.7;font-size:.86em}
+.rep2 .gsplit{margin-top:6px}
 .rep2 .kv2{list-style:none;padding:0!important;margin:0}.rep2 .kv2 li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #E1E7E6;padding:4px 0!important;margin:0!important}.rep2 .kv2 span{color:#5A6B68}.rep2 .kv2 b{text-align:right}
 .rep2 .stk{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .rep2 .ctr{display:flex;flex-direction:column;align-items:center}
@@ -4365,7 +4366,9 @@ function reportHTML(){
   <div class="rp">${head2(6,"Competitive Edge &amp; Due Diligence","How it stacks up, and what to ask")}
     ${aw.length?`<div class="stk">${aw.map((x,i)=>sticker(x[0],x[1],x[2],[-4,3,-2,4,-3,2][i%6])).join("")}</div>`:""}
     <div class="two">${CD.length>1?`<div class="box2 ctr">${radar(CD,290)}<div class="rlegend"><span><i style="background:#E0674A"></i>${esc(CD[0].name.slice(0,26))}</span><span><i style="background:#0E5A5F"></i>Peer median</span></div></div>`:`<div class="box2"><p class="small2">Add peers in the Competitive tab to see the radar.</p></div>`}
-    <div class="box2">${W.kpis.length?`<h4>Key Performance Indicators</h4><table class="t3 kpic">${`<tr><th>KPI</th>${CD.slice(0,4).map(c=>`<th>${esc(c.name.replace(/\s+(Limited|Ltd\.?)$/i,""))}</th>`).join("")}</tr>`}${W.kpis.slice(0,12).map(kp=>`<tr><td>${esc(kp.name.slice(0,70))}</td>${CD.slice(0,4).map(c=>{const val=num(kpiVal(kp,c));return `<td>${fin(val)?lk(nf(val,crDp(val)),kp.page):"—"}</td>`}).join("")}</tr>`).join("")}</table><p class="small2" style="margin-top:4px">${W.kpis.length>12?`First 12 of ${W.kpis.length} KPIs shown. `:""}As defined and reported in the RHP${D&&D.pkpi&&D.pkpi.page?` (p. ${D.pkpi.page})`:""}; rupee amounts in ₹ crore.</p>`:""}
+    ${(()=>{const dup=/^(?:Revenue(?:\s+from\s+Operations)?|Growth\s+in\s+Revenue.*|Revenue\s+Growth.*|Gross\s+(?:Profit\s+)?Margin.*|EBITDA(?:\s+Margin)?.*|PAT(?:\s+Margin)?.*|Profit\s+After\s+Tax.*|Net\s+Profit.*|Ro(?:E|NW)\b.*|Return\s+on\s+(?:Equity|Net\s+Worth|Capital\s+Employed).*|RoCE\b.*|Debt\s*\/\s*Equity.*|Gross\s+Profit.*)$/i;
+      const ks=W.kpis.filter(kp=>!dup.test(String(kp.name).replace(/\s*\((?:₹|%)[^)]*\)\s*$/,"").replace(/\s*\(FY\d{2}\)\s*$/,"").replace(/\s*\(%\)/,"").trim()));window.__kpiR={ks,hid:W.kpis.length-ks.length};return ""})()}
+    <div class="box2">${window.__kpiR.ks.length?`<h4>Key Performance Indicators</h4><table class="t3 kpic">${`<tr><th>KPI</th>${CD.slice(0,4).map(c=>`<th>${esc(c.name.replace(/\s+(Limited|Ltd\.?)$/i,""))}</th>`).join("")}</tr>`}${window.__kpiR.ks.slice(0,8).map(kp=>`<tr><td>${esc(kp.name.slice(0,70))}</td>${CD.slice(0,4).map(c=>{const val=num(kpiVal(kp,c));return `<td>${fin(val)?lk(nf(val,crDp(val)),kp.page):"—"}</td>`}).join("")}</tr>`).join("")}</table><p class="small2" style="margin-top:4px">${window.__kpiR.ks.length>8?`First 8 of ${window.__kpiR.ks.length} KPIs shown. `:""}${window.__kpiR.hid?`Revenue, margins, returns and leverage are in the Peer Comparison table, so they are not repeated here. `:""}As defined and reported in the RHP${D&&D.pkpi&&D.pkpi.page?` (p. ${D.pkpi.page})`:""}; rupee amounts in ₹ crore.</p>`:""}
       ${S.C.filter(c=>c.cat==="comp"&&c.g!=="n").length?`<h4 style="margin-top:12px">Versus the Peer Median <span class="vpm-fy">${esc(lastFY())}</span></h4><ul class="vpm">${S.C.filter(c=>c.cat==="comp"&&c.g!=="n").map(c=>`<li><div><b>${esc(c.name.replace(/ vs Peers$/,""))}</b><i class="g${c.g}">${{s:"Ahead",o:"In line",w:"Behind"}[c.g]}</i></div><small>${esc(c.shown.replace(/ median of (\d+)/," peer median (n=$1)"))}</small></li>`).join("")}</ul>`:""}</div></div>
     <div class="two"><div class="box2 qbox"><h4>Questions We’d Ask Management</h4><ol>${(X.questions.length?X.questions:["What will drive growth over the next three years?","How will the IPO proceeds change returns on capital?"]).map(q=>`<li>${esc(q)}</li>`).join("")}</ol></div>
     <div class="box2"><h4>What to Track After Listing</h4><ul class="checks">${X.track.slice(0,7).map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div></div>
@@ -4542,6 +4545,13 @@ function paginateReport(root){const rep=root&&root.querySelector(".rep2");if(!re
     if(top)nx.appendChild(top.cloneNode(true));if(h){const hc=h.cloneNode(true);const h2=hc.querySelector("h2");if(h2)h2.insertAdjacentHTML("beforeend",' <span class="contd">continued</span>');const k=hc.querySelector(".r-kick");if(k)k.remove();nx.appendChild(hc)}
     if(f)nx.appendChild(f.cloneNode(true));pg.after(nx);pg._cont=nx;return nx};
   const putFirst=(nx,el)=>{const first=content(nx)[0];nx.insertBefore(el,first||nx.querySelector(":scope > .r-foot"))};
+  // a two/three-column block too tall for what is left: move the last pieces of its tallest column to the next page
+  const splitGrid=(el,nx,lim)=>{const cols=[...el.children].filter(c=>c.nodeType===1);if(cols.length<2)return false;
+    // only a column that runs past the page bottom gives up pieces, and never its last one
+    const top0=el.parentElement.getBoundingClientRect().top;const endOf=c=>{const l=c.lastElementChild;return l?l.getBoundingClientRect().bottom-top0:0};
+    const tall=cols.filter(c=>c.children.length>=2&&endOf(c)>lim).sort((a,b)=>endOf(b)-endOf(a))[0];if(!tall)return false;
+    const kids=[...tall.children];if(kids.length<2)return false;let sh=tall._gs;if(!sh){const wrap=document.createElement("div");wrap.className="gsplit";sh=tall.cloneNode(false);wrap.appendChild(sh);putFirst(nx,wrap);tall._gs=sh}
+    sh.insertBefore(kids[kids.length-1],sh.firstChild);const nk=[...tall.children];const l=nk[nk.length-1];if(l&&nk.length>1&&/^H[2-6]$/.test(l.tagName))sh.insertBefore(l,sh.firstChild);return true};
   const split=(el,nx)=>{const it=items(el);if(it.length<2)return false;let cc=el._cc;
     if(!cc){cc=el.cloneNode(false);if(el.tagName==="TABLE"){if(el.tHead)cc.appendChild(el.tHead.cloneNode(true));else{const hr=[...el.rows].find(r=>r.querySelector("th"));if(hr)cc.appendChild(hr.cloneNode(true))}cc.appendChild(document.createElement("tbody"))}
       putFirst(nx,cc);el._cc=cc}
@@ -4554,6 +4564,7 @@ function paginateReport(root){const rep=root&&root.querySelector(".rep2");if(!re
     while(over(pg)&&guard++<200){const bl=content(pg);if(!bl.length)break;const nx=contPage(pg);if(!pages.includes(nx))pages.splice(pi+1,0,nx);
       const last=bl[bl.length-1];if(bl.length===1){if(!split(last,nx))break;continue}
       if(items(last).length>=2&&last.offsetTop<limit(pg)-60){split(last,nx);continue}
+      {const prevB=bl[bl.length-2];const used=prevB?prevB.offsetTop+prevB.offsetHeight:0;if(last.matches(".two,.three")&&used<limit(pg)*0.4&&splitGrid(last,nx,limit(pg)))continue}
       putFirst(nx,last)}
     // no heading left alone at the foot of a page
     if(pg._cont){const bl=content(pg);const l=bl[bl.length-1];if(l&&l.matches("h3,.mh")&&bl.length>1)putFirst(pg._cont,l)}}
