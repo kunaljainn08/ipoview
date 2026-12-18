@@ -2060,7 +2060,7 @@ async function loadFund(sym){const S=await siteData();const it=S.fund&&S.fund.it
   let j;try{const res=await fetch(it.f,{cache:"no-store"});if(!res.ok)return null;j=await res.json()}catch(e){console.warn(e);return null}
   const r={id:newRid(),name:j.name||it.n||sym,sym,kind:"xbrl",byBasis:{},man:{},price:"",priceDate:"",industry:j.industry||it.i||"",auto:true};
   for(const [basis,ys] of Object.entries(j.bases||{})){const y=ys&&ys[0];if(!y||!y.x)continue;const prev=ys[1];
-    const o={file:`NSE ${y.filing||"filing"}, ${y.fy}`,kind:"xbrl",warn:(y.warn||[]).map(t=>t.replace(/\bRs /g,"₹")),name:r.name,symbol:sym,sym,basis,fy:y.fy,x:{...y.x},filed:y.filed,sourceUrl:y.source};
+    const o={file:`${j.mk==="bse"?"BSE":"NSE"} ${y.filing||"filing"}, ${y.fy}`,kind:"xbrl",warn:(y.warn||[]).map(t=>t.replace(/\bRs /g,"₹")),name:r.name,symbol:sym,sym,basis,fy:y.fy,x:{...y.x},filed:y.filed,sourceUrl:y.source};
     if(!fin(o.x.revP)&&prev&&prev.x&&fin(prev.x.rev)&&+String(prev.fy).slice(2)===+String(y.fy).slice(2)-1){o.x.revP=prev.x.rev;o.revPFrom=prev.fy}
     // listed during the year: only a part-year filing on NSE. Its margins and balance sheet are fair to compare;
     // amounts, growth, returns and P/E are not (they would need the year doubled up, which is a guess)

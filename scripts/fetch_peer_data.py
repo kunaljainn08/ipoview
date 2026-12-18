@@ -80,6 +80,37 @@ def first_csv_in_zip(blob):
 
 
 # ---------------------------------------------------------------- prices
+def fetch_bse_manual(cli, manual):
+    """Closing prices for the BSE-only companies in data/manual.json, from the latest BSE bhavcopy (matched by ISIN or scrip code)."""
+    want = {}
+    for sym, m in manual.items():
+        p = m.get("price") or {}
+        if p.get("isin") or p.get("bse"):
+            want[sym] = (p.get("isin", ""), str(p.get("bse", "")))
+    if not want:
+        return {}
+    for d in weekdays_back(6):
+        ymd = d.strftime("%Y%m%d")
+        url = f"https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_{ymd}_F_0000.CSV"
+        try:
+            rows = read_csv(cli.get(url, referer="https://www.bseindia.com/").decode("utf-8", "replace"))
+        except Exception as e:  # noqa: BLE001
+            log(f"BSE bhavcopy {ymd} (hand-added companies): not available ({type(e).__name__})")
+            continue
+        out = {}
+        for r in rows:
+            for sym, (isin, code) in want.items():
+                if (isin and r.get("ISIN") == isin) or (code and str(r.get("FinInstrmId", "")) == code):
+                    try:
+                        out[sym] = {"c": float(r["ClsPric"]), "d": d.isoformat()}
+                    except (KeyError, ValueError):
+                        pass
+        if out:
+            log(f"BSE bhavcopy {ymd}: prices for {len(out)} hand-added companies")
+            return out
+    return {}
+
+
 def fetch_prices(cli, since=None):
     """Latest NSE bhavcopy (UDiFF format), else BSE, newer than `since`. Returns dict or None."""
     for d in weekdays_back(8):
@@ -642,9 +673,13 @@ def main():
     except Exception:  # noqa: BLE001
         pass
     if prices:
+        bse = fetch_bse_manual(cli, manual)
         for sym, m in manual.items():
             if m.get("price") and sym not in prices["prices"]:
-                prices["prices"][sym] = m["price"]
+                pr = dict(m["price"])
+                if sym in bse:
+                    pr.update(bse[sym])
+                prices["prices"][sym] = pr
     if prices:
         with open(os.path.join(DATA, "prices.json"), "w", encoding="utf-8") as f:
             json.dump(prices, f, ensure_ascii=False, separators=(",", ":"))
