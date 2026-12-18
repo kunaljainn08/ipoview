@@ -20,6 +20,27 @@
     "ex": "BSE",
     "d": "2026-12-10"
    }
+  },
+  "KALYANICAST": {
+   "item": {
+    "n": "Kalyani Cast-Tech Limited (BSE SME)",
+    "i": "Capital Goods",
+    "ck": "2026-12-18T15:30+05:30",
+    "fy": "FY26",
+    "b": "C",
+    "f": "data/fund/KALYANICAST.json",
+    "r": 150,
+    "x": "bse"
+   },
+   "price": {
+    "c": 990.0,
+    "isin": "INE0N6U01018",
+    "n": "KALYANI CAST-TECH LTD",
+    "s": "BSE SME",
+    "ex": "BSE",
+    "d": "2026-12-18",
+    "bse": "544023"
+   }
   }
  }
 }
