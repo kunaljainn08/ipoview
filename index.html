@@ -3322,11 +3322,11 @@ function deriveOffer(){
   if(fin(P)&&F.ofsShares&&F.ofsShares.v&&(!fin(num(W.offer.ofs))||W.offer.ofsDerived)){W.offer.ofs=+(F.ofsShares.v*P/1e7).toFixed(2);W.offer.ofsDerived=true}
   if(fin(P)&&D.shares&&!D.shares.freshSh&&fin(num(W.offer.fresh))){W.offer.shares=+(D.shares.pre+num(W.offer.fresh)/P).toFixed(4)}
   if(fin(P)&&!fin(num(W.offer.shares))&&D.shares==null&&D.fin){const SH=extractShares(D.pages,D.sec,F,D.fin);if(SH){D.shares=SH;W.offer.shares=+SH.post.toFixed(4)}}
-  // post-issue promoter holding: estimate it when the RHP leaves it blank ([●])
-  const PM=D.prom;const postSh=num(W.offer.shares);
-  if(PM&&!fin(num(PM.post))&&fin(postSh)&&postSh>0&&(!fin(num(W.offer.promPost))||W.offer.promPostDerived)){
-    let ps=PM.shares||(D.shares&&fin(PM.pre)?PM.pre/100*D.shares.pre*1e7:null);
-    if(ps){ps-=(F.promOfs||0)+(F.promOfsAmt&&fin(P)&&P>0?F.promOfsAmt*1e7/P:0);const v2=ps/(postSh*1e7)*100;if(v2>0&&v2<=100){W.offer.promPost=+v2.toFixed(2);W.offer.promPostDerived=true}}}
+  // post-issue promoter holding when the RHP leaves it blank ([●]): exact share arithmetic only (promPostCalc). An estimate
+  // left over from an earlier version (post = pre, or above pre) is cleared rather than kept
+  if(W.offer.promPostDerived&&!W.offer.promPostHow)W.offer.promPost=null;
+  // the exact share arithmetic replaces the estimate whenever the counts are known
+  setPromPost();
 }
 
 /* ================= position-aware table reading ================= */
@@ -3604,6 +3604,10 @@ function extractCapStructure(pages,from,to){
   m=flat.match(/AUTHORI[SZ]ED SHARE CAPITAL[^0-9]{0,120}?([\d,]{6,})\s*Equity Shares/i);if(m)C.authorised=num(m[1]);
   m=flat.match(/Fresh Issue of (?:up to )?(?:\[[●•]\]|[\d,]+) Equity Shares?[^]{0,140}?aggregating up to\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)\s*(million|crore|lakh|billion)/i);if(m)C.fresh=toCr(m[1],m[2]);
   m=flat.match(/Offer for Sale of (?:up to )?(?:\[[●•]\]|[\d,]+) Equity Shares?[^]{0,140}?aggregating (?:up )?to\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)\s*(million|crore|lakh|billion)/i);if(m)C.ofs=toCr(m[1],m[2]);
+  // share counts of the offer, and who sells: for the post-issue promoter holding when the RHP prints it as [●]
+  m=flat.match(/Offer for Sale of (?:up to )?([\d,]{4,}) Equity Shares/i);if(m)C.ofsShares=num(m[1]);
+  m=flat.match(/Fresh (?:Issue|Offer) of (?:up to )?([\d,]{4,}) Equity Shares/i);if(m)C.freshShares=num(m[1]);else if(/Offer for Sale/i.test(flat)&&!/Fresh (?:Issue|Offer) of/i.test(flat))C.freshShares=0;
+  C.promSellersOnly=/Promoter Selling Shareholders?\b/i.test(flat)&&!/\b(?:Investor|Other|Individual|Corporate|Non[- ]Promoter|Public)\s+Selling\s+Shareholders?\b/i.test(flat);
   m=flat.match(/(?:our Company has|there are)\s+([\d,]+)\s+(?:equity\s+)?Shareholders/i);if(m)C.nHolders=num(m[1]);
   const NW="(?:(?![0-9]{1,2}[.)](?:\\s|$))[A-Z0-9][A-Za-z0-9.&'’()\\-]*|&)";
   const ROW=new RegExp("(?:^|\\s)(?:\\d{1,2}[.)]\\s+)?((?:"+NW+"\\s+){0,7}(?:[A-Z][A-Za-z.&'’()\\-]*|\\((?:HUF|[A-Z][A-Za-z ]{0,20})\\)))\\s+([\\d,]{3,})\\s+(\\d{1,3}\\.\\d{1,2}|Negligible|Neg\\.)(?=\\s|%|$)","g");
@@ -3635,7 +3639,9 @@ function extractCapStructure(pages,from,to){
     if(best){i=best.at;if(best.pt)C.promTotal=best.pt;C.promoters=best.rows.slice(0,60);C.promPage=pageOf(i)}}
   // shareholders holding 1% or more (as on the date of the document)
   i=flat.search(/holding 1% or more of the (?:paid[- ]up|issued|subscribed)/i);
-  if(i>=0){let seg=flat.slice(i,i+2500);const e=seg.search(/\bTotal\b/);if(e>0)seg=seg.slice(0,e);C.holders=rowsIn(seg).filter(r=>!holderJunk(r.name)).slice(0,25);C.holdersPage=pageOf(i)}
+  if(i>=0){let seg=flat.slice(i,i+2500);const e=seg.search(/\bTotal\b|\(b\)\s*Set forth|as (?:of|on) ten days prior/i);if(e>0)seg=seg.slice(0,e);
+    // the same table repeated for ten days ago, one and two years ago: each holder once, as on the date of the RHP
+    const seen=new Set();C.holders=rowsIn(seg).filter(r=>!holderJunk(r.name)).filter(r=>{const k=r.name.toLowerCase().replace(/[^a-z]/g,"");if(seen.has(k))return false;seen.add(k);return true}).slice(0,25);C.holdersPage=pageOf(i)}
   // weighted average cost of acquisition for promoters / selling shareholders
   i=flat.search(/(?:Weighted )?average cost of acquisition (?:at which (?:the )?(?:specified securities|Equity Shares) were acquired )?(?:of (?:Equity Shares (?:by|of) )?|per Equity Share (?:by|of) |by |for (?:the )?)?(?:our )?Promoters?/i);
   if(i>=0){let seg=flat.slice(i,i+3000);const e=seg.search(/As certified|Note[s]?:|\(The remainder|\d{1,2}\.\s+Weighted average cost of acquisition of all/i);if(e>200)seg=seg.slice(0,e);
@@ -3649,6 +3655,29 @@ function extractCapStructure(pages,from,to){
 // a "holder" name that is really a table fragment: totals, allotment types, dates
 function holderJunk(n){n=String(n||"");return /^\d{3,4}\b(?!\s+ONE)/.test(n)||/\b(?:Applicable|Total|Bonus|Allotment|Allotted|Transfer(?:red)?|Subscription|Consideration|Acquired|Rights? Issue|Private Placement|Gift)\b/i.test(n)||!/[A-Za-z]{2,}/.test(n)}
 function capNow(){return W.capDoc||(D&&D.cap)||null}
+// post-issue promoter holding when the RHP leaves it as [●]: promoter shares less the shares they sell, over the
+// post-issue share count. Only when the sellers are surely the promoters (they own all of it, or only a "Promoter Selling
+// Shareholder" is named); otherwise it stays blank for the user to fill from the Prospectus.
+function promPostCalc(){const C=capNow();const F=D&&D.F||{};
+  const pre=C&&fin(C.preShares)?C.preShares:D&&D.shares&&fin(D.shares.pre)?D.shares.pre*1e7:null;if(!fin(pre)||pre<=0)return null;
+  // the promoter share count must be the one behind the pre-issue % on the card (promoters only, or promoters and group,
+  // whichever the card shows): a count that doesn't match it is not used, the % itself gives the count
+  const pp=num(W.offer.promPre);const ok=x=>fin(x)&&x>0&&(!fin(pp)||Math.abs(x/pre*100-pp)<0.5);
+  const pSh=C&&C.promTotal&&ok(C.promTotal.shares)?C.promTotal.shares:D&&D.prom&&ok(D.prom.shares)?D.prom.shares:fin(pp)?pp/100*pre:null;if(!fin(pSh))return null;
+  const ofsSh=C&&fin(C.ofsShares)?C.ofsShares:F.ofsShares&&fin(F.ofsShares.v)?F.ofsShares.v:null;
+  const P=num(W.offer.price);let fresh=C&&fin(C.freshShares)?C.freshShares:F.freshShares&&fin(F.freshShares.v)?F.freshShares.v:null;
+  if(fresh==null&&fin(num(W.offer.fresh))&&fin(P)&&P>0)fresh=num(W.offer.fresh)*1e7/P;if(fresh==null)return null;
+  const all=fin(pp)&&pp>=99.99||C&&C.promSellersOnly||F.allPromSellers;
+  // shares the promoters sell: the RHP's count; all of the offer for sale when only promoters sell (in shares, or ₹ ÷ price);
+  // none when there is no offer for sale at all. A promoter's part of a mixed offer that the RHP doesn't give stays unknown.
+  const ofsCr=num(W.offer.ofs);const noOfs=(fin(ofsCr)&&ofsCr===0||F.ofs&&F.ofs.v===0||C&&C.ofsShares===0)&&!fin(ofsSh);
+  let sold=null;if(all&&fin(ofsSh))sold=ofsSh;else if(all&&fin(ofsCr)&&ofsCr>0&&fin(P)&&P>0)sold=ofsCr*1e7/P;
+  else if((F.promOfs||0)>0||(F.promOfsAmt||0)>0)sold=(F.promOfs||0)+(F.promOfsAmt&&fin(P)&&P>0?F.promOfsAmt*1e7/P:0);else if(noOfs)sold=0;
+  if(sold==null)return null;const v=(pSh-sold)/(pre+fresh)*100;
+  // promoters selling or new shares can only lower their holding
+  return v>0&&v<=100&&(!fin(pp)||v<=pp+0.01)?{v:+v.toFixed(2),how:`(${nf(pSh,0)} − ${nf(sold,0)} sold) ÷ ${nf(pre+fresh,0)} shares`}:null}
+function setPromPost(){if(fin(num(W.offer.promPost))&&!W.offer.promPostDerived)return;if(D&&D.prom&&fin(num(D.prom.post)))return;const r=promPostCalc();
+  if(r){W.offer.promPost=r.v;W.offer.promPostDerived=true;W.offer.promPostHow=r.how}else if(W.offer.promPostDerived){W.offer.promPost=null;W.offer.promPostHow=null}}
 function applyCap(){
   const C=capNow();if(!C)return;
   if(fin(C.preShares)){const pre=C.preShares/1e7;if(D){if(!D.shares||!/capital structure/.test(D.shares.how||"")){D.shares={pre,post:pre,page:C.prePage,how:W.capDoc?"capital structure document":"capital structure",freshSh:0}}}
@@ -3656,10 +3685,12 @@ function applyCap(){
   if(!fin(num(W.offer.fresh))&&fin(C.fresh))W.offer.fresh=C.fresh;
   if(!fin(num(W.offer.ofs))&&fin(C.ofs))W.offer.ofs=C.ofs;
   if(!C.promTotal&&fin(C.promStated))C.promTotal={shares:fin(C.preShares)?Math.round(C.preShares*C.promStated/100):null,pct:C.promStated,stated:true};
+  if(!C.promTotal&&(C.promoters||[]).length&&fin(C.preShares)){const sh=C.promoters.reduce((a,r)=>a+(r.shares||0),0);if(sh>0&&sh<=C.preShares*1.001)C.promTotal={shares:sh,pct:+(sh/C.preShares*100).toFixed(2)}}
   if(C.promTotal&&!fin(num(W.offer.promPre)))W.offer.promPre=C.promTotal.pct;
   if(D&&C.promTotal&&D.prom&&D.prom.how==="text"&&Math.abs(D.prom.pre-C.promTotal.pct)>1.5){D.prom={pre:C.promTotal.pct,post:null,shares:C.promTotal.shares,how:"capital structure",page:C.promPage};W.offer.promPre=C.promTotal.pct;W.offer.promPostDerived=true;W.offer.promPost=null}
   if(D&&C.promTotal&&!D.prom)D.prom={pre:C.promTotal.pct,post:null,shares:C.promTotal.shares,how:"capital structure",page:C.promPage};
   if(D)deriveOffer();
+  setPromPost();
 }
 async function loadCap(file){const st=$("cStatus"),st2=$("cStatus2");const say=t=>{if(st)st.textContent=t;if(st2)st2.textContent=t};say("Reading "+file.name+"…");
   try{if(!window.pdfjsLib)throw new Error("The PDF reader could not load.");pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -4672,7 +4703,7 @@ function renderWbOut(){
   <div class="kpis"><div class="kpi"><span>Revenue CAGR</span><b>${pct(A.cagr)}</b></div><div class="kpi"><span>PAT CAGR</span><b>${pct(A.patCagr)}</b></div><div class="kpi"><span>Cash conversion</span><b>${pct(A.cfoConv,0)}</b><small>CFO ÷ EBITDA, all years</small></div></div>
   </div>
   <div class="box"><h4>Offer Structure</h4>
-    <div class="kpis"><div class="kpi"><span>Total offer</span><b>${fin(A.total)&&A.total>0?cr(A.total,0):"—"}</b>${fin(A.total)?"":"<small>enter fresh issue and OFS</small>"}</div><div class="kpi"><span>Fresh issue share</span><b class="${fin(A.freshShare)&&A.freshShare<0.25?"bad":""}">${pct(A.freshShare,0)}</b><small>money to the company</small></div><div class="kpi"><span>Promoter stake</span><b>${fin(A.promPre)?nf(A.promPre,1)+"%":"—"} → ${fin(A.promPost)?nf(A.promPost,1)+"%":"—"}</b></div></div>
+    <div class="kpis"><div class="kpi"><span>Total offer</span><b>${fin(A.total)&&A.total>0?cr(A.total,0):"—"}</b>${fin(A.total)?"":"<small>enter fresh issue and OFS</small>"}</div><div class="kpi"><span>Fresh issue share</span><b class="${fin(A.freshShare)&&A.freshShare<0.25?"bad":""}">${pct(A.freshShare,0)}</b><small>money to the company</small></div><div class="kpi"><span>Promoter stake</span><b>${fin(A.promPre)?nf(A.promPre,1)+"%":"—"} → ${fin(A.promPost)?nf(A.promPost,1)+"%":"—"}</b>${W.offer.promPostDerived&&W.offer.promPostHow&&fin(A.promPost)?`<small>post-issue calculated: ${esc(W.offer.promPostHow)}</small>`:!fin(A.promPost)&&fin(A.promPre)?`<small>post-issue not in the RHP: enter it from the Prospectus</small>`:""}</div></div>
     ${fin(A.freshShare)&&A.freshShare<0.5?`<div class="callout">Most of this offer is an offer for sale. That money goes to selling shareholders, not into the business. Check who is selling and at what cost they acquired their shares (in the DRHP’s summary).</div>`:""}
   </div>`;
 }
