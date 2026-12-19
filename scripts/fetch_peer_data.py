@@ -346,6 +346,20 @@ def parse_xbrl(blob, half=False):
          "inv": cr(num(["ChangesInInventoriesOfFinishedGoodsWorkInProgressAndStockInTrade"], cy)),
          "eps": num(["DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations", "DilutedEarningsLossPerShareFromContinuingOperations", "DilutedEarningsPerShare"], cy),
          "cap": cr(num(["PaidUpValueOfEquityShareCapital"], cy)), "fv": num(["FaceValueOfEquityShareCapital"], cy)}
+    # excise duty: alcobev (and similar) companies file it as an "other expenses" line described as excise duty, on the
+    # DetailsOfOtherExpensesAxis. Revenue from operations includes it, so the page compares these companies net of excise
+    def excise(c):
+        if not c:
+            return None
+        v = num(["ExciseDuty", "ExciseDutyOnSales", "ExciseDutyOnSaleOfGoods"], c)
+        if v is not None:
+            return v
+        ids = {f["c"].get("id") for f in facts.get("DescriptionOfOtherExpenses", [])
+               if re.search(r"excise", f["v"] or "", re.I) and f["c"].get("s") == c.get("s") and f["c"].get("e") == c.get("e")}
+        vals = [float(f["v"]) for f in facts.get("OtherExpenses", []) if f["c"].get("id") in ids and f["v"] != "" and isnum(f["v"])]
+        return sum(vals) if vals else None
+    x["ed"] = cr(excise(cy))
+    x["edP"] = cr(excise(py)) if py else None
     if bank:
         x["pbe"] = cr(num(["ProfitBeforeExtraordinaryItemsAndTax", "ProfitLossFromOrdinaryActivitiesBeforeTax"], cy))
         x["pbt"] = cr(num(["ProfitLossFromOrdinaryActivitiesBeforeTax", "ProfitBeforeExtraordinaryItemsAndTax"], cy))
@@ -392,6 +406,9 @@ def parse_xbrl(blob, half=False):
 
 
 # ---------------------------------------------------------------- companies
+XV = 2
+
+
 def fsafe(sym):
     return re.sub(r"[^A-Za-z0-9]", "_", sym)
 
@@ -468,14 +485,15 @@ def update_company(cli, sym, meta):
         for p in picked:
             fy = fy_label(p["to"])
             o = prev.get((p["basis"], fy))
-            if not (o and o.get("source") == p["xbrl"]):
+            # XV: version of what is read from a filing; files read by an older version are read again (2: excise duty)
+            if not (o and o.get("source") == p["xbrl"] and o.get("xv", 1) >= XV):
                 tried += 1
                 try:
                     blob = cli.get(p["xbrl"], referer="https://www.nseindia.com/", tries=2)
                     fig = parse_xbrl(blob)
                     o = {"fy": fig["fy"], "periodEnd": fig["periodEnd"], "basis": p["basis"], "filed": p["filed"],
                          "filing": ("Integrated filing" + (" (revised)" if p["revision"] else "")) if p["integ"] else ("Q4 filing" if p["q4"] else "Annual filing"),
-                         "source": p["xbrl"], "x": fig["x"], "warn": fig["warn"], "xname": fig["name"]}
+                         "source": p["xbrl"], "x": fig["x"], "warn": fig["warn"], "xname": fig["name"], "xv": XV}
                 except Exception as e:  # noqa: BLE001
                     if "no full-year" in str(e):
                         nofull += 1

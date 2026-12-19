@@ -1323,7 +1323,7 @@ function analyse(){
     const pr=i>0?v(Y[i-1],"rev"):null;const ebit=fin(eb)?eb-(dep||0):null;
     // net worth at or below zero: return on equity, return on capital and debt/equity mean nothing (n.m.), never −96% or 405%
     const nwBad=fin(nw)&&nw<=0;
-    return {label:y.label,nwNeg:nwBad,growth:i>0&&fin(pr)&&pr>0&&fin(rev)?rev/pr-1:null,gm:div(gp,rev),ebm:div(eb,rev),patm:div(pat,rev),roe:nwBad?null:div(pat,nw),roce:nwBad||(fin(nw)&&nw+(debt||0)<=0)?null:div(ebit,fin(nw)?nw+(debt||0):null),de:nwBad?null:div(debt,nw),netDebt:fin(debt)?debt-(cash||0):null,icr:div(ebit,fc),cfoE:div(cfo,eb),recDays:fin(rec)&&fin(rev)&&rev>0?rec/rev*365:null,ebit};
+    return {label:y.label,nwNeg:nwBad,growth:i>0&&fin(pr)&&pr>0&&fin(rev)?rev/pr-1:null,gm:div(gp,rev),ebm:div(eb,rev),patm:div(pat,rev),roe:nwBad?null:div(pat,nw),roce:nwBad||(fin(nw)&&nw+(debt||0)<=0)?null:div(ebit,fin(nw)?nw+(debt||0):null),de:nwBad?null:div(debt,nw),netDebt:fin(debt)?debt-(cash||0):null,icr:div(ebit,fc),cfoE:div(cfo,eb),recDays:fin(rec)&&fin(rev)&&rev>0?rec/(fin(v(y,"revG"))?v(y,"revG"):rev)*365:null,ebit};
   });
   const r0=v(F0,"rev"),rL=v(L,"rev");
   const cagr=n>1&&fin(r0)&&fin(rL)&&r0>0&&rL>0?Math.pow(rL/r0,1/(n-1))-1:null;
@@ -1995,7 +1995,10 @@ function parseResultsPdf(grid,texts,file,want){want=want||"Consolidated";
     if(pick!=null){x.te=bs.vals.te&&bs.vals.te[pick]!=null?bs.vals.te[pick]/bu:null;x.borr=bs.vals.borr&&bs.vals.borr[pick]!=null?bs.vals.borr[pick]/bu:(bs.vals.te?0:null);x.cash=bs.vals.cash&&bs.vals.cash[pick]!=null?bs.vals.cash[pick]/bu:null;out.bsPage=bs.page}}
   if(!fin(x.te)&&fin(x.cap)&&fin(x.oe)){x.te=x.cap+x.oe;x.teHow="share capital + other equity in the results"}
   out.x=x;return finishResult(out)}
-function finishResult(out){const x={...out.x};const man=out.man||{};["te","borr","cash"].forEach(k=>{if(fin(num(man[k])))x[k]=num(man[k])});const r2=v2=>fin(v2)?+v2.toFixed(2):null;
+function finishResult(out){const x={...out.x};
+  // revenue net of excise duty when the filing gives it (alcobev and the like), so peers compare on the same basis as
+  // the IPO; growth only when last year's excise is known too, never gross against net
+  if(fin(x.ed)&&x.ed>0&&fin(x.rev)&&x.ed<x.rev){x.revG=x.rev;x.rev=x.rev-x.ed;x.revP=fin(x.revP)&&fin(x.edP)&&x.edP<x.revP?x.revP-x.edP:null;out.net=true}const man=out.man||{};["te","borr","cash"].forEach(k=>{if(fin(num(man[k])))x[k]=num(man[k])});const r2=v2=>fin(v2)?+v2.toFixed(2):null;
   const ebit=fin(x.pbe)?x.pbe+(x.fin||0):fin(x.pbt)?x.pbt+(x.fin||0):null;const ebitda=fin(x.ebitda)&&!fin(x.dep)?x.ebitda:fin(ebit)&&fin(x.dep)?ebit+x.dep-(x.oi||0):null;
   out.m={rev:r2(x.rev),pbtm:fin(x.pbt)&&fin(x.rev)&&x.rev>0?r2(x.pbt/x.rev*100):null,growth:fin(x.rev)&&fin(x.revP)&&x.revP>0?r2((x.rev/x.revP-1)*100):null,ebm:fin(ebitda)&&x.rev>0?r2(ebitda/x.rev*100):null,patm:fin(x.pat)&&x.rev>0?r2(x.pat/x.rev*100):null,
     roe:fin(x.pat)&&fin(x.te)&&x.te>0?r2(x.pat/x.te*100):null,roce:fin(ebit)&&fin(x.te)&&fin(x.borr)&&(x.te+x.borr)>0?r2(ebit/(x.te+x.borr)*100):null,de:fin(x.borr)&&fin(x.te)&&x.te>0?r2(x.borr/x.te):null,
@@ -2031,6 +2034,11 @@ function parseResultsXbrl(xml,file,want){want=want||"Consolidated";const out={fi
     pbe:cr(num2(["ProfitBeforeExceptionalItemsAndTax"],cy)),pbt:cr(num2(["ProfitBeforeTax"],cy)),pat:cr(num2(["ProfitLossForPeriod","ProfitLossForThePeriod","ProfitLossForPeriodFromContinuingOperations"],cy)),
     mat:cr(num2(["CostOfMaterialsConsumed"],cy)),pur:cr(num2(["PurchasesOfStockInTrade"],cy)),inv:cr(num2(["ChangesInInventoriesOfFinishedGoodsWorkInProgressAndStockInTrade"],cy)),
     eps:num2(["DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations","DilutedEarningsLossPerShareFromContinuingOperations","DilutedEarningsPerShare"],cy),cap:cr(num2(["PaidUpValueOfEquityShareCapital"],cy)),fv:num2(["FaceValueOfEquityShareCapital"],cy)};
+  // excise duty filed as an "other expenses" line described as excise (alcobev): revenue is compared net of it
+  {const exc=c=>{if(!c)return null;const d=num2(["ExciseDuty","ExciseDutyOnSales","ExciseDutyOnSaleOfGoods"],c);if(d!=null)return d;
+     const ids=new Set((facts.DescriptionOfOtherExpenses||[]).filter(f=>/excise/i.test(f.v||"")&&f.c.s===c.s&&f.c.e===c.e).map(f=>f.c.id));
+     const vs=(facts.OtherExpenses||[]).filter(f=>ids.has(f.c.id)&&f.v!==""&&isFinite(+f.v)).map(f=>+f.v);return vs.length?vs.reduce((a,b)=>a+b,0):null};
+   x.ed=cr(exc(cy));x.edP=py?cr(exc(py)):null}
   if(bank){x.pbe=cr(num2(["ProfitBeforeExtraordinaryItemsAndTax","ProfitLossFromOrdinaryActivitiesBeforeTax"],cy));x.pbt=cr(num2(["ProfitLossFromOrdinaryActivitiesBeforeTax","ProfitBeforeExtraordinaryItemsAndTax"],cy));
     x.pat=cr(num2(["ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates","ProfitLossForThePeriod","ProfitLossForPeriod"],cy));x.eps=num2(["DilutedEarningsPerShareAfterExtraordinaryItems","DilutedEarningsPerShareBeforeExtraordinaryItems"],cy);x.fin=x.dep=x.oi=null}
   x.te=cr(num2(["Equity","EquityAttributableToOwnersOfParent","TotalEquity"],cy,true));
@@ -2124,7 +2132,7 @@ async function loadFund(sym){const S=await siteData();const it=S.fund&&S.fund.it
   const r={id:newRid(),name:j.name||it.n||sym,sym,kind:"xbrl",byBasis:{},man:{},price:"",priceDate:"",industry:j.industry||it.i||"",auto:true};
   for(const [basis,ys] of Object.entries(j.bases||{})){const y=ys&&ys[0];if(!y||!y.x)continue;const prev=ys[1];
     const o={file:`${j.mk==="bse"?"BSE":"NSE"} ${y.filing||"filing"}, ${y.fy}`,kind:"xbrl",warn:(y.warn||[]).map(t=>t.replace(/\bRs /g,"₹")),name:r.name,symbol:sym,sym,basis,fy:y.fy,x:{...y.x},filed:y.filed,sourceUrl:y.source};
-    if(!fin(o.x.revP)&&prev&&prev.x&&fin(prev.x.rev)&&+String(prev.fy).slice(2)===+String(y.fy).slice(2)-1){o.x.revP=prev.x.rev;o.revPFrom=prev.fy}
+    if(!fin(o.x.revP)&&prev&&prev.x&&fin(prev.x.rev)&&+String(prev.fy).slice(2)===+String(y.fy).slice(2)-1){o.x.revP=prev.x.rev;o.x.edP=prev.x.ed;o.revPFrom=prev.fy}
     // listed during the year: only a part-year filing on NSE. Its margins and balance sheet are fair to compare;
     // amounts, growth, returns and P/E are not (they would need the year doubled up, which is a guess)
     if(y.months&&y.months<11){o.part=y.months;o.fy=String(y.fy).replace(/^H1FY/,"H1 FY").replace(/^(\d+)mFY/,"$1 months FY");o.file=`NSE part-year filing, ${o.fy} (${y.months} months)`;o.x.eps=null;o.x.revP=null}
@@ -2583,6 +2591,9 @@ function peerTablesHTML(CD){const mets=METRICS.filter(([k])=>CD.some(c=>fin(c.v[
   const pd=[...new Set(R.map(r=>r.priceDate).filter(Boolean))];const auto=R.some(r=>r.auto||r.kind==="xbrl");
   const src=R.length?`Peers: ${fys.join(", ")} figures from ${auto?"their year-end results filed with NSE":"their results filings"}${bases.length?` (${bases.join(" / ").toLowerCase()})`:""}${pd.length?`; prices as of ${esc(pd.join(", "))}`:""}. `:"Peer figures as entered or imported. ";
   const own=CD[0]&&CD[0].me?`${esc(short(CD[0].name))}: restated ${esc(lastFY())} figures from the RHP${CD[0].ov&&Object.keys(CD[0].ov).length?", with the RHP industry report’s figures where the peers are measured the same way":""}; valuation at the upper band. `:"";
+  // revenue basis: net of excise duty for the companies whose figures give it; flagged when the table mixes the two
+  const netN=R.filter(r=>(resCur(r)||{}).net).map(r=>short(r.name));const meNet=W.years.some(y=>fin(num(y.revG)));
+  const exc=netN.length||meNet?`Revenue and margins net of excise duty for ${[meNet?short(W.company||"the IPO"):null,...netN].filter(Boolean).map(esc).join(", ")}${R.length>netN.length&&(meNet||netN.length)?`; the other peers' filings give no excise line, so theirs include it: compare their margins with care`:""}. `:"";
   const blk=CD.length<=14;
   return (blk?`<div class="peerblk">`:"")+`<h3 class="mh">Peer Comparison <span style="font-size:13px;font-weight:400;color:#6B7A78">· latest financial year</span></h3>`+groups.map(G=>`<table class="t2 peer2"><thead><tr><th>Company</th>${G.map(([k,l,u])=>`<th>${esc(l)}<i>${esc(u)}</i></th>`).join("")}</tr></thead><tbody>
     ${CD.map(c=>{const r0=c.me?null:R.find(r=>sameCo(r.name,c.name));const cu=r0?(resCur(r0)||{}).sourceUrl:null;
@@ -2590,7 +2601,7 @@ function peerTablesHTML(CD){const mets=METRICS.filter(([k])=>CD.some(c=>fin(c.v[
         if(c.me){const yi=W.years.length-1;const pg=k==="rev"?finPg(yi,"rev"):null;return `<td>${lk(t,pg)}</td>`}
         return `<td>${lkU(t,cu)}</td>`}).join("")}</tr>`}).join("")}
     <tr class="med"><td>Peer median</td>${G.map(([k])=>`<td>${cell(k,peerMedian(CD,k))}</td>`).join("")}</tr></tbody></table>`).join("")+
-    `<p style="font-size:11.5px;color:#6B7A78;margin:4px 0 0">${own}${src}n.m. = not meaningful (loss).</p>`+(blk?`</div>`:"")}
+    `<p style="font-size:11.5px;color:#6B7A78;margin:4px 0 0">${own}${src}${exc}n.m. = not meaningful (loss).</p>`+(blk?`</div>`:"")}
 function deep(A,S,R,M,CD){
   const L=A.lr,y=W.years[W.years.length-1];const O=W.offer;
   const sh=num(O.shares),lo=num(W.priceLow)||(D&&D.F.band.lo)||null,hi=fin(A.price)?A.price:null;
@@ -3162,6 +3173,7 @@ function renderAnchorOut(){
 const stripRowNo=t=>String(t||"").replace(/^\s*[-–−•]\s+/,"").replace(/^\s*(?:\(?(?:[ivx]{1,5}|[a-h]|\d{1,2})[.)]\s+|\((?:[ivx]{1,5}|[a-h]|\d{1,2})\)\s*|(?:X{0,3}(?:IX|IV|V?I{0,3}))\s+(?=[A-Z(])|[A-H]\s+(?=[A-Z][a-z]))/,"").trim();
 const FROWS=[
   ["rev",/^(?:Revenue from operations|Revenue from Operations|Total revenue from operations)\b/i],
+  ["ed",/^Excise duty(?:\s+(?:and|&)\s+(?:fees|cess))?(?:\s+on\s+(?:sale|sales)(?:\s+of\s+(?:goods|products))?)?\s*$|^Excise duty(?:\s+(?:and|&)\s+fees)\b/i],
   ["ebitda",/^(?:EBITDA|Operating EBITDA|Earnings before interest,? tax(?:es)?,? depreciation(?: and amorti[sz]ation)?|Operating Profit)\b(?!\s*(?:margin|%|\(%|excluding|adjusted|before|after|pre[- ]|post[- ]|to\b|growth|per\b))/i],
   ["pat",/^(?:Restated\s+)?(?:Net\s+)?(?:Profit|Profit\s*\/\s*\(loss\)|\(Loss\)\s*\/\s*profit|Profit\s*\(loss\))\s*(?:after tax|for the (?:year|period))\b|^(?:PAT|Profit after tax|Net Profits?)\b(?!\s*(?:margin|%))/i],
   ["pbt",/^(?:Restated\s+)?(?:Profit|Profit\s*\/\s*\(loss\))\s*before tax\b|^PBT\b/i],
@@ -3350,13 +3362,20 @@ function numCells(row){
 const cval=s=>NILRE.test(s)?null:(s.startsWith("(")||/^-\d/.test(s)?-1:1)*parseFloat(s.replace(/[(),%\-x×*]/g,""));
 function rowLabel(row,nc){const firstX=nc.length?nc[0].x0:Infinity;return row.cells.filter(c=>c.x1<=firstX+2&&!nc.includes(c)).map(c=>c.s).join(" ").replace(/\s+/g," ").trim()}
 function isDataRow(row){const nc=numCells(row);return nc.length>=2&&rowLabel(row,nc).length>=2}
-function headerLabels(rows,ri,nc,maxH){maxH=maxH||6;
+// labels as before; a part-year column ("six months … September 30, 2026") whose words sit above a line of years is
+// then marked part-year, so its figures are never taken as the full year of the same number
+function headerLabels(rows,ri,nc,maxH){const base=headerLabels0(rows,ri,nc,maxH,false);const deep=headerLabels0(rows,ri,nc,maxH,true);
+  return base.map((l,i)=>colKind(deep[i])&&colKind(deep[i]).kind==="stub"&&!(colKind(l)&&colKind(l).kind==="stub")?(deep[i]||l):l)}
+function headerLabels0(rows,ri,nc,maxH,yearishOK){maxH=maxH||6;
   // walk up past body rows, then collect up to 6 header rows
   const lim=nc[0].x0-15;const labelOnly=r=>numCells(r).length===0&&r.cells.length>0&&r.cells.every(c=>c.x1<=lim)&&r.cells.map(c=>c.s).join(" ").length<90;
   const fnote=r=>r.cells.length>0&&r.cells.every(c=>/^[\d*#^@†‡]{1,3}$/.test(c.s.trim()));
   let k=ri-1;while(k>=0&&(isDataRow(rows[k])||labelOnly(rows[k])||fnote(rows[k]))&&ri-k<80)k--;
   const HW=/P\s*\/\s*E|EPS|RoNW|Name of|Particulars|Face Value|Revenue|NAV|Diluted|Basic|Closing|Fiscal|KPIs?|Unit|ended|price/i;
-  const hdr=[];while(k>=0&&hdr.length<maxH){const r=rows[k];if(fnote(r)){k--;continue}if(r.cells.some(c=>c.s.length>58))break;const txt=r.cells.map(c=>c.s).join(" ");if(txt.length>170||(isDataRow(r)&&!(maxH>6&&HW.test(txt))))break;hdr.unshift(r);k--}
+  const hdr=[];while(k>=0&&hdr.length<maxH){const r=rows[k];if(fnote(r)){k--;continue}if(r.cells.some(c=>c.s.length>58))break;const txt=r.cells.map(c=>c.s).join(" ");
+    // a header line of years and pieces of dates ("er 30,  er 30,  2026  2025  2024") is not a row of figures
+    const yearish=r.cells.length>0&&r.cells.every(c=>/^(?:(?:19|20)\d{2}|[A-Za-z]{1,12}\.?\s*\d{1,2},?|[A-Za-z][A-Za-z ,.'()\/-]*)$/.test(c.s.trim()))&&r.cells.some(c=>/^(?:19|20)\d{2}$|[A-Za-z]\s*\d{1,2},?$/.test(c.s.trim()));
+    if(txt.length>170||(isDataRow(r)&&!(yearishOK&&yearish)&&!(maxH>6&&HW.test(txt))))break;hdr.unshift(r);k--}
   const centers=nc.map(c=>(c.x0+c.x1)/2);const labels=nc.map(()=>"");
   // one header cell holding two dates ("March 31, 2026 March 31, 2025") is split across its width
   const DT=/(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s*(?:20\d{2})?|Fiscal\s*(?:20\d{2})?|FY\s*'?\d{2,4}/g;
@@ -3461,7 +3480,7 @@ function finalizeFin(cand){
   const cfDer=[];const get=(k,y)=>{let x=get0(k,y);if(x==null&&/^cf[oif]$/.test(k)){const o=["cfo","cfi","cff"].filter(z=>z!==k).map(z=>get0(z,y));const n=get0("ncf",y);
     if(n!=null&&o.every(z=>z!=null)){x=+(n-o[0]-o[1]).toFixed(2);cfDer.push(({cfo:"operating",cfi:"investing",cff:"financing"})[k]+" FY"+String(y).slice(2))}}return x};
   let payParts=false;
-  const rows=years.map(y=>{const r={label:"FY"+String(y).slice(2)};["rev","ebitda","dep","fin","pat","nw","debt","cash","cfo","cfi","cff","capex","rec"].forEach(k=>r[k]=get(k,y));{const pb=get("pbt",y);if(pb!=null)r.pbt=pb}
+  let exciseNet=false;const rows=years.map(y=>{const r={label:"FY"+String(y).slice(2)};["rev","ebitda","dep","fin","pat","nw","debt","cash","cfo","cfi","cff","capex","rec"].forEach(k=>r[k]=get(k,y));{const pb=get("pbt",y);if(pb!=null)r.pbt=pb}
     // working capital: inventories and trade payables (the payables line, or its two parts: MSME + other creditors)
     {const iv=get("invb",y);if(iv!=null)r.invb=iv;let py=get("pay",y);const a=get("payA",y),b=get("payB",y);if(a!=null&&b!=null&&(py==null||Math.abs(py-(a+b))>Math.max(0.05,(a+b)*0.01)&&(pick.payA.st===1||!pick.pay.st))){py=+(a+b).toFixed(2);payParts=true}if(py!=null)r.pay=py}
     {const sh=get("shiss",y);if(sh!=null)r.shiss=sh}
@@ -3470,10 +3489,15 @@ function finalizeFin(cand){
     // the balance sheet's non-current + current borrowings, when the "total borrowings" figure isn't from a restated statement
     if((r.debt==null||(pick.debt&&pick.debt.st!==1&&pick.ltb&&pick.stb&&pick.ltb.st===1&&pick.stb.st===1))&&(get("ltb",y)!=null||get("stb",y)!=null))r.debt=+((get("ltb",y)||0)+(get("stb",y)||0)).toFixed(2);
     if(r.ebitda==null&&get("pbt",y)!=null&&r.dep!=null&&r.fin!=null)r.ebitda=+(get("pbt",y)+r.dep+r.fin).toFixed(2);
+    // excise duty (alcobev and the like): revenue from operations includes the duty collected for the government, shown
+    // again as an expense. Growth and margins use revenue net of excise, as these companies and their peers report it;
+    // receivable days keep revenue including excise, because the bills customers owe include the duty
+    {const ed=get("ed",y);if(ed!=null&&r.rev!=null&&ed>0&&ed<r.rev&&pick.ed&&pick.rev&&pick.ed.page===pick.rev.page){r.revG=r.rev;r.ed=ed;r.rev=+(r.rev-ed).toFixed(2);exciseNet=true}}
     // gross profit = revenue − direct costs (cost of materials consumed + purchases of stock-in-trade + change in inventories)
     {const m=get("mat",y),pu=get("pur",y),iv=get("inv",y);if(r.rev!=null&&(m!=null||pu!=null))r.gp=+(r.rev-(m||0)-(pu||0)-(iv||0)).toFixed(2)}
     return r});
   const src={};Object.entries(pick).forEach(([k,c])=>src[k]=c.page);if(payParts&&pick.payA)src.pay=pick.payA.page;
+  if(exciseNet)recon.msg=(recon.msg||"")+` Revenue is shown net of excise duty (revenue from operations less the excise duty line on p. ${pick.ed.page}), as the company reports its net revenue.`;
   if(cfFlip.length)recon.msg=(recon.msg||"")+` Sign corrected so the cash flow adds up to the net change in cash: ${cfFlip.join(", ")}.`;
   if(cfDer.length){["cfo","cfi","cff"].forEach(k=>{if(!src[k]&&pick.ncf)src[k]=pick.ncf.page});recon.msg=(recon.msg||"")+` Worked out from the net change in cash (the line wasn’t found): ${cfDer.join(", ")}.`}
   const unitName={10:"₹ million",100:"₹ lakh",1:"₹ crore"}[pick.rev.unit]||"₹ million";
@@ -3736,7 +3760,7 @@ function cleanKpiName(n){return n.replace(/\s+/g," ").replace(/([A-Za-z%)\]])\(?
 function extractKPIs(grid,pages,sec,F,peers){
   const s=sec.basis;if(!s||!grid)return null;const end=Math.min(s.end+2,s.start+32,grid.length);
   const own=pkey(F.name.v);const pk=(peers||[]).map(p=>pkey(p.name)).filter(Boolean);
-  const series=[],seen=new Set();let peerTabs=[],lastYr=null;
+  const series=[],seen=new Set(),stubNames=[];let peerTabs=[],lastYr=null;
   for(let p=s.start;p<=end;p++){const R=grid[p-1]||[];
     const dataIdx=R.map((r,i)=>numCells(r).length>=2?i:-1).filter(i=>i>=0);
     // drafts: a "Unit" column ("Million", "%", "Times") whose words sit on the wrapped label lines, not the number line
@@ -3775,6 +3799,9 @@ function extractKPIs(grid,pages,sec,F,peers){
         if(yr==null)yr=lastYr;else lastYr=yr;
         const key=p+"|"+lj;let T=peerTabs.find(t=>yr!=null?t.yr===yr:t.key===key);if(!T){T={key,page:p,yr,rows:[],labs};peerTabs.push(T)}
         if(!T.rows.some(r=>r.name===name))T.rows.push({name,own:nc[ownCol]?nc[ownCol].s:"",peers:peerCols.map(x=>({k:x.k,v:nc[x.j]?nc[x.j].s:""}))});return}
+      // a part-year-only row (six months): its full label is kept for the same KPI in the year-wise table, whose label
+      // is often cut short ("Restated profit for the" for "Restated profit for the period/year")
+      if(fyIdx.length<2&&kinds.some(k=>k&&k.kind==="stub")){stubNames.push(name);return}
       // b) year-wise table for the company
       if(fyIdx.length>=2){if(seen.has(name.toLowerCase()))return;
         if(pk.some(k=>k&&pkey(name).startsWith(k.slice(0,6))))return;
@@ -3784,18 +3811,30 @@ function extractKPIs(grid,pages,sec,F,peers){
           // the row's own unit cell decides; words from a neighbouring row's wrapped unit ("million") are dropped
           const own=u1.map(c=>c.s).join(" ").trim();const sc=/(?:millions?|lakhs?|lacs?|crores?|billions?|trillions?)/i;
           if(/\bper\b/i.test(unit))unit=[...new Set(unit.split(/\s+/))].join(" ");
-          else if(/^(?:₹|Rs\.?|INR)/i.test(own)){const m=(own.match(sc)||unit.match(sc)||[])[0];unit="₹ "+(m?m.toLowerCase().replace(/s$/,"").replace(/^lac$/,"lakh"):(unitHint.split(" ")[1]||"million"))}
+          else if(/^(?:₹|Rs\.?|INR)/i.test(own)){const m=(own.match(sc)||unit.match(sc)||[])[0];
+            // a bare "₹" on a per-unit figure (realisation per HL, price per unit, ARPU) is rupees, not ₹ million
+            if(!m&&/\bper\s+(?!cent\b)\w|realis|realiz|selling price|\bASP\b|ARPU|ticket size|price\b|\bEPS\b|earnings per|book value per|\bNAV\b|dividend per/i.test(name))unit="₹";
+            else unit="₹ "+(m?m.toLowerCase().replace(/s$/,"").replace(/^lac$/,"lakh"):(unitHint.split(" ")[1]||"million"))}
           else if(/^(?:%|(?:Times|Days|Count|x|Nos?\.?)\b)/i.test(own))unit=own.split(/\s+/)[0];
           else if(!own&&/^(?:%|(?:Times|Days|Count|x)\b)/i.test(unit.replace(sc,"").trim()))unit=unit.replace(sc,"").trim().split(/\s+/)[0];
           else unit=[...new Set(unit.split(/\s+/))].join(" ");
           if(/^million$/i.test(unit))unit="₹ million";else if(/^(?:lakhs?|crores?)$/i.test(unit))unit="₹ "+unit.toLowerCase().replace(/s$/,"")}}
         if(uc.length&&/^(₹|Rs|INR|%|x|times|days?|ratio|number|nos?\.?|units?|mn|million|crore|lakh|MW|MT|tonnes?|in\s|\()/i.test(uc[0].s.trim())&&uc.map(c=>c.s).join(" ").length<24){unit=uc.map(c=>c.s).join(" ").trim();name=cleanKpiName(lc.filter(c=>!uc.includes(c)).map(c=>c.s).join(" "))}
         {const um=(name+" "+unit).match(/\b(million|crore|lakh|billion)\s*\)/i);name=cleanKpiName(name.replace(/\(?\s*(?:₹|Rs\.?|INR)\s*in\b\s*/gi," ").replace(/\s*\b(?:million|crore|lakh|billion)\s*\)/gi," "));
-         if(/^\(?\s*(?:₹|Rs\.?|INR)\s*(?:\(?in)?\s*$/i.test(unit)||/^(?:million|crore|lakh)\)?$/i.test(unit))unit="₹ "+(um?um[1].toLowerCase():(unitHint.split(" ")[1]||"million"))}
+         // a bare "₹" on a per-unit figure (realisation per HL, price per unit, ARPU) is rupees, not ₹ million
+         const perUnit=/\bper\s+(?!cent\b)\w|realis|realiz|selling price|\bASP\b|ARPU|ticket size|price\b|\bEPS\b|earnings per|book value per|\bNAV\b|dividend per/i.test(name);
+         if(perUnit&&/^\(?\s*(?:₹|Rs\.?|INR)\s*\)?$/i.test(unit))unit="₹";
+         else if(/^\(?\s*(?:₹|Rs\.?|INR)\s*(?:\(?in)?\s*$/i.test(unit)||/^(?:million|crore|lakh)\)?$/i.test(unit))unit="₹ "+(um?um[1].toLowerCase():(unitHint.split(" ")[1]||"million"))}
         if(!unit&&unitHint)unit=unitHint;if(/^\(%\)$/.test(unit))unit="%";
         if(/\(in$/i.test(unit)){const nt=(R[i+1]?R[i+1].cells.map(c=>c.s).join(" "):"")+" "+(R[i+2]?R[i+2].cells.map(c=>c.s).join(" "):"");const um=nt.match(/million|crore|lakh|billion|thousand/i);unit=unit.replace(/\s*\(in$/i,"")+(um?" "+um[0].toLowerCase():"")}
         const vals={};fyIdx.forEach(j=>{const y="FY"+String(kinds[j].y).slice(2);if(!(y in vals))vals[y]=nc[j]?nc[j].s:""});
         const stubJ=kinds.findIndex(k=>k&&k.kind==="stub");const stub=stubJ>=0&&nc[stubJ]?nc[stubJ].s:"";const stubLab=stubJ>=0?labs[stubJ].replace(/\s+/g," ").trim():"";
+        // the same KPI printed twice (a second table, or the same rows marked with *): the same figures for every year
+        const vk=Object.entries(vals||{}).filter(([,x])=>x!=null&&x!=="").sort().map(([y,x])=>y+"="+x).join("|");
+        if(vk&&vk.split("|").length>=2&&series.some(r=>Object.entries(r.vals||{}).filter(([,x])=>x!=null&&x!=="").sort().map(([y,x])=>y+"="+x).join("|")===vk))return;
+        {const nl=name.replace(/[*\s]+$/,"").toLowerCase();const clean=stubNames.filter(x=>!/\*|\bs\s/.test(x));
+         const full=nl.length>=6&&!clean.some(x=>x.toLowerCase()===nl)?clean.filter(x=>x.toLowerCase().startsWith(nl+" ")).sort((a,b)=>a.length-b.length)[0]:null;
+         name=full&&!seen.has(full.toLowerCase())?full:name.replace(/\*+$/,"")}
         seen.add(name.toLowerCase());series.push({name,unit,vals,stub,stubLab,page:p})}
     });
   }
@@ -4212,7 +4251,7 @@ function tScenBars(T,X,w){
 // working capital cycle: days of inventory, receivables and payables on year-end balances, and what they say
 function wcCycle(){const Y=W.years||[];
   const rows=Y.map((y,i)=>{const rev=v(y,"rev"),gp=v(y,"gp"),inv=v(y,"invb"),rec=v(y,"rec"),pay=v(y,"pay");const cogs=fin(rev)&&fin(gp)?rev-gp:null;const base=fin(cogs)&&cogs>0?cogs:rev;
-    const d=(x,b)=>fin(x)&&fin(b)&&b>0?x/b*365:null;const invD=d(inv,base),recD=d(rec,rev),payD=d(pay,base);
+    const d=(x,b)=>fin(x)&&fin(b)&&b>0?x/b*365:null;const invD=d(inv,base),recD=d(rec,fin(v(y,"revG"))?v(y,"revG"):rev),payD=d(pay,base);
     const nwc=[inv,rec].some(fin)?(inv||0)+(rec||0)-(pay||0):null;
     return {i,label:y.label,rev,cogs,inv,rec,pay,invD,recD,payD,ccc:fin(recD)?(invD||0)+recD-(payD||0):null,nwc,nwcP:fin(nwc)&&fin(rev)&&rev>0?nwc/rev:null,cfo:v(y,"cfo"),ebitda:v(y,"ebitda"),onRev:!(fin(cogs)&&cogs>0)}});
   const ok=rows.filter(r=>fin(r.ccc));if(!ok.length)return null;return {rows,ok,F:ok[0],L:ok[ok.length-1]}}
