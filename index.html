@@ -2637,7 +2637,7 @@ function deep(A,S,R,M,CD){
   // quality of earnings
   const sumPat=W.years.reduce((s,yy)=>s+(v(yy,"pat")||0),0),sumCfo=W.years.reduce((s,yy)=>s+(v(yy,"cfo")||0),0);
   const LY=W.years[W.years.length-1]||{};const cL=v(LY,"cfo"),pL2=v(LY,"pat"),cxL=v(LY,"capex");
-  const q={cfoPat:fin(cL)&&fin(pL2)&&pL2>0?cL/pL2:null,cfoPat3:W.years.some(yy=>fin(v(yy,"cfo")))&&sumPat>0?sumCfo/sumPat:null,cash:A.cfoConv,cash3:A.cfoConv3,fcf:fin(cL)&&fin(cxL)?cL+cxL:null,yl:LY.label||"",yoy:A.marginYoY,recTrend:fin(A.rows[0].recDays)&&fin(L.recDays)?L.recDays-A.rows[0].recDays:null,icr:L.icr,margin:A.marginTrend};
+  const q={cfoPat:fin(cL)&&fin(pL2)&&pL2>0?cL/pL2:null,cfoPat3:W.years.some(yy=>fin(v(yy,"cfo")))&&sumPat>0?sumCfo/sumPat:null,cash:A.cfoConv,cash3:A.cfoConv3,fcf:fin(cL)&&fin(cxL)?cL-Math.abs(cxL):null,yl:LY.label||"",yoy:A.marginYoY,recTrend:fin(A.rows[0].recDays)&&fin(L.recDays)?L.recDays-A.rows[0].recDays:null,icr:L.icr,margin:A.marginTrend};
   // grades
   const B=[...R.lt.B.filter(b=>b.k!=="offer"),...R.st.B.filter(b=>b.k==="market"||b.k==="offer")];
   const seen=new Set();const grades=B.filter(b=>{if(seen.has(b.k))return false;seen.add(b.k);return true}).map(b=>({l:b.l,r:b.r,g:b.r==null?"–":b.r>=0.85?"A":b.r>=0.65?"B":b.r>=0.45?"C":b.r>=0.25?"D":"E"}));
