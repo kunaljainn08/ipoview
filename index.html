@@ -614,6 +614,8 @@ nav.site .links a.cta .arr{display:inline-block;margin-left:6px;transition:trans
 .rep2 .mini-g{display:flex;align-items:center;gap:6px;margin-top:6px}.rep2 .mini-g p{margin:0;font-size:12.5px}
 .rep2 .q3{font-weight:500;opacity:.7;font-size:.86em}
 .rep2 .gsplit{margin-top:6px}
+.rep2 .mergehead{margin-top:18px;padding-top:10px;border-top:1px solid var(--line,#e3e3e3)}
+.rep2 .mergehead .r-h{margin-top:0}
 .rep2 .kv2{list-style:none;padding:0!important;margin:0}.rep2 .kv2 li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #E1E7E6;padding:4px 0!important;margin:0!important}.rep2 .kv2 span{color:#5A6B68}.rep2 .kv2 b{text-align:right}
 .rep2 .stk{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .rep2 .ctr{display:flex;flex-direction:column;align-items:center}
@@ -4415,7 +4417,7 @@ function reportHTML(){
   <div class="rp">${head2(7,"Risks &amp; the Numbers","Read before you hit apply")}
     ${risks.length?`<h3 class="mh">Key Risk Factors</h3><ol class="rk2">${risks.map(r=>`<li>${esc(r.title)} <span>p. ${r.page}</span></li>`).join("")}</ol>`:""}
     ${flags.length?`<h3 class="mh">Red Flags to Read in the Document</h3><div class="chips red">${flags.map(f=>`<span class="${f.sev}">${esc(f.label)} · pp. ${f.pages.filter(h=>!h.nil).slice(0,6).map(h=>h.page).join(", ")}${f.pages.filter(h=>!h.nil).length>6?` +${f.pages.filter(h=>!h.nil).length-6} more`:""}</span>`).join("")}</div>`:""}
-    <h3 class="mh">Financial Summary (₹ cr)</h3><table class="t2 fin"><thead><tr><th></th>${W.years.map(y=>`<th>${esc(y.label)}</th>`).join("")}</tr></thead><tbody>${ykeys().map(([k,l])=>`<tr><td>${l}${verMark(k)}</td>${W.years.map((y,i)=>`<td>${fin(v(y,k))?lk(nf(v(y,k),2),finPg(i,k)):"—"}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="small2">✓ checked: adds up with related lines, or the RHP repeats the same figures elsewhere. ⚠ found on one page only: worth a look (page in the checklist). ✎ typed or changed by you.</p>${D&&D.fin&&D.fin.checks&&D.fin.checks.ok===false?`<p class="small2" style="color:#8A5A00">⚠ ${esc(D.fin.checks.msg)}</p>`:D&&D.fin&&D.fin.checks&&D.fin.checks.ok?`<p class="small2">✓ ${esc(D.fin.checks.msg)} Figures in ₹ crore, converted from the RHP’s ${esc(D.fin.unitName)}.</p>`:""}${nwBridgeHTML()}
+    <h3 class="mh">Financial Summary (₹ cr)</h3><table class="t2 fin"><thead><tr><th></th>${W.years.map(y=>`<th>${esc(y.label)}</th>`).join("")}</tr></thead><tbody>${ykeys().filter(([k])=>!["cfi","cff","capex","rec"].includes(k)).map(([k,l])=>`<tr><td>${l}${verMark(k)}</td>${W.years.map((y,i)=>`<td>${fin(v(y,k))?lk(nf(v(y,k),2),finPg(i,k)):"—"}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="small2">Investing and financing cash flows and capex are in the Cash Flows box, trade receivables in the Working Capital Cycle. ✓ checked: adds up with related lines, or the RHP repeats the same figures elsewhere. ⚠ found on one page only: worth a look (page in the checklist). ✎ typed or changed by you.</p>${D&&D.fin&&D.fin.checks&&D.fin.checks.ok===false?`<p class="small2" style="color:#8A5A00">⚠ ${esc(D.fin.checks.msg)}</p>`:D&&D.fin&&D.fin.checks&&D.fin.checks.ok?`<p class="small2">✓ ${esc(D.fin.checks.msg)} Figures in ₹ crore, converted from the RHP’s ${esc(D.fin.unitName)}.</p>`:""}${nwBridgeHTML()}
     ${foot()}</div>
   ${(()=>{try{return wcPageHTML(head2,foot)}catch(e){console.warn(e);return ""}})()}
   <div class="html2pdf__page-break"></div>
@@ -4585,20 +4587,48 @@ function paginateReport(root){const rep=root&&root.querySelector(".rep2");if(!re
     sh.insertBefore(kids[kids.length-1],sh.firstChild);const nk=[...tall.children];const l=nk[nk.length-1];if(l&&nk.length>1&&/^H[2-6]$/.test(l.tagName))sh.insertBefore(l,sh.firstChild);return true};
   const split=(el,nx)=>{const it=items(el);if(it.length<2)return false;let cc=el._cc;
     if(!cc){cc=el.cloneNode(false);if(el.tagName==="TABLE"){if(el.tHead)cc.appendChild(el.tHead.cloneNode(true));else{const hr=[...el.rows].find(r=>r.querySelector("th"));if(hr)cc.appendChild(hr.cloneNode(true))}cc.appendChild(document.createElement("tbody"))}
-      putFirst(nx,cc);el._cc=cc}
+      putFirst(nx,cc);el._cc=cc;cc._src=el}
     const last=it[it.length-1];const tgt=el.tagName==="TABLE"?cc.tBodies[cc.tBodies.length-1]:cc;tgt.insertBefore(last,tgt.firstChild);
     if(el.tagName==="OL"){const st=+(el.getAttribute("start")||1);cc.setAttribute("start",String(st+items(el).length))}return true};
   let pages=[...rep.querySelectorAll(":scope > .rp")];
   {const p1=rep.querySelector(":scope > .rp.p1");if(p1){const f=p1.querySelector(".r-foot");const lim=f?f.offsetTop-8:p1.clientHeight-40;const low=()=>Math.max(0,...[...p1.querySelectorAll(".r-cols > aside > *, .r-cols > main > *")].map(e=>{let y=e.offsetHeight,n=e;let top=0;while(n&&n!==p1){top+=n.offsetTop;n=n.offsetParent}return top+y}));
     let g=0;while(low()>lim&&g++<12){const cx=p1.querySelectorAll(".crux2 p");const st=p1.querySelector(".sticky2");if(st){st.remove();continue}if(cx.length>3){cx[cx.length-1].remove();continue}break}}}
+  // a page that runs over by a little is set slightly tighter (down to 87%) so it stays one page, instead of spilling a few
+  // lines onto a nearly empty "continued" page; the decorative quote is dropped rather than given a page of its own
+  const spare=[];const fitPage=pg=>{const bl=content(pg);if(!bl.length)return false;const top=bl[0].offsetTop,lim=limit(pg),H=bottom(pg)-top,A=lim-top;if(H<=A)return true;
+    const sc=Math.floor(A/H*1000)/1000;if(sc<0.87)return false;
+    const wrap=document.createElement("div");wrap.className="fitwrap";const inner=document.createElement("div");inner.className="fitin";
+    inner.style.cssText=`width:${(100/sc).toFixed(3)}%;transform:scale(${sc});transform-origin:0 0`;bl[0].before(wrap);wrap.appendChild(inner);bl.forEach(b=>inner.appendChild(b));
+    wrap.style.height=Math.ceil(H*sc)+"px";if(over(pg)){bl.forEach(b=>wrap.before(b));wrap.remove();return false}return true};
   for(let pi=0;pi<pages.length;pi++){const pg=pages[pi];if(pg.classList.contains("p1"))continue;let guard=0;
+    if(over(pg)&&!fitPage(pg)){const bl=content(pg),l=bl[bl.length-1];if(l&&l.matches(".quote2")&&bl.length>1){spare.push(l);l.remove();if(over(pg))fitPage(pg)}}
     while(over(pg)&&guard++<200){const bl=content(pg);if(!bl.length)break;const nx=contPage(pg);if(!pages.includes(nx))pages.splice(pi+1,0,nx);
       const last=bl[bl.length-1];if(bl.length===1){if(!split(last,nx))break;continue}
       if(items(last).length>=2&&last.offsetTop<limit(pg)-60){split(last,nx);continue}
       {const prevB=bl[bl.length-2];const used=prevB?prevB.offsetTop+prevB.offsetHeight:0;if(last.matches(".two,.three")&&used<limit(pg)*0.4&&splitGrid(last,nx,limit(pg)))continue}
       putFirst(nx,last)}
+    // a table or list split so that only a few rows reach a near-empty continued page moves there whole, with its heading
+    if(pg._cont){const nx=pg._cont,f=content(nx)[0];
+      if(f&&f._src&&f._src.parentElement===pg&&bottom(nx)<limit(nx)*0.5){const el=f._src;const it=items(el);
+        const tgt=el.tagName==="TABLE"?f.tBodies[f.tBodies.length-1]:f;it.reverse().forEach(r=>tgt.insertBefore(r,tgt.firstChild));
+        if(el.tagName==="OL")f.setAttribute("start",el.getAttribute("start")||"1");
+        const h=el.previousElementSibling;el.remove();if(h&&h.matches("h3,.mh,h4"))nx.insertBefore(h,f)}}
     // no heading left alone at the foot of a page
     if(pg._cont){const bl=content(pg);const l=bl[bl.length-1];if(l&&l.matches("h3,.mh")&&bl.length>1)putFirst(pg._cont,l)}}
+  // a "continued" page or a page less than half full takes the next section under its own heading when it fits (tightened
+  // to 87% at most), so the note never has a few rows or a short table on a page of their own
+  {let ps=[...rep.querySelectorAll(":scope > .rp")];
+   for(let i=0;i<ps.length-1;i++){const p=ps[i],q=ps[i+1];if(p.classList.contains("p1")||q.classList.contains("p1"))continue;
+     const pc=content(p),qc=content(q);if(!pc.length||!qc.length)continue;const lim=limit(p);
+     if(!(p.classList.contains("cont")||bottom(p)<lim*0.5))continue;
+     const foot=p.querySelector(":scope > .r-foot"),qh=q.querySelector(":scope > .r-h"),qfoot=q.querySelector(":scope > .r-foot");
+     const sec=document.createElement("div");sec.className="mergehead";if(qh)sec.appendChild(qh.cloneNode(true));
+     p.insertBefore(sec,foot);qc.forEach(c=>p.insertBefore(c,foot));
+     if(over(p)&&!fitPage(p)){qc.forEach(c=>q.insertBefore(c,qfoot));sec.remove();continue}
+     q.remove();ps.splice(i+1,1);i--}}
+  // the quote, if it was moved off its page, goes on the last page with room for it
+  spare.forEach(q=>{const ps=[...rep.querySelectorAll(":scope > .rp")].filter(p=>!p.classList.contains("p1")).reverse();
+    for(const p of ps){const f=p.querySelector(":scope > .r-foot");p.insertBefore(q,f);if(!over(p))return;q.remove()}});
   pages=[...rep.querySelectorAll(":scope > .rp")];pages.forEach((p,i)=>{const f=p.querySelector(":scope > .r-foot span:last-child");if(f)f.textContent=`${i+1} / ${pages.length}`;
     if(!p.querySelector(":scope > .wm")){const w=document.createElement("div");w.className="wm";w.setAttribute("aria-hidden","true");w.innerHTML="<b>IPOView</b><span>Kunal Jain</span>";p.appendChild(w)}});
   return pages.length}
