@@ -1,0 +1,14 @@
+name = "ipoview-note"
+main = "note-relay.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[vars]
+ALLOW_ORIGIN = "https://kunaljainn08.github.io"
+PER_VISITOR = "5"
+PER_DAY = "60"
+
+# the deploy workflow adds the KV namespace for the daily counters (created once, on the first deploy)

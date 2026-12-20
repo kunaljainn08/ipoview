@@ -1,0 +1,37 @@
+name: Live IPO data (NSE)
+
+# every 30 minutes from 10:00 to 19:30 IST on weekdays (bidding hours and the evening update), and on demand
+on:
+  schedule:
+    - cron: "*/30 4-14 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ipo-live
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read NSE IPO pages
+        run: python scripts/fetch_ipo_live.py
+      - name: Commit changes
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "ipoview-bot"
+          git config user.email "ipoview-bot@users.noreply.github.com"
+          git add data/ipo-live.json
+          if git diff --cached --quiet; then echo "No changes"; else
+            git commit -q -m "Live IPO data $(date -u +'%F %H:%M') UTC"
+            git pull -q --rebase -X theirs origin main || git pull -q --no-rebase origin main
+            git push
+          fi

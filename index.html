@@ -614,6 +614,7 @@ nav.site .links a.cta .arr{display:inline-block;margin-left:6px;transition:trans
 .rep2 .mini-g{display:flex;align-items:center;gap:6px;margin-top:6px}.rep2 .mini-g p{margin:0;font-size:12.5px}
 .rep2 .q3{font-weight:500;opacity:.7;font-size:.86em}
 .rep2 .gsplit{margin-top:6px}
+.aibar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-2px 0 10px}.aidraft{border:1px dashed #b9c9c9;border-radius:10px;padding:10px 12px;margin:0 0 12px;background:#fbfdfd;font-size:.92em;line-height:1.5}.aidraft mark{background:#ffe2a8;padding:0 2px;border-radius:3px}.aidraft .acts2{margin-top:8px;display:flex;gap:8px}
 .rep2 .mergehead{margin-top:18px;padding-top:10px;border-top:1px solid var(--line,#e3e3e3)}
 .rep2 .mergehead .r-h{margin-top:0}
 .rep2 .kv2{list-style:none;padding:0!important;margin:0}.rep2 .kv2 li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #E1E7E6;padding:4px 0!important;margin:0!important}.rep2 .kv2 span{color:#5A6B68}.rep2 .kv2 b{text-align:right}
@@ -1301,7 +1302,7 @@ async function loadFile(file){
   W.sample=false;
   detectFromPdf(pdf).then(b=>{if(b){W.brand={c1:b.c1||W.brand.c1||"#0E5A5F",c2:b.c2||W.brand.c2||"#E0A030",logo:b.logo,src:"Picked up from the logo on the RHP cover (page 1). Adjust if needed."};renderStudio();renderReportTab()}else{W.brand.src="No coloured logo found on the cover. Upload the logo or pick colours."}}).catch(()=>{});
   st(`Done: ${pages.length} pages read.${FIN?" Financials found for "+FIN.rows.map(r=>r.label).join(", ")+".":" Financials need to be entered in the Workbench."}`);
-  safe(()=>renderAll());
+  safe(()=>renderAll());liveAuto();
   siteData().then(()=>autoRhpPeers()).catch(e=>console.warn(e));
   autoRhpUrl(file.name);
   openTab("report");
@@ -2132,6 +2133,49 @@ async function loadBhav(file){const st=$("rsStatus");const say=t=>{if(st)st.text
   catch(e){console.error(e);say(e.message||"Couldn’t read that file.")}}
 /* ---- data kept up to date by the scheduled GitHub job (data/prices.json, data/peers.json, data/results/) ---- */
 let SITE=null;
+// ---- AI draft note: a fact sheet of what IPOView has read and checked, sent to the free-AI relay (worker/note-relay.js)
+function noteFacts(){const A=analyse(),L=A.lr||{},Y=W.years,X=ctx();const f2=x=>fin(x)?nf(x,2):"n/a",pc=x=>fin(x)?nf(x*100,1)+"%":"n/a";const out=[];const F=D&&D.F||{};
+  out.push(`Company: ${W.company||""}`);if(W.about)out.push(`Business: ${String(W.about).slice(0,500)}`);
+  const O=W.offer;out.push(`Issue: price band ₹${fin(num(W.priceLow))?nf(num(W.priceLow),0)+"–":""}${fin(num(O.price))?nf(num(O.price),0):"n/a"}; fresh issue ₹${f2(num(O.fresh))} cr; offer for sale ₹${f2(num(O.ofs))} cr${F.ofsOnly?" (offer for sale only: the company receives nothing)":""}; market cap at upper band ₹${f2(A.mcap)} cr`);
+  out.push(`Valuation at upper band: P/E ${f2(A.pe)}x; EV/EBITDA ${f2(A.evE)}x; EV/Sales ${f2(A.evS)}x; P/B ${f2(A.pb)}x`);
+  out.push(`Promoter holding: ${fin(num(O.promPre))?nf(num(O.promPre),2)+"%":"n/a"} before, ${fin(num(O.promPost))?nf(num(O.promPost),2)+"%":"n/a"} after the issue`);
+  const net=Y.some(y=>fin(num(y.revG)));out.push(`Financials (₹ cr${net?", revenue net of excise duty":""}):`);
+  Y.forEach((y,i)=>{const r=A.rows[i]||{};out.push(`${y.label}: revenue ${f2(v(y,"rev"))}${i?` (growth ${pc(r.growth)})`:""}; EBITDA ${f2(v(y,"ebitda"))} (margin ${pc(r.ebm)}); PAT ${f2(v(y,"pat"))} (margin ${pc(r.patm)}); ROE ${r.nwNeg?"n.m.":pc(r.roe)}; ROCE ${pc(r.roce)}; debt/equity ${fin(r.de)?nf(r.de,2):"n/a"}; operating cash flow ${f2(v(y,"cfo"))}; capex ${fin(v(y,"capex"))?nf(Math.abs(v(y,"capex")),2):"n/a"}`)});
+  if(fin(A.cagr))out.push(`Revenue CAGR over the years shown: ${pc(A.cagr)}`);if(fin(A.cfoConv))out.push(`Operating cash as % of EBITDA in ${L.label}: ${pc(A.cfoConv)}`);
+  try{const B=nwBridge();B.forEach(x=>{if(x.dv)out.push(`${x.y}: dividend paid ₹${nf(x.dv,2)} cr (${nf(x.dv/x.pat*100,0)}% of the year's profit)`);if(x.sh)out.push(`${x.y}: shares issued ₹${nf(x.sh,2)} cr`)})}catch(e){}
+  try{const CD=compData(A);const pe=CD.filter(c=>!c.me);if(pe.length){out.push("Listed peers (latest year):");pe.forEach(c=>out.push(`${c.name}: P/E ${f2(c.v.pe)}x; EV/EBITDA ${f2(c.v.evE)}x; EV/Sales ${f2(c.v.evS)}x; revenue growth ${fin(c.v.growth)?nf(c.v.growth,1)+"%":"n/a"}; EBITDA margin ${fin(c.v.ebm)?nf(c.v.ebm,1)+"%":"n/a"}; ROE ${fin(c.v.roe)?nf(c.v.roe,1)+"%":"n/a"}`));
+    out.push(`Peer median: P/E ${f2(peerMedian(CD,"pe"))}x; EV/EBITDA ${f2(peerMedian(CD,"evE"))}x; revenue growth ${fin(peerMedian(CD,"growth"))?nf(peerMedian(CD,"growth"),1)+"%":"n/a"}; EBITDA margin ${fin(peerMedian(CD,"ebm"))?nf(peerMedian(CD,"ebm"),1)+"%":"n/a"}`)}}catch(e){}
+  const P=W.pulse||{};if(fin(num(P.unl))&&fin(num(O.price)))out.push(`Unlisted price ₹${nf(num(P.unl),0)} (${nf((num(P.unl)/num(O.price)-1)*100,1)}% over the upper band)`);
+  if(["qib","nii","retail","total"].some(k=>fin(num(P[k])))){const ss=subStage();out.push(`Subscription${ss?` (${ss.label}${ss.interim?", bidding still open":", final"})`:""}: QIB ${f2(num(P.qib))}x; NII ${f2(num(P.nii))}x; retail ${f2(num(P.retail))}x; total ${f2(num(P.total))}x`)}
+  try{const an=(W.anchor&&W.anchor.rows||[]).filter(r=>fin(num(r.amt)));if(an.length)out.push(`Anchor investors: ${an.length}, ₹${nf(an.reduce((a,r)=>a+num(r.amt),0),2)} cr`)}catch(e){}
+  try{const G=goodBad(score(A));if(G.good.length)out.push("Strengths found: "+G.good.slice(0,6).join("; "));if(G.bad.length)out.push("Concerns found: "+G.bad.slice(0,8).join("; "))}catch(e){}
+  const rk=D?(D.risks.some(r=>r.star)?D.risks.filter(r=>r.star):D.risks.slice(0,6)).slice(0,6):[];if(rk.length)out.push("Key risk factors from the RHP: "+rk.map(r=>r.title.slice(0,150)).join(" | "));
+  out.push(`IPOView scores: listing day ${X.R.st.value==null?"n/a":nf(X.R.st.value,1)}/10 (${X.VS.t}); long term ${X.R.lt.value==null?"n/a":nf(X.R.lt.value,1)}/10 (${X.VL.t})`);
+  return out.join("\n").slice(0,11500)}
+let RELAY=null;async function relayUrl(){if(RELAY!==null)return RELAY;try{const r=await fetch("data/relay.json",{cache:"no-store"});RELAY=r.ok?((await r.json()).url||""):""}catch(e){RELAY=""}return RELAY}
+async function aiDraft(){const st=$("aiStat"),box=$("aiDraft");const say=t=>{if(st)st.textContent=t};
+  const u=await relayUrl();if(!u){say("Free AI drafting isn’t switched on yet: the relay hasn’t been set up on Cloudflare.");return}
+  say("Drafting… (about 10–30 seconds)");let j;
+  try{const r=await fetch(u.replace(/\/$/,"")+"/note",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({facts:noteFacts()})});j=await r.json();if(!r.ok){say(j.error||"The AI draft didn’t come back. Try again later.");return}}
+  catch(e){say("Couldn’t reach the AI relay. Try again later.");return}
+  const marks=new Set(j.untraced||[]);const html=esc(j.note).replace(/\d[\d,]*(?:\.\d+)?/g,m=>marks.has(m)?`<mark title="Not in IPOView’s figures: check it">${m}</mark>`:m).replace(/\n/g,"<br>");
+  W._aiNote=j.note;say(`Draft by ${j.provider} (${j.model}).${marks.size?` ${marks.size} number${marks.size>1?"s":""} couldn’t be traced to IPOView’s figures: highlighted, check before using.`:" Every number traced to IPOView’s figures."}`);
+  if(box)box.innerHTML=`<div class="aidraft"><div>${html}</div><div class="acts2"><button class="btn sm primary" data-act="aiUse">Use this draft</button><button class="btn sm" data-act="aiDrop">Discard</button></div></div>`}
+// live IPO data from NSE (written every 30 minutes in market hours by the ipo-live job): subscription by category,
+// bidding dates and price band. Fills Market Pulse for the IPO being analysed; a figure you typed is kept unless you
+// ask to update from NSE.
+let LIVE=null;async function liveIpo(force){if(LIVE&&!force)return LIVE;try{const r=await fetch("data/ipo-live.json",{cache:"no-store"});LIVE=r.ok?await r.json():null}catch(e){LIVE=null}return LIVE}
+function liveMatch(L){const co=W.company||"";if(!L||!co)return null;return (L.issues||[]).find(i=>i.name&&sameCo(i.name,co))||null}
+function liveWhen(iso){try{return new Date(iso).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})}catch(e){return iso}}
+function applyLive(it,force){if(!it)return false;const P=W.pulse=W.pulse||{};let ch=false;
+  const typed=["qib","nii","retail","total"].some(k=>fin(num(P[k])))&&P.src!=="nse";
+  if(it.sub&&(force||!typed)){[["qib","qib"],["nii","nii"],["retail","retail"],["total","total"]].forEach(([k,j])=>{if(fin(it.sub[j])){P[k]=it.sub[j];ch=true}});
+    if(ch){P.src="nse";P.at=it.subAt;P.asOf="NSE, "+liveWhen(it.subAt)}}
+  const fmt=d=>{const x=new Date(d+"T12:00:00");return isNaN(x)?d:x.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
+  W.dates=W.dates||{};if(it.open&&(force||!W.dates.open)){W.dates.open=fmt(it.open);ch=true}if(it.close&&(force||!W.dates.close)){W.dates.close=fmt(it.close);ch=true}
+  if(it.band&&fin(it.band.hi)&&(force||!fin(num(W.offer.price)))){W.offer.price=it.band.hi;if(fin(it.band.lo))W.priceLow=it.band.lo;ch=true}
+  return ch}
+async function liveAuto(){const L=await liveIpo();const it=liveMatch(L);if(it&&applyLive(it,false)){try{if(D)deriveOffer()}catch(e){}renderAll()}}
 async function siteData(){if(SITE)return SITE;const get=async u=>{try{const r=await fetch(u,{cache:"no-store"});if(!r.ok)return null;return await r.json()}catch(e){return null}};
   const [prices,peers,fund,rhps]=await Promise.all([get("data/prices.json"),get("data/peers.json"),get("data/fund/index.json"),get("data/rhps.json")]);SITE={prices,peers,fund,index:fund,rhps};return SITE}
 // the RHP's address on SEBI: by SEBI's file number in the uploaded file's name, else by company name
@@ -3982,6 +4026,7 @@ function renderPulse(){
         <a class="btn sm" href="https://www.ipopremium.in/" target="_blank" rel="noopener">Unlisted price on IPO Premium ↗</a>
         <a class="btn sm" href="https://www.investorgain.com/report/live-ipo-gmp/331/${sme?"sme":"ipo"}/" target="_blank" rel="noopener">Unlisted price on Investorgain ↗</a>
         <a class="btn sm" href="https://www.google.com/search?q=site%3Achittorgarh.com+${q}" target="_blank" rel="noopener">${esc(co?"This IPO":"IPO")} on Chittorgarh ↗</a>
+        <button class="btn sm" data-act="nseLive" title="Subscription, dates and price band from NSE's IPO pages">Update from NSE</button>
         <a class="btn sm" href="https://www.chittorgarh.com/report/${sme?"sme-ipo-subscription-status-live-bidding-bse-nse/22/":"ipo-subscription-status-live-bidding-data-bse-nse/21/"}" target="_blank" rel="noopener">Live Subscription ↗</a>
       </div>
       <div class="row-inputs" style="margin-top:12px">
@@ -3997,6 +4042,7 @@ function renderPulse(){
         <label class="fld">Retail<input inputmode="decimal" data-pu="retail" value="${esc(P.retail??"")}"></label>
         <label class="fld">Total<input inputmode="decimal" data-pu="total" value="${esc(P.total??"")}"></label>
       </div>
+      <p class="note" id="nseLiveNote">${P.src==="nse"&&P.at?`From NSE’s IPO page (bids on NSE and BSE combined), as of ${esc(liveWhen(P.at))}. Updated every 30 minutes in market hours.`:""}</p>
     </div>
     <div class="box"><h4>Quick Fill From an IPO Page</h4><p class="note" style="margin-top:0">Copy an IPO page (Chittorgarh, NSE, IPO Premium, your broker) and click <b>Fill from Clipboard</b>. IPOView picks out the price band, lot size, unlisted price and subscription. Do it again whenever you want fresh numbers.</p>
       <textarea id="pasteBox" placeholder="Paste the page text here"></textarea>
@@ -4121,6 +4167,8 @@ function renderScore(){
       <div class="calls"><div class="rating"><span>Listing day</span>${CALL_ST.map(r=>`<button data-call="ST" data-v="${esc(r)}" class="${W.view.callST===r?"on":""}">${esc(r)}</button>`).join("")}</div>
       <div class="rating"><span>Long term</span>${CALL_LT.map(r=>`<button data-call="LT" data-v="${esc(r)}" class="${W.view.callLT===r?"on":""}">${esc(r)}</button>`).join("")}</div></div>
       <label class="fld" style="margin-bottom:10px">Analyst’s note (appears handwritten in the report)<textarea data-view="thesis" placeholder="Write it like you’d explain it to a friend: what you like, what worries you, what would change your mind">${esc(W.view.thesis)}</textarea></label>
+      <div class="aibar"><button class="btn sm" data-act="aiNote" ${D?"":"disabled"} title="A free AI model drafts a note from the figures IPOView has read and checked">✨ Draft with free AI</button><span class="small2" id="aiStat">${D?"Uses only the checked figures; every number in the draft is traced back to them.":"Load an RHP first."}</span></div>
+      <div id="aiDraft"></div>
       <label class="fld">Your name<input data-view="analyst" value="${esc(W.view.analyst)}" placeholder="Signed by"></label>
     </div>
     <div class="dl-row"><button class="btn primary" data-act="pdf">Download PDF Report</button></div>
@@ -4947,6 +4995,13 @@ document.addEventListener("click",e=>{
   if(t.dataset.rmpeer){const ri=+t.dataset.rmpeer;W.peers.splice(ri,1);W.kpis.forEach(k=>k.vals.splice(ri+1,1));renderComp();return}
   if(t.dataset.rate){W.view.rating=W.view.rating===t.dataset.rate?"":t.dataset.rate;renderScore();return}
   if(t.id==="btnPdf"||t.dataset.act==="pdf"){downloadPdf(t);return}
+  if(t.dataset.act==="aiNote"){aiDraft();return}
+  if(t.dataset.act==="aiUse"){if(W._aiNote){W.view.thesis=W._aiNote;W._aiNote=null;renderAll()}return}
+  if(t.dataset.act==="aiDrop"){W._aiNote=null;const b=$("aiDraft");if(b)b.innerHTML="";return}
+  if(t.dataset.act==="nseLive"){(async()=>{const L=await liveIpo(true);const it=liveMatch(L);const n=$("nseLiveNote");
+    if(!L){if(n)n.textContent="Live NSE data isn’t available right now.";return}
+    if(!it){if(n)n.textContent=`No IPO on NSE’s current or upcoming list matches “${W.company||"this company"}”. Live data covers issues listed on NSE.`;return}
+    applyLive(it,true);try{if(D)deriveOffer()}catch(e){}renderAll();const n2=$("nseLiveNote");if(n2&&!it.sub)n2.textContent=`${it.name}: bidding ${it.status==="upcoming"?"hasn’t opened yet":"data not out yet"}; dates and price band filled from NSE.`})();return}
   if(t.id==="pasteGo"){const got=parsePaste($("pasteBox").value);$("pasteOut").textContent=got.length?"Filled: "+got.join(", ")+". Check them above.":"Couldn’t recognise anything. Type the numbers instead.";const keep=$("pasteBox").value;renderWorkbench();renderPulse();$("pasteBox").value=keep;$("pasteOut").textContent=got.length?"Filled: "+got.join(", ")+". Check them above.":"Couldn’t recognise anything. Type the numbers instead.";return}
   if(t.id==="vClose"){closeViewer();return}
   if(t.id==="vPrev"){openPage(vPage-1);return}
