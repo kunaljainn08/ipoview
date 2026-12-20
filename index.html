@@ -2175,7 +2175,22 @@ function applyLive(it,force){if(!it)return false;const P=W.pulse=W.pulse||{};let
   W.dates=W.dates||{};if(it.open&&(force||!W.dates.open)){W.dates.open=fmt(it.open);ch=true}if(it.close&&(force||!W.dates.close)){W.dates.close=fmt(it.close);ch=true}
   if(it.band&&fin(it.band.hi)&&(force||!fin(num(W.offer.price)))){W.offer.price=it.band.hi;if(fin(it.band.lo))W.priceLow=it.band.lo;ch=true}
   return ch}
-async function liveAuto(){const L=await liveIpo();const it=liveMatch(L);if(it&&applyLive(it,false)){try{if(D)deriveOffer()}catch(e){}renderAll()}}
+async function liveAuto(){const L=await liveIpo();const it=liveMatch(L);if(it&&applyLive(it,false)){try{if(D)deriveOffer()}catch(e){}renderAll()}try{await nseAnchor(false)}catch(e){console.warn(e)}}
+/* ---- the company's anchor letter, from the "Anchor Allocation Report" on NSE's IPO page: the Live IPO data job saves it
+   to this site's anchor-files branch (kept 60 days); the dashboard loads it by itself when the RHP's company matches ---- */
+const ANCH_RAW=(()=>{const m=location.hostname.match(/^([^.]+)\.github\.io$/);const repo=location.pathname.split("/")[1]||"ipoview";return `https://raw.githubusercontent.com/${m?m[1]:"kunaljainn08"}/${m?repo:"ipoview"}/anchor-files/`})();
+let ANCH_MAN=null;async function anchorIndex(force){if(ANCH_MAN&&!force)return ANCH_MAN;try{const r=await fetch(ANCH_RAW+"index.json",{cache:"no-store"});ANCH_MAN=r.ok?await r.json():{}}catch(e){ANCH_MAN={}}return ANCH_MAN}
+async function nseAnchor(manual){const st=t=>{const a=$("aStatus"),b=$("aStatus2");if(a)a.textContent=t;if(b)b.textContent=t};
+  const co=W.company||"";if(!co){if(manual)st("Load the RHP first, so IPOView knows which IPO’s anchor letter to fetch.");return false}
+  // an anchor book the user loaded is never replaced by itself
+  if(!manual&&W.anchor&&W.anchor.rows&&W.anchor.rows.length)return false;
+  const M=await anchorIndex(manual);const k=Object.keys(M||{}).find(s=>M[s]&&M[s].name&&sameCo(M[s].name,co));
+  if(!k){if(manual){const it=liveMatch(await liveIpo());st(it?`NSE hasn’t posted ${it.name}’s anchor letter yet. It usually appears the evening before the issue opens; IPOView checks every 30 minutes in market hours.`:"No anchor letter for this IPO on NSE’s pages (IPOView keeps those from the last 60 days). Upload it here instead.")}return false}
+  const e=M[k];st(`Fetching ${e.name}’s anchor letter from NSE…`);
+  try{const r=await fetch(ANCH_RAW+encodeURIComponent(e.file),{cache:"no-store"});if(!r.ok)throw new Error("not found");const b=await r.blob();
+    const ext=String(e.file).split(".").pop().toLowerCase();await loadAnchor(new File([b],`${k} anchor letter (NSE).${ext}`,{type:ext==="pdf"?"application/pdf":""}));
+    if(W.anchor&&W.anchor.rows&&W.anchor.rows.length){W.anchor.src="nse";renderAnchor()}return true}
+  catch(err){st("Couldn’t fetch the anchor letter from NSE’s copy. Try again, or upload it here.");return false}}
 async function siteData(){if(SITE)return SITE;const get=async u=>{try{const r=await fetch(u,{cache:"no-store"});if(!r.ok)return null;return await r.json()}catch(e){return null}};
   const [prices,peers,fund,rhps]=await Promise.all([get("data/prices.json"),get("data/peers.json"),get("data/fund/index.json"),get("data/rhps.json")]);SITE={prices,peers,fund,index:fund,rhps};return SITE}
 // the RHP's address on SEBI: by SEBI's file number in the uploaded file's name, else by company name
@@ -2737,7 +2752,7 @@ const ACAT=Object.fromEntries(ACATS.map(([k,l,c])=>[k,{l,c}]));
 function classifyAnchor(n){
   const s=n.toUpperCase();
   if(/INSURANCE|ASSURANCE/.test(s))return "ins";
-  if(/MUTUAL FUND|\bMF\b/.test(s))return "mf";
+  if(/MUTUAL FUND|\bMF\b|\bQ?SIF\b|DYNASIF|SPECIALI[SZ]ED INVESTMENT FUND|\bLONG[- ]?SHORT FUND/.test(s))return "mf";
   if(/\bAIF\b|ALTERNATIVE INVESTMENT|CATEGORY\s*(?:I|II|III|1|2|3)\b|\bPMS\b|PORTFOLIO MANAGEMENT/.test(s))return "aif";
   if(/PENSION|PROVIDENT|SUPERANNUATION|NPS TRUST|RETIREMENT\s+(?:SYSTEM|BOARD|PLAN\b|FUND\b(?!\s*[-–]?\s*THE))/.test(s)&&!/TRUSTEE|A\/C|MUTUAL|SUN LIFE|\bSCHEME\b/.test(s))return "sov";
   // known anchor names from past IPOs (fund house → type)
@@ -3069,7 +3084,7 @@ function parseAnchorOCR(RD){
   // when every scheme in the letter's mutual-fund list was found, an anchor that looks like a fund house but isn't on the list is not a mutual fund (e.g. a group's life insurer whose name was cut short)
   const nSch=+((flat.match(/total of\s*(\d{1,3})\s*schemes/i)||[])[1]||0);const nMf=seq.filter(r=>r.mf).length;
   const rows=seq.map(r=>{let cat=classifyAnchor(r.name);if(r.mf)cat="mf";else if(nSch&&nMf===nSch&&cat==="mf")cat=/\bLIFE\b/.test(r.name.toUpperCase())?"ins":"oth";
-    return {name:r.name,shares:r.S,price:P,amt:+(r.S*P/1e7).toFixed(4),cat}});
+    return {name:r.name,shares:r.S,price:P,amt:+(r.S*P/1e7).toFixed(4),cat,mfT:!!r.mf}});
   const sum=rows.reduce((t,r)=>t+r.shares,0);
   // the letter states the mutual funds' total ("3,26,83,384 Equity Shares … were allocated to 11 domestic mutual funds"): one extra "MF" row that makes it overshoot is not a mutual fund
   const mm=flat.match(/([\d][\d.,]{5,})\s*Equity Shares\s*\(i\.\s*e\.?[^)]{0,80}\)\s*(?:were|was|have been|has been)\s*allo\w+\s*to\s*\d+\s*domestic\s*mutual/i);
@@ -3077,6 +3092,138 @@ function parseAnchorOCR(RD){
     if(ex>0){const c=mfs.filter(r=>r.shares===ex);const pick=c.find(r=>/\bLIFE\b/i.test(r.name)&&!/MUTUAL|FUND|SCHEME/i.test(r.name))||(c.length===1?c[0]:null);if(pick)pick.cat=/\bLIFE\b/i.test(pick.name)?"ins":"oth"}}
   return {rows,price:P,totalShares:T,sumShares:sum,check:fin(T)?sum===T:null,ocr:true};
 }
+/* ---- free AI check of an anchor letter: the AI reads names and types from the page images; IPOView keeps its own
+   checked numbers and takes a name only where the AI's share count for that row equals the verified one ---- */
+function anchorAiName(t){const s=String(t||"").replace(/[{}\[\]<>|\\^_`~]/g," ").replace(/\s+/g," ").trim();return /[A-Za-z]{3,}/.test(s)&&s.length<=200?s:""}
+// is an AI-read name really in the letter? every word must be in the letter's own text (exactly in a digital PDF; within an
+// OCR slip of a letter or two in a scanned one), and the words must sit next to each other there, in the same order
+function levN(a,b,mx){if(Math.abs(a.length-b.length)>mx)return mx+1;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];let lo=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));lo=Math.min(lo,c[j])}if(lo>mx)return mx+1;p=c}return p[b.length]}
+function anchorGround(text,ocr){
+  const T=String(text||"").toUpperCase().match(/[A-Z0-9&]+/g)||[];const toks=T.filter(t=>!/^\d+$/.test(t));
+  const pos=new Map();toks.forEach((t,i)=>{if(!pos.has(t))pos.set(t,[]);pos.get(t).push(i)});
+  const lev=levN;
+  const cache=new Map();
+  // in a scanned letter a word counts where the OCR read it with a slip too (not only where it read it exactly elsewhere)
+  const near=w=>{const mx=w.length>=6?2:w.length>=4?1:0;const hit=[];
+    pos.forEach((ps,t)=>{if(mx&&Math.abs(t.length-w.length)<=mx&&lev(w,t,mx)<=mx)hit.push(...ps);else if(t.length>w.length&&t.length<=w.length+9&&t.includes(w))hit.push(...ps)});return hit};
+  const where=w=>{if(cache.has(w))return cache.get(w);let r=pos.get(w)||[];
+    if(ocr)r=[...new Set([...r,...near(w)])].sort((x,y)=>x-y);
+    cache.set(w,r);return r};
+  const exact=new Set(T);const cnt=new Map();T.forEach(t=>cnt.set(t,(cnt.get(t)||0)+1));
+  const f=name=>{const ws=(String(name).toUpperCase().match(/[A-Z0-9&]+/g)||[]).filter(w=>w.length>=2&&!/^\d+$/.test(w));if(!ws.length)return 0;
+    const P=ws.map(where);const wOk=P.filter(p=>p.length).length/ws.length;if(ws.length<2)return wOk;
+    let pairs=0,pOk=0;for(let k=0;k+1<ws.length;k++){pairs++;const A=P[k],B=P[k+1];if(A.length&&B.length&&A.some(i=>B.some(j=>ocr?Math.abs(j-i)<=6:j-i>=0&&j-i<=6)))pOk++}
+    return Math.min(wOk,pOk/pairs)};f.exact=exact;f.cnt=cnt;f.ocr=!!ocr;f.near=w=>where(w).length>0;return f}
+const AWORDS=n=>String(n||"").toUpperCase().match(/[A-Z0-9&]+/g)||[];
+// words of real investor names: the ~930 anchors seen 2021–2026 plus the usual words of fund and company names
+let AVOCAB=null;const avocab=()=>AVOCAB||(AVOCAB=new Set([...ANCHOR_DIR.flatMap(([n])=>AWORDS(n)),...AWORDS("LIMITED LTD PRIVATE PVT COMPANY CO TRUSTEE TRUSTEESHIP TRUST MUTUAL FUND FUNDS SCHEME PLAN SERIES EQUITY INSURANCE LIFE GENERAL ASSURANCE INVESTMENT INVESTMENTS INVESTORS CAPITAL ASSET MANAGEMENT OPPORTUNITIES OPPORTUNITY GROWTH VALUE SMALL MID LARGE CAP FLEXI MULTI HYBRID BALANCED ADVANTAGE SAVINGS SERVICES FINANCIAL BANKING INFRASTRUCTURE MANUFACTURING INNOVATION CONSUMPTION RETIREMENT PENSION GOVERNMENT AUTHORITY MONETARY SOVEREIGN GLOBAL INTERNATIONAL INDIA EMERGING MARKETS ASIA PORTFOLIO ACCOUNT ODI LONG SHORT SIF COMMODITIES VENTURES CELL CLASS SHARE PCC VCC SPC SICAV PLC LLC LP INC AG SA HOLDINGS SECURITIES FINANCE PARTNERS ADVISORS STRATEGIES MASTER FEEDER SPECIAL SITUATIONS DIVIDEND YIELD ENERGY POWER TAX SAVER ELSS FOCUSED CONTRA RECENTLY LISTED IPO")]));
+const inVocab=w=>avocab().has(String(w).toUpperCase());
+// AI spelling vs IPOView's: where the AI's word isn't in the letter but IPOView's near-identical word is, keep IPOView's
+function anchorPreferWords(a,p,exact,G){if(!exact)return a;const pw=AWORDS(p).filter(w=>exact.has(w));
+  a=String(a).replace(/\b([A-Za-z]{2,})\s+([A-Za-z]{2,})\b/g,(m,x,y)=>pw.includes((x+y).toUpperCase())&&(x.length<=5&&!exact.has(x.toUpperCase())||y.length<=5&&!exact.has(y.toUpperCase()))?x+y:m);
+  const SYN={LTD:"LIMITED",LIMITED:"LTD",PVT:"PRIVATE",PRIVATE:"PVT",CO:"COMPANY",COMPANY:"CO"};const PW=AWORDS(p);
+  return String(a).replace(/[A-Za-z0-9&]+(?:'[A-Za-z]+)?/g,w=>{const W=w.toUpperCase().replace(/'/g,"");
+    // the same word abbreviated differently: keep the form IPOView read
+    if(SYN[W]&&!PW.includes(W)&&PW.includes(SYN[W]))return SYN[W];
+    if(W.length<2||exact.has(W))return w;
+    const mx=/\d/.test(W)?1:W.length>=7?2:1;let best=null,bd=mx+1;for(const q of pw){if(/\d/.test(q)!==/\d/.test(W))continue;const d=levN(W,q,mx);if(d<bd){bd=d;best=q}}
+    // two near spellings: the one that is a word of real investor names wins ("ABU DHABI" over "ABI DHABU", "ALTIVA" over "ALTTVA" when neither is known and the letter was scanned)
+    if(best&&inVocab(best)&&!inVocab(W))return best;
+    if(best&&inVocab(W)&&!inVocab(best))return w;
+    if(G&&G.ocr&&!/\d/.test(W)&&G.near(W))return w;
+    return best||w})}
+function anchorAiMerge(rows,ai,ctx){ctx=ctx||{};
+  const A=(ai||[]).filter(a=>a&&anchorAiName(a.name)&&+a.shares>0).map(a=>({...a,shares:+a.shares,name:anchorAiName(a.name)}));
+  const sumA=A.reduce((t,a)=>t+a.shares,0);const P=num(ctx.price);
+  // a letter whose text came from a scanner (ours or one embedded in the PDF) reads with slips: "}IDFC", "zuND", "A)(IS"
+  const noisy=rows.filter(r=>/[\]\[}{|]|\)\(|\b[a-z]+[A-Z]|[A-Z]{2,}[a-z]+[A-Z]|[A-Z]{2,}\.[A-Z]{2,}|\b[a-z]\d|\d[a-z]\b/.test(String(r.name))).length>=Math.max(2,rows.length*0.08);
+  const G=ctx.text?anchorGround(ctx.text,!!ctx.ocr||noisy):null;const grounded=n=>!G||G(n)>=0.85;
+  const mk=a=>{let c=classifyAnchor(a.name);if(c==="oth"&&a.type&&a.type!=="oth"&&!anchorDir(a.name))c=a.type;
+    return {name:a.name,shares:a.shares,price:fin(P)?P:"",amt:fin(P)?+(a.shares*P/1e7).toFixed(4):"",cat:c,ai:true}};
+  // the letter couldn't be read, or its rows don't add up: take the AI's table when its shares add up to the letter's total
+  const bad=!rows.length||ctx.check===false;
+  if(bad&&A.length>=2&&fin(ctx.total)&&sumA===ctx.total)return {rows:A.map(mk),mode:"table",check:true,matched:A.length,renamed:A.length,n:A.length,m:A.length};
+  if(!rows.length&&A.length>=2&&!fin(ctx.total))return {rows:A.map(mk),mode:"unverified",check:null,matched:0,renamed:A.length,n:A.length,m:A.length};
+  // line the two up: rows pair only on the same share count, and among those the closest names pair
+  const n=rows.length,m=A.length;const D=[...Array(n+1)].map(()=>new Float64Array(m+1));
+  // a share count the AI misread by one digit still pairs when the names clearly agree (the numbers kept are always IPOView's checked ones)
+  const sc=(i,j)=>{const a=num(rows[i].shares),b=A[j].shares,d=nameDice(rows[i].name,A[j].name);if(a===b)return 1+d;
+    const k=d>=0.7&&String(a).length>=6?2:1;return fin(a)&&d>=0.5&&levN(String(a),String(b),k)<=k?0.5+d:-1};
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--){const s0=sc(i,j);D[i][j]=Math.max(D[i+1][j],D[i][j+1],s0>0?D[i+1][j+1]+s0:-1e9)}
+  let i=0,j=0,matched=0,renamed=0,kept=0;const out=rows.map(r=>({...r}));const pair=new Array(n).fill(-1);
+  while(i<n&&j<m){const s0=sc(i,j);if(s0>0&&Math.abs(D[i][j]-(D[i+1][j+1]+s0))<1e-9){pair[i]=j;matched++;i++;j++}else if(D[i+1][j]>=D[i][j+1])i++;else j++}
+  const ENDW=/^(?:FUND|FUNDS|LIMITED|LTD|II|III|IV|I|TRUST|SCHEME|PLAN|PORTFOLIO|ODI|COMPANY|INC|PLC|LLC|LP|SPC|PCC|VCC|EQUITY|CAP|[IVX]+)$/;
+  for(let i=0;i<n;i++){if(pair[i]<0)continue;const r=out[i],a=A[pair[i]];
+    // take the AI's name only when it is in the letter and is plausibly the same investor (or IPOView's reading is a fragment)
+    const an=G?anchorPreferWords(a.name,r.name,G.exact,G):a.name;if(ocrLetters(an)===ocrLetters(r.name))continue;
+    const same=nameDice(an,r.name)>=0.45||ocrLetters(r.name).length<8;
+    const AW=AWORDS(an),aj=AW.join(" "),pw=AWORDS(r.name).filter(w=>w.length>=2),pj=AWORDS(r.name).join(" ");
+    // refuse a name that only drops words IPOView read (unless they are the neighbour's)
+    const nbs=[i-1,i+1].filter(k=>k>=0&&k<n);
+    const dropped=pw.filter(w=>!AW.includes(w)&&!(G&&!G.exact.has(w)));
+    // dropped words that belong to a neighbour (in its reading or its AI name, allowing an OCR slip) were spill from that row
+    // (only a run at the start of the name can be the previous row's, and only a run at the end the next row's)
+    const PWa=AWORDS(r.name);const isIn=(w,k)=>k>=0&&k<n&&[...AWORDS(rows[k].name),...(pair[k]>=0?AWORDS(A[pair[k]].name):[])].some(x=>x===w||w.length>=4&&levN(w,x,2)<=2);
+    const dset=new Set(dropped);let lo=0,hi=PWa.length;while(lo<PWa.length&&(dset.has(PWa[lo])||PWa[lo].length<2&&lo<hi))lo++;while(hi>lo&&(dset.has(PWa[hi-1])||PWa[hi-1].length<2))hi--;
+    const head=PWa.slice(0,lo).filter(w=>dset.has(w)),tail=PWa.slice(hi).filter(w=>dset.has(w));
+    // only real words matter here (scanner junk like "NANCE" may go); each must be in a run at the edge that belongs to that neighbour
+    const real=dropped.filter(w=>inVocab(w)&&w.length>=2);
+    const spill=real.length>0&&real.every(w=>head.includes(w)&&isIn(w,i-1)||tail.includes(w)&&isIn(w,i+1));
+    const shorter=real.length>0&&!spill;
+    // refuse a name that takes in a neighbour's words, when the neighbour's own AI name has them too (the AI ran two rows together)
+    const takes=nbs.some(k=>{const xw=AWORDS(rows[k].name).filter(w=>w.length>=3);if(xw.length<4)return false;
+      return [xw.slice(0,4).join(" "),xw.slice(-4).join(" ")].some(run=>{if(!aj.includes(run)||pj.includes(run))return false;
+        if(pair[k]>=0)return AWORDS(A[pair[k]].name).join(" ").includes(run);
+        // no AI name for the neighbour: the words are spill if the neighbour reads as a full name without them
+        const rest=AWORDS(rows[k].name).join(" ").replace(run,"").trim().split(" ");return !ENDW.test(k<i?rest[rest.length-1]:rest[0])})});
+    const reorder=!(G&&G.ocr)&&AW.slice().sort().join(" ")===AWORDS(r.name).slice().sort().join(" ");
+    // when the extra words were the neighbour's, compare against IPOView's name without them
+    const same2=same||spill&&nameDice(an,PWa.slice(lo,hi).join(" "))>=0.45;
+    if(grounded(an)&&same2&&!shorter&&!takes&&!reorder){renamed++;r.ocrName=r.name;r.name=an;r.ai=true;
+      const special=r.mfT||r.cat!==classifyAnchor(r.ocrName);
+      if(!special){let c=classifyAnchor(an);if(c==="oth"&&a.type&&a.type!=="oth"&&!anchorDir(an))c=a.type;r.cat=c}}
+    else kept++}
+  // rows split at the wrong line (numbers printed on a row's last line)
+  for(let k=0;k+1<out.length;k++){const r=out[k],nx=out[k+1];const rw=r.name.split(/\s+/);if(r.ai)continue;
+    for(let t=Math.min(6,rw.length-2);t>=1;t--){const tail=rw.slice(-t).join(" ");const TW=AWORDS(tail);if(!TW.length)continue;const nxW=AWORDS(nx.name);
+      // the next row was corrected and starts with these words: they are its, not this row's
+      if(t>=2&&nx.ai&&TW.join(" ")===nxW.slice(0,TW.length).join(" ")){r.ocrName=r.ocrName||r.name;r.name=rw.slice(0,-t).join(" ").replace(/[\s\-–,]+$/,"");if(!r.mfT)r.cat=classifyAnchor(r.name);renamed++;break}
+      // the next row is only a fragment ("FUND", "LIMITED A/C …"): moving these words makes it one of the AI's names
+      if(nx.ai||!(nxW.length<=3||ENDW.test(nxW[0])||/^(?:A|AC)$/.test(nxW[0])))continue;
+      const cand=tail+" "+nx.name;const hit=A.find(a=>nameDice(a.name,cand)>=0.85&&nameDice(a.name,nx.name)<0.6);
+      if(hit&&(!G||G(cand)>=0.85)){r.ocrName=r.ocrName||r.name;nx.ocrName=nx.ocrName||nx.name;r.name=rw.slice(0,-t).join(" ").replace(/[\s\-–,]+$/,"");nx.name=cand;
+        if(!r.mfT)r.cat=classifyAnchor(r.name);if(!nx.mfT)nx.cat=classifyAnchor(nx.name);renamed+=2;break}}}
+  return {rows:out,mode:"names",check:ctx.check,matched,renamed,kept,n,m}}
+async function anchorPageImages(file,RD){
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;const NUM=/\d{1,3}(?:,\d{2,3}){1,4}/g;
+  let pages=[];(RD&&RD.grid||[]).forEach((rows,i)=>{const t=(rows||[]).map(r=>r.cells.map(c=>c.s).join(" ")).join("\n");if((t.match(NUM)||[]).length>=2)pages.push(i+1)});
+  if(!pages.length)pages=[...Array(Math.min(pdf.numPages,6))].map((_,i)=>i+1);
+  const out=[];for(const k of pages.slice(0,8)){const p=await pdf.getPage(k);const v0=p.getViewport({scale:1});const v=p.getViewport({scale:Math.min(2.2,1100/v0.width)});
+    const cv=document.createElement("canvas");cv.width=Math.round(v.width);cv.height=Math.round(v.height);const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);
+    await p.render({canvasContext:cx,viewport:v}).promise;let q=0.72,u=cv.toDataURL("image/jpeg",q);while(u.length>850000&&q>0.35){q-=0.12;u=cv.toDataURL("image/jpeg",q)}out.push(u)}
+  return out}
+async function anchorAiFetch(images){const u=await relayUrl();if(!u)return {off:true};
+  try{const r=await fetch(u.replace(/\/$/,"")+"/anchor",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({images})});const j=await r.json();return r.ok?j:{error:j.error||"The AI check didn’t come back."}}
+  catch(e){return {error:"Couldn’t reach the free AI."}}}
+// runs after a PDF letter is loaded (or couldn't be read); updates W.anchor in place and says what it changed
+let ANC_AI_P=null;
+async function anchorAiCheck(file,RD,ctx,say){
+  if(!(/\.pdf$/i.test(file.name)||file.type==="application/pdf")||!window.pdfjsLib)return null;
+  const base=W.anchor&&W.anchor.file===file.name?W.anchor.rows:[];
+  let imgs;try{imgs=await anchorPageImages(file,RD)}catch(e){return null}
+  const prev=$("aiAnc");if(prev)prev.textContent="Checking the names with free AI…";
+  const j=await (window.__anchorAiFetch||anchorAiFetch)(imgs);
+  const note=t=>{if(W.anchor){W.anchor.aiNote=t;renderAnchor()}};
+  if(j.off)return null;if(j.error||!j.rows){note("Free AI name check: "+(j.error||"no answer")+" The table above is IPOView’s own reading.");return null}
+  const R=anchorAiMerge(base,j.rows,ctx);
+  if(R.mode==="table"||R.mode==="unverified"){const P=num(ctx.price);
+    W.anchor={rows:R.rows,file:file.name,price:fin(P)?P:null,check:R.check,ai:R.mode,warn:R.mode==="unverified"?"read by free AI from the page images; the letter’s total couldn’t be found to check the share counts":null};
+    W.anchor.aiNote=R.mode==="table"?`Read by free AI from the page images (${R.n} investors). ✓ The shares add up to the letter’s total of ${nf(ctx.total,0)}.`:`Read by free AI from the page images (${R.n} investors). ⚠ Not checked against a total: compare with the letter.`;
+    renderAnchor();renderScore();renderReportTab();renderWorkbench();if(say)say((R.mode==="table"?"✓ ":"⚠ ")+W.anchor.aiNote);return R}
+  if(!R.matched){note(`Free AI name check: its reading didn’t line up with the table (${R.m} rows read), so IPOView’s own names are kept.`);return R}
+  W.anchor.rows=R.rows;W.anchor.ai="names";
+  note(`Names checked by free AI: ${R.matched} of ${R.n} rows matched on share count${R.renamed?`, ${R.renamed} name${R.renamed>1?"s":""} corrected`:", no changes needed"}.${R.matched<R.n?` ${R.n-R.matched} kept as read by IPOView: check ${R.n-R.matched>1?"them":"it"} against the letter.`:""}`);
+  renderScore();renderReportTab();renderWorkbench();return R}
 async function readAnchorFile(file,say){
   if(/\.pdf$/i.test(file.name)||file.type==="application/pdf"){
     if(!window.pdfjsLib)throw new Error("The PDF reader could not load. Check your connection.");
@@ -3199,9 +3346,9 @@ function renderAnchor(){
       <label class="drop small-drop" id="aDrop"><input type="file" id="aFile" accept=".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv"><strong>Upload anchor file</strong><span class="small muted">PDF, CSV, Excel or text</span></label>
       <div id="aStatus" class="small muted" style="margin-top:6px">${W.anchor&&W.anchor.file?"Loaded: "+esc(W.anchor.file):""}</div>
       <textarea id="aPaste" placeholder="Or paste rows like: 1 SBI Mutual Fund A/C SBI Flexicap Fund 3,57,142 7.14 420 15,00,00,000" style="margin-top:10px;min-height:90px"></textarea>
-      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn primary sm" id="aParse">Read Pasted Rows</button>${A?`<button class="btn sm" id="aClear">Clear Anchors</button>`:""}<button class="btn sm" id="aAdd">+ Add Row</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn primary sm" id="aParse">Read Pasted Rows</button><button class="btn sm" data-act="nseAnchor" title="The company’s anchor letter from NSE’s IPO page (Anchor Allocation Report)">Get from NSE</button>${A?`<button class="btn sm" id="aClear">Clear Anchors</button>`:""}<button class="btn sm" id="aAdd">+ Add Row</button></div>
     </div>
-    ${W.anchor&&W.anchor.rows.length?`<div class="box"><h4>Anchor Investors (${W.anchor.rows.length})</h4>${W.anchor.warn?`<div class="callout" style="margin:0 0 8px">⚠ Check this table against the letter: ${esc(W.anchor.warn)}.</div>`:""}<p class="note" style="margin-top:0">Check the type for each investor; it drives the quality score.</p><div class="tbl" style="max-height:420px;overflow:auto"><table class="atab"><thead><tr><th>Investor</th><th>Type</th><th>₹ cr</th><th></th></tr></thead><tbody>${W.anchor.rows.map((r,i)=>`<tr><td><input class="aname" data-an="${i}" data-k="name" value="${esc(r.name)}"></td><td><select data-an="${i}" data-k="cat">${ACATS.map(([k,l])=>`<option value="${k}" ${r.cat===k?"selected":""}>${l}</option>`).join("")}</select></td><td><input inputmode="decimal" data-an="${i}" data-k="amt" value="${esc(r.amt)}"></td><td><button class="x2" data-rman="${i}" aria-label="Remove">×</button></td></tr>`).join("")}</tbody></table></div></div>`:""}
+    ${W.anchor&&W.anchor.rows.length?`<div class="box"><h4>Anchor Investors (${W.anchor.rows.length})</h4>${W.anchor.warn?`<div class="callout" style="margin:0 0 8px">⚠ Check this table against the letter: ${esc(W.anchor.warn)}.</div>`:""}${W.anchor.src==="nse"?`<div class="small muted" style="margin:0 0 4px">From the company’s anchor letter on NSE (Anchor Allocation Report), fetched by IPOView.</div>`:""}<div id="aiAnc" class="small muted" style="margin:0 0 6px">${W.anchor.aiNote?esc(W.anchor.aiNote):""}</div><p class="note" style="margin-top:0">Check the type for each investor; it drives the quality score.</p><div class="tbl" style="max-height:420px;overflow:auto"><table class="atab"><thead><tr><th>Investor</th><th>Type</th><th>₹ cr</th><th></th></tr></thead><tbody>${W.anchor.rows.map((r,i)=>`<tr><td><input class="aname" data-an="${i}" data-k="name" value="${esc(r.name)}"${r.ocrName?` title="Corrected by free AI. IPOView first read: ${esc(r.ocrName)}"`:""}></td><td><select data-an="${i}" data-k="cat">${ACATS.map(([k,l])=>`<option value="${k}" ${r.cat===k?"selected":""}>${l}</option>`).join("")}</select></td><td><input inputmode="decimal" data-an="${i}" data-k="amt" value="${esc(r.amt)}"></td><td><button class="x2" data-rman="${i}" aria-label="Remove">×</button></td></tr>`).join("")}</tbody></table></div></div>`:""}
     ${(()=>{const T=trackGet();return `<div class="box"><h4>Anchor Track Record</h4><p class="note" style="margin-top:0">Upload a sheet of how each anchor’s past IPOs have done (e.g. IPOMatrix “Anchor Investor-wise investments”). It stays in this browser and is matched to every anchor book you load.</p>
       <label class="drop small-drop"><input type="file" id="trFile" accept=".xlsx,.xls,.csv"><strong>${T?"Replace track-record sheet":"Upload track-record sheet"}</strong><span class="small muted">Excel or CSV</span></label>
       <div id="trStatus" class="small muted" style="margin-top:6px">${T?`Loaded ${nf(T.rows.length,0)} anchor names${T.year?" for "+esc(T.year):""} from ${esc(T.file||"sheet")} on ${esc(T.loaded||"")}.`:""}</div>${T?`<div style="margin-top:8px"><button class="btn sm" id="trClear">Remove track record</button></div>`:""}</div>`})()}
@@ -4884,7 +5031,7 @@ function renderWbOut(){
   </div>`;
 }
 function updateStickers(){const el=document.querySelector("#tab-comp .stickers");if(!el)return;const CD=compData(analyse());el.innerHTML=awards(CD).map((a,i)=>sticker(a[0],a[1],a[2],[-4,3,-2,4,-3,2][i%6])).join("")||`<span class="note">Stickers appear once you add peer figures.</span>`}
-async function loadAnchor(file,fromHero){const st=$("aStatus"),st2=$("aStatus2");const say=t=>{if(st)st.textContent=t;if(st2)st2.textContent=t};say("Reading "+file.name+"…");try{const RD=await readAnchorFile(file,say);if(RD.scanned){say("This PDF is a scanned image and the OCR reader couldn’t read it (it needs an internet connection the first time). Open the Anchor Book tab and paste the table, or upload the Excel/CSV version.");return}let AD=parseAnchorDoc(RD.text);let AG={rows:[]};try{AG=parseAnchorGeo(RD.grid,RD.text)}catch(e){console.warn(e)}
+async function loadAnchor(file,fromHero){ANC_AI_P=null;const st=$("aStatus"),st2=$("aStatus2");const say=t=>{if(st)st.textContent=t;if(st2)st2.textContent=t};say("Reading "+file.name+"…");try{const RD=await readAnchorFile(file,say);if(RD.scanned){say("This PDF is a scanned image and the OCR reader couldn’t read it. Trying the free AI reader…");const R=await anchorAiCheck(file,RD,{price:num(W.offer.price)},say);if(!R||!R.rows||!R.rows.length)say("This PDF is a scanned image and couldn’t be read (the OCR reader needs an internet connection the first time). Open the Anchor Book tab and paste the table, or upload the Excel/CSV version.");return}let AD=parseAnchorDoc(RD.text);let AG={rows:[]};try{AG=parseAnchorGeo(RD.grid,RD.text)}catch(e){console.warn(e)}
   if(RD.ocr){let AO={rows:[]};try{AO=parseAnchorOCR(RD)}catch(e){console.warn(e)}if(AO.rows.length>=2&&(AO.check===true||AG.check!==true))AG=AO}
   if(AG.rows.length&&(AD.check!==true)&&(AG.check===true||AG.rows.length>AD.rows.length))AD=AG;
   let rows=AD.rows;if(rows.length<2){rows=parseAnchorGrid(RD.grid);if(rows.length<2)rows=parseAnchorText(RD.text)}
@@ -4897,8 +5044,10 @@ async function loadAnchor(file,fromHero){const st=$("aStatus"),st2=$("aStatus2")
      if(fin(exp)&&exp>0&&Math.abs(tot-exp)/exp>0.02)warn.push(`the amounts add up to ${cr(tot,2)}, but the letter’s ${nf(AD.totalShares,0)} shares × ₹${nf(aPrice,0)} = ${cr(exp,2)}`);
      if(iss>0&&tot>iss*0.75)warn.push(`the anchor book (${cr(tot,1)}) is larger than three-quarters of the whole issue (${cr(iss,1)}), which isn’t possible`);
      W.anchor.warn=warn.length?warn.join("; "):null;
-     if(warn.length){say(`⚠ Loaded ${rows.length} anchor investors from ${file.name}, but ${W.anchor.warn}. Check the table in the Anchor Book tab before using it.`);renderAnchor();return}}
-    say(`Loaded ${rows.length} anchor investors, ${cr(tot,1)} at ₹${nf(aPrice,0)} a share from ${file.name}.`+(AD.check===true?" ✓ Share count matches the total in the letter.":AD.check===false?` ⚠ Shares add up to ${nf(AD.sumShares,0)}, but the letter says ${nf(AD.totalShares,0)}. Check the table in the Anchor Book tab.`:""));if(fromHero&&D){openTab("report");$("analyser").scrollIntoView({behavior:"smooth"})}}else say("Couldn’t find investor rows in this file. Open the Anchor Book tab to paste the table.")}catch(e){console.error(e);say(e.message||"This file couldn’t be read.")}}
+     const actx={price:aPrice,total:AD.totalShares,check:AD.check,text:RD.text,ocr:!!RD.ocr};
+     if(warn.length){say(`⚠ Loaded ${rows.length} anchor investors from ${file.name}, but ${W.anchor.warn}. Check the table in the Anchor Book tab before using it.`);renderAnchor();ANC_AI_P=anchorAiCheck(file,RD,actx,say);await ANC_AI_P;return}
+     ANC_AI_P=anchorAiCheck(file,RD,actx,null)}
+    say(`Loaded ${rows.length} anchor investors, ${cr(tot,1)} at ₹${nf(aPrice,0)} a share from ${file.name}.`+(AD.check===true?" ✓ Share count matches the total in the letter.":AD.check===false?` ⚠ Shares add up to ${nf(AD.sumShares,0)}, but the letter says ${nf(AD.totalShares,0)}. Check the table in the Anchor Book tab.`:""));if(fromHero&&D){openTab("report");$("analyser").scrollIntoView({behavior:"smooth"})}if(ANC_AI_P)await ANC_AI_P}else{say("Couldn’t find investor rows in this file. Trying the free AI reader…");const R=await anchorAiCheck(file,RD,{price:aPrice||num(W.offer.price),total:AD.totalShares,text:RD.text,ocr:!!RD.ocr},say);if(!R||!R.rows||!R.rows.length)say("Couldn’t find investor rows in this file. Open the Anchor Book tab to paste the table.")}}catch(e){console.error(e);say(e.message||"This file couldn’t be read.")}}
 document.addEventListener("dragover",e=>{if(e.target.closest&&(e.target.closest("#aDrop")||e.target.closest("#aDrop2")||e.target.closest("#cDrop")||e.target.closest("#cDrop2"))){e.preventDefault()}});
 document.addEventListener("drop",e=>{const zc=e.target.closest&&(e.target.closest("#cDrop")||e.target.closest("#cDrop2"));if(zc){e.preventDefault();if(e.dataTransfer.files[0])loadCap(e.dataTransfer.files[0]);return}const z2=e.target.closest&&e.target.closest("#aDrop2");if(z2){e.preventDefault();if(e.dataTransfer.files[0])loadAnchor(e.dataTransfer.files[0],true);return}const z=e.target.closest&&e.target.closest("#aDrop");if(z){e.preventDefault();if(e.dataTransfer.files[0])loadAnchor(e.dataTransfer.files[0])}});
 function renderAll(){renderHead();renderOverview();renderSections();renderRisks();renderFlags();renderWorkbench();renderComp();renderPulse();renderAnchor();renderCap();renderScore();renderStudio();renderReportTab()}
@@ -4998,6 +5147,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.act==="aiNote"){aiDraft();return}
   if(t.dataset.act==="aiUse"){if(W._aiNote){W.view.thesis=W._aiNote;W._aiNote=null;renderAll()}return}
   if(t.dataset.act==="aiDrop"){W._aiNote=null;const b=$("aiDraft");if(b)b.innerHTML="";return}
+  if(t.dataset.act==="nseAnchor"){nseAnchor(true);return}
   if(t.dataset.act==="nseLive"){(async()=>{const L=await liveIpo(true);const it=liveMatch(L);const n=$("nseLiveNote");
     if(!L){if(n)n.textContent="Live NSE data isn’t available right now.";return}
     if(!it){if(n)n.textContent=`No IPO on NSE’s current or upcoming list matches “${W.company||"this company"}”. Live data covers issues listed on NSE.`;return}

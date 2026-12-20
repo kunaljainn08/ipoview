@@ -1,7 +1,8 @@
 """Live IPO data from NSE's public IPO pages: open and upcoming issues (dates, price band, type) and, for open issues,
 category-wise subscription (QIB, NII, retail, employees, total). Written to data/ipo-live.json for the dashboard.
-Exchange figures only; nothing from third-party sites."""
-import datetime as dt, json, os, re, sys
+Also the company's anchor allocation letter, from the "Anchor Allocation Report" on NSE's issue page, saved to the
+anchor-files branch so the dashboard can load it by itself. Exchange documents only; nothing from third-party sites."""
+import datetime as dt, io, json, os, re, sys, zipfile
 sys.path.insert(0, os.path.dirname(__file__))
 from fetch_peer_data import Client
 
@@ -9,6 +10,8 @@ OUT = "data/ipo-live.json"
 NSE = "https://www.nseindia.com"
 REF = NSE + "/market-data/all-upcoming-issues-ipo"
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+ANCH = os.environ.get("ANCH_DIR", "")      # folder holding the anchor-files branch (the workflow sets it)
+KEEP_DAYS = 60                              # letters are kept this long after they were fetched
 
 
 def jget(cli, path):
@@ -56,6 +59,71 @@ def subscription(rows):
     return out
 
 
+def anchor_letter(cli, it, man, now):
+    """Save the issue's anchor letter once NSE posts it (the zip under "Anchor Allocation Report"); returns its file name."""
+    sym = it["sym"]
+    if sym in man:
+        return man[sym]["file"]
+    series = "SME" if str(it.get("series") or "").upper() == "SME" else "EQ"
+    try:
+        d = jget(cli, f"/api/ipo-detail?symbol={sym}&series={series}")
+    except Exception as e:  # noqa: BLE001
+        print(f"{sym}: issue page not available ({type(e).__name__})")
+        return None
+    url = None
+    for x in ((d.get("issueInfo") or {}).get("dataList") or []):
+        if re.search(r"anchor\s+allocation", str(x.get("title") or ""), re.I) and re.match(r"https?://", str(x.get("value") or "")):
+            url = x["value"]
+    if not url:
+        return None
+    try:
+        b = cli.get(url, referer=NSE + "/", accept="*/*", tries=2)
+    except Exception as e:  # noqa: BLE001
+        print(f"{sym}: anchor report not downloadable yet ({type(e).__name__})")
+        return None
+    data, ext = None, None
+    if b[:4] == b"%PDF":
+        data, ext = b, "pdf"
+    else:
+        try:
+            z = zipfile.ZipFile(io.BytesIO(b))
+            files = [n for n in z.namelist() if re.search(r"\.(pdf|xlsx?|csv)$", n, re.I)]
+            files.sort(key=lambda n: (not n.lower().endswith(".pdf"), -z.getinfo(n).file_size))
+            if files:
+                data, ext = z.read(files[0]), files[0].rsplit(".", 1)[1].lower()
+        except zipfile.BadZipFile:
+            pass
+    if not data or len(data) > 15_000_000:
+        print(f"{sym}: anchor report has no letter in it")
+        return None
+    fn = f"{sym}.{ext}"
+    open(os.path.join(ANCH, fn), "wb").write(data)
+    man[sym] = {"file": fn, "name": it.get("name"), "src": url, "fetched": now.isoformat(timespec="minutes"), "bytes": len(data)}
+    print(f"{sym}: anchor letter saved ({len(data) // 1024} KB)")
+    return fn
+
+
+def anchors(cli, issues, now):
+    if not ANCH:
+        return
+    os.makedirs(ANCH, exist_ok=True)
+    mp = os.path.join(ANCH, "index.json")
+    man = json.load(open(mp)) if os.path.exists(mp) else {}
+    for it in issues:
+        fn = anchor_letter(cli, it, man, now)
+        if fn:
+            it["anchor"] = fn
+    # drop letters older than KEEP_DAYS
+    cut = (now - dt.timedelta(days=KEEP_DAYS)).isoformat()
+    for sym in [k for k, v in man.items() if v.get("fetched", "") < cut]:
+        try:
+            os.remove(os.path.join(ANCH, man[sym]["file"]))
+        except OSError:
+            pass
+        del man[sym]
+    json.dump(man, open(mp, "w"), ensure_ascii=False, indent=0)
+
+
 def main():
     cli = Client()
     cli.get(REF, referer=NSE + "/", accept="text/html", tries=2)  # session cookie
@@ -92,6 +160,7 @@ def main():
     if not issues:
         print("No issues read; keeping the previous file")
         return
+    anchors(cli, issues, now)
     json.dump({"checked": now.isoformat(timespec="minutes"), "source": "NSE public IPO pages", "issues": issues},
               open(OUT, "w"), ensure_ascii=False, indent=0)
 
