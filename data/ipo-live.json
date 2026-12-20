@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-20T10:29+05:30",
+"checked": "2026-12-20T13:03+05:30",
 "source": "NSE public IPO pages",
 "issues": [
 {
@@ -22,8 +22,9 @@
 "retail": 1.03,
 "total": 3.73
 },
-"subAt": "2026-12-20T10:29+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined"
+"subAt": "2026-12-20T13:03+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"anchor": "APPLCONTNR.pdf"
 },
 {
 "sym": "CARLINDIA",
@@ -45,8 +46,9 @@
 "retail": 2.15,
 "total": 2.32
 },
-"subAt": "2026-12-20T10:29+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined"
+"subAt": "2026-12-20T13:03+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"anchor": "CARLINDIA.pdf"
 },
 {
 "sym": "HOTELPOLO",
@@ -68,8 +70,9 @@
 "retail": 0.07,
 "total": 0.09
 },
-"subAt": "2026-12-20T10:29+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined"
+"subAt": "2026-12-20T13:03+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"anchor": "HOTELPOLO.pdf"
 },
 {
 "sym": "UJINPHARMA",
@@ -91,8 +94,9 @@
 "retail": 0.46,
 "total": 1.41
 },
-"subAt": "2026-12-20T10:29+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined"
+"subAt": "2026-12-20T13:03+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"anchor": "UJINPHARMA.pdf"
 },
 {
 "sym": "HARITIND",
@@ -113,7 +117,7 @@
 "snii": 0.0,
 "total": 0.0
 },
-"subAt": "2026-12-20T10:29+05:30",
+"subAt": "2026-12-20T13:03+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined"
 },
 {
@@ -136,8 +140,9 @@
 "retail": 2.95,
 "total": 2.91
 },
-"subAt": "2026-12-20T10:29+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined"
+"subAt": "2026-12-20T13:03+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"anchor": "ANJALILAB.pdf"
 },
 {
 "sym": "NDRINVIT",
@@ -154,8 +159,9 @@
 "sub": {
 "total": 0.05
 },
-"subAt": "2026-12-20T10:29+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined"
+"subAt": "2026-12-20T13:03+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"anchor": "NDRINVIT.pdf"
 },
 {
 "sym": "ECOFUEL",
