@@ -1072,6 +1072,11 @@ function extractFacts(pages,sec){
   const os=sec.objects;const otext=os?pages.slice(os.start-1,Math.min(os.end,os.start+14)).map((t,i)=>({t,p:os.start+i})):[];
   const OBJ=[["Debt repayment",/\b(?:re-?pay|pre-?pay)/i],["Capital expenditure",/capital expenditure|purchase of (?:plant|machinery|equipment)|setting up|new (?:facility|plant|manufacturing|unit)|expansion of/i],["Working capital",/working capital/i],["Acquisitions",/acquisition|inorganic growth/i],["Investment in subsidiaries",/investment in (?:our )?(?:wholly[- ]owned )?subsidiar/i],["Technology / IT",/technology|IT infrastructure|software|digital/i],["Marketing / brand",/marketing|brand building|advertis/i],["Store or branch expansion",/new stores|store expansion|branches|outlets/i],["General corporate purposes",/general corporate purposes/i]];
   F.objects=OBJ.map(([l,re])=>{const hit=otext.find(x=>re.test(x.t));return {label:l,on:!!hit,page:hit?hit.p:null}});
+  // an offer for sale only: the company receives nothing, so there are no uses of money to list (the objects chapter's
+  // talk of "listing benefits" and "brand image" is not a use of proceeds)
+  {const ot=otext.map(x=>x.t).join(" ").replace(/\s+/g," ");const all=pages.slice(0,Math.min(pages.length,40)).join(" ").replace(/\s+/g," ");
+   F.ofsOnly=/(?:our\s+)?Company\s+will\s+not\s+receive\s+any\s+(?:portion\s+of\s+the\s+)?proceeds\s+from\s+the\s+Offer(?!\s+for\s+Sale|\s*\(|\s+(?:in\s+respect|by\s+the\s+Selling))/i.test(ot+" "+all)&&!/Fresh\s+Issue\s+of\s+(?:up\s+to\s+)?[\d,]{4,}/i.test(all);
+   if(F.ofsOnly)F.objects.forEach(o=>{o.on=false})}
   const DATE="((?:MON|TUES|WEDNES|THURS|FRI|SATUR|SUN)DAY,?\\s*)?((?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\\s+\\d{1,2},?\\s*\\d{4}|\\d{1,2}\\s+(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER),?\\s*\\d{4})";
   const dt=(label)=>{const r2=findIn(pages,1,Math.min(N,10),new RegExp(label+"[^A-Za-z]{0,40}"+DATE,"i"));return {v:r2?r2.m[2].replace(/\s+/g," ").toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):null,page:r2&&r2.page}};
   F.open=dt("(?:BID\\s*\\/\\s*(?:OFFER|ISSUE)|OFFER|ISSUE|BID)\\s*(?:OPENS?\\s*ON|OPENING\\s*DATE)");
@@ -1083,7 +1088,8 @@ function extractFacts(pages,sec){
   if(!F.lot.v){r=findIn(pages,1,Math.min(N,120),/(?:Bid Lot|Minimum Bid|Market Lot)[^0-9\[]{0,40}([\d,]{1,6})\s*Equity Shares/i);if(r)F.lot={v:num(r.m[1]),page:r.page}}
   F.hasOFS=/OFFER FOR SALE OF UP TO|OFFER FOR SALE OF\s*[\d,]+/i.test(pages.slice(0,6).join(" "));
   if(F.allPromSellers){if(fin(F.ofsShares.v))F.promOfs=F.ofsShares.v,F.promOfsAmt=0;else if(fin(F.ofs.v))F.promOfsAmt=F.ofs.v}
-  F.ofsOnly=!F.fresh.v&&(F.ofsShares.v||/OFFER FOR SALE/i.test(cover))&&!/FRESH ISSUE/i.test(cover);
+  // the RHP saying the company receives no proceeds settles it, even when the cover has a "Fresh Issue: Nil" column
+  F.ofsOnly=F.ofsOnly||!F.fresh.v&&(F.ofsShares.v||/OFFER FOR SALE/i.test(cover))&&!/FRESH ISSUE/i.test(cover);
   // a draft (DRHP) has no price yet: it states the offer only in shares, and any "price band" figure in it is not the price
   F.draft=F.type==="DRHP"||F.type==="Draft prospectus";
   if(F.draft){
@@ -1338,7 +1344,7 @@ function analyse(){
   const lr=rows[rows.length-1];
   const pe=div(mcap,pL);const nwL=v(L,"nw");const pb=div(mcap,fin(nwL)?nwL+(fresh||0):null);
   const ev=fin(mcap)?mcap+(v(L,"debt")||0)-(v(L,"cash")||0)-(fresh||0):null;
-  const evE=div(ev,v(L,"ebitda"));const ps=div(mcap,rL);
+  const evE=div(ev,v(L,"ebitda"));const ps=div(mcap,rL);const evS=div(ev,rL);
   const pes=W.peers.map(p=>num(p.pe)).filter(x=>fin(x)&&x>0).sort((a,b)=>a-b);
   const med=pes.length?(pes.length%2?pes[(pes.length-1)/2]:(pes[pes.length/2-1]+pes[pes.length/2])/2):null;
   const prem=fin(pe)&&pe>0&&fin(med)?pe/med-1:null;
@@ -1346,9 +1352,9 @@ function analyse(){
   const promPost=num(O.promPost),promPre=num(O.promPre);
   const marginTrend=fin(rows[0].ebm)&&fin(lr.ebm)?lr.ebm-rows[0].ebm:null;
   const pv=rows.length>1?rows[rows.length-2]:null;const marginYoY=pv&&fin(pv.ebm)&&fin(lr.ebm)?lr.ebm-pv.ebm:null;
-  return {rows,cagr,patCagr,cfoConv,cfoConv3,marginYoY,mcap,pe,pb,ev,evE,ps,med,prem,total,freshShare,promPost,promPre,lr,marginTrend,eps:div(pL,sh),price};
+  return {rows,cagr,patCagr,cfoConv,cfoConv3,marginYoY,mcap,pe,pb,ev,evE,evS,ps,med,prem,total,freshShare,promPost,promPre,lr,marginTrend,eps:div(pL,sh),price};
 }
-const DEF_METRICS=[["rev","Revenue","₹ cr",0],["growth","Revenue growth","%",1],["gm","Gross margin","%",1],["ebm","EBITDA margin","%",1],["pbtm","PBT margin","%",1],["patm","PAT margin","%",1],["roe","ROE / RoNW","%",1],["roce","ROCE","%",1],["de","Debt / equity","x",-1],["pe","P/E","x",-1],["evE","EV / EBITDA","x",-1],["mcap","Market cap","₹ cr",0]];
+const DEF_METRICS=[["rev","Revenue","₹ cr",0],["growth","Revenue growth","%",1],["gm","Gross margin","%",1],["ebm","EBITDA margin","%",1],["pbtm","PBT margin","%",1],["patm","PAT margin","%",1],["roe","ROE / RoNW","%",1],["roce","ROCE","%",1],["de","Debt / equity","x",-1],["pe","P/E","x",-1],["evE","EV / EBITDA","x",-1],["evS","EV / Sales","x",-1],["ps","Market cap / Sales","x",-1],["mcap","Market cap","₹ cr",0]];
 let METRICS=DEF_METRICS;
 function metricsOwn(){if(!Array.isArray(W.metrics)||!W.metrics.length)W.metrics=DEF_METRICS.map(m=>m.slice());syncMetrics()}
 function editMetric(k,f){metricsOwn();const m=W.metrics.find(x=>x[0]===k);if(m)f(m)}
@@ -1357,15 +1363,20 @@ function syncMetrics(){
   // a metric list saved earlier gets PBT margin once, after EBITDA margin (it replaces the short-lived PBT amount; deleting it later is respected)
   if(Array.isArray(W.metrics)&&W.metrics.length){const j=W.metrics.findIndex(m=>m[0]==="pbt");if(j>=0){W.metrics.splice(j,1);W.pbtmAdded=0}
     if(!W.pbtmAdded){if(!W.metrics.some(m=>m[0]==="pbtm")){let i=W.metrics.findIndex(m=>m[0]==="ebm");if(i<0)i=W.metrics.findIndex(m=>m[0]==="patm")-1;W.metrics.splice(i<0?W.metrics.length:i+1,0,["pbtm","PBT margin","%",1])}W.pbtmAdded=1}}
+  // a metric list saved earlier gets EV/Sales and market cap/sales once, after EV/EBITDA (deleting them later is respected)
+  if(Array.isArray(W.metrics)&&W.metrics.length&&!W.salesMultAdded){let i=W.metrics.findIndex(m=>m[0]==="evE");if(i<0)i=W.metrics.length-1;
+    [["ps","Market cap / Sales","x",-1],["evS","EV / Sales","x",-1]].forEach(m=>{if(!W.metrics.some(x=>x[0]===m[0]))W.metrics.splice(i+1,0,m)});W.salesMultAdded=1}
   METRICS=Array.isArray(W.metrics)&&W.metrics.length?W.metrics:DEF_METRICS;return METRICS}
-const VALK=["pe","evE","mcap"];const lastFY=()=>{const y=W.years&&W.years[W.years.length-1];return y&&y.label?y.label:"latest year"};
+const VALK=["pe","evE","evS","ps","mcap"];const lastFY=()=>{const y=W.years&&W.years[W.years.length-1];return y&&y.label?y.label:"latest year"};
 const mfmt=(k,u,x)=>fin(x)?nf(x,u==="x"||/₹/.test(u)?2:Math.abs(x)>=1000?0:1)+(/^%/.test(u)?"%":u==="x"?"x":""):"—";
-function issuerMetrics(A){const L=A.lr,y=W.years[W.years.length-1];const p=x=>fin(x)?x*100:null;return {rev:v(y,"rev"),pbtm:fin(v(y,"pbt"))&&fin(v(y,"rev"))&&v(y,"rev")>0?v(y,"pbt")/v(y,"rev")*100:null,growth:p(L.growth),gm:p(L.gm),ebm:p(L.ebm),patm:p(L.patm),roe:p(L.roe),roce:p(L.roce),de:L.de,pe:fin(A.pe)&&A.pe>0?A.pe:null,evE:fin(A.evE)&&A.evE>0?A.evE:null,mcap:A.mcap}}
+function issuerMetrics(A){const L=A.lr,y=W.years[W.years.length-1];const p=x=>fin(x)?x*100:null;return {rev:v(y,"rev"),pbtm:fin(v(y,"pbt"))&&fin(v(y,"rev"))&&v(y,"rev")>0?v(y,"pbt")/v(y,"rev")*100:null,growth:p(L.growth),gm:p(L.gm),ebm:p(L.ebm),patm:p(L.patm),roe:p(L.roe),roce:p(L.roce),de:L.de,pe:fin(A.pe)&&A.pe>0?A.pe:null,evE:fin(A.evE)&&A.evE>0?A.evE:null,evS:fin(A.evS)&&A.evS>0?A.evS:null,ps:fin(A.ps)&&A.ps>0?A.ps:null,mcap:A.mcap}}
 const OWNX=["gm","asp","segRev","segM"];
 function compData(A){syncMetrics();
   const calc=issuerMetrics(A);const me={name:W.company?W.company.replace(/\s*\(illustrative\)/i,""):"This IPO",me:true,v:{...calc},calc,ov:{}};
   const op=W.ownPeer||{};METRICS.forEach(([k])=>{if(fin(num(op[k]))){me.v[k]=num(op[k]);me.ov[k]=true}});
-  const peers=W.peers.map((p,i)=>({name:p.name||`Peer ${i+1}`,me:false,i,v:Object.fromEntries(METRICS.map(([k])=>[k,num(p[k])]))})).filter(c=>W.peers[c.i].name||Object.values(c.v).some(fin));
+  const peers=W.peers.map((p,i)=>{const v=Object.fromEntries(METRICS.map(([k])=>[k,num(p[k])]));const mc=num(p.mcap),rv=num(p.rev),ev=num(p.evE),eb=num(p.ebm);
+      if(!fin(v.ps)&&fin(mc)&&fin(rv)&&rv>0&&mc>0)v.ps=mc/rv;if(!fin(v.evS)&&fin(ev)&&ev>0&&fin(eb)&&eb>0)v.evS=ev*eb/100;
+      return {name:p.name||`Peer ${i+1}`,me:false,i,v}}).filter(c=>W.peers[c.i].name||Object.values(c.v).some(fin));
   return [me,...peers];
 }
 const median=a=>{a=a.filter(fin).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
@@ -1394,6 +1405,8 @@ function score(A){
   add("fund","Receivable Days",A.lr.recDays,fin(A.lr.recDays)?nf(A.lr.recDays,0)+" days":"",x=>x<=60,x=>x<=110,"Up to 60 days strong, up to 110 fair");
   add("val","P/E vs Peer Median",A.prem,fin(A.prem)?(A.prem>=0?nf(A.prem*100,0)+"% premium":nf(-A.prem*100,0)+"% discount"):"",x=>x<=-0.1,x=>x<=0.15,"A discount leaves something on the table for you");
   const CD=compData(A);const evMed=peerMedian(CD,"evE");const evPrem=fin(A.evE)&&fin(evMed)&&evMed>0?A.evE/evMed-1:null;
+  {const evsMed=peerMedian(CD,"evS");const evsPrem=!(fin(A.pe)&&A.pe>0)&&fin(A.evS)&&fin(evsMed)&&evsMed>0?A.evS/evsMed-1:null;
+   if(fin(evsPrem))add("val","EV/Sales vs Peer Median",evsPrem,(evsPrem>=0?nf(evsPrem*100,0)+"% premium":nf(-evsPrem*100,0)+"% discount")+" (P/E not meaningful)",x=>x<=-0.1,x=>x<=0.15,"With no profit to price, compare what you pay for each rupee of sales")}
   add("val","EV/EBITDA vs Peer Median",evPrem,fin(evPrem)?(evPrem>=0?nf(evPrem*100,0)+"% premium":nf(-evPrem*100,0)+"% discount"):"",x=>x<=-0.1,x=>x<=0.15,"Same idea, adjusted for debt and cash");
   add("offer","Fresh Issue Share of the Offer",A.freshShare,pct(A.freshShare,0),x=>x>=0.5,x=>x>=0.25,"More fresh money goes to the company, less to sellers");
   add("offer","Promoter Holding After the Issue",A.promPost==null?null:A.promPost/100,pct(A.promPost==null?null:A.promPost/100,0),x=>x>=0.5,x=>x>=0.3,"Promoters keeping 50%+ signals skin in the game");
@@ -1464,6 +1477,12 @@ function goodBad(S){
   const T={"Revenue Growth (CAGR)":["Revenue is compounding fast","Growth is slow"],"EBITDA Margin Trend":["Margins are expanding","Margins are shrinking"],"Return on Equity":["High return on equity","Weak return on equity"],"Return on Capital Employed":["Efficient use of capital","Poor return on capital"],"Debt to Equity":["Light on debt","Heavy debt load"],"Cash Conversion (CFO ÷ EBITDA)":["Profits turn into cash","Profits are not turning into cash"],"Receivable Days":["Customers pay quickly","Money is stuck with customers"],"P/E vs Peer Median":["Priced below peers","Priced above peers"],"EV/EBITDA vs Peer Median":["Cheaper than peers on EV/EBITDA","Dearer than peers on EV/EBITDA"],"Fresh Issue Share of the Offer":["Most money goes into the business","Mostly an exit for existing holders"],"Promoter Holding After the Issue":["Promoters keep control","Promoter stake is low"],"High-Severity Red Flags":["No serious red flags found","Serious red flags to check"],"Growth vs Peers":["Growing faster than peers","Growing slower than peers"],"EBITDA Margin vs Peers":["Better margins than peers","Thinner margins than peers"],"ROE vs Peers":["Higher ROE than peers","Lower ROE than peers"],"ROCE vs Peers":["Better ROCE than peers","Weaker ROCE than peers"],"Leverage vs Peers":["Less debt than peers","More debt than peers"],"Unlisted Price Premium":["Strong unlisted-market demand","Weak unlisted-market demand"],"QIB Subscription":["Institutions are bidding big","Institutions are lukewarm"],"NII Subscription":["Strong HNI demand","Weak HNI demand"],"Total Subscription":["Heavily oversubscribed","Thin overall demand"],"Anchor Book Quality":["Quality long-only anchors","Weak anchor book"]};
   const good=[],bad=[],watch=[];
   S.C.forEach(c=>{const t=T[c.name]||[c.tg||c.name,c.tb||c.name];if(c.g==="s")good.push(`${t[0]} (${c.shown})`);else if(c.g==="w")bad.push(`${t[1]} (${c.shown})`);else if(c.g==="o")watch.push(`${c.name}: ${c.shown}`)});
+  // a payout larger than half of the latest year's profit, taken just before listing
+  {const Y=W.years,L=Y[Y.length-1]||{};const fr=(D&&D.fin&&D.fin.rows||[]).find(x=>x.label===L.label)||{};const dv=fin(num(fr.div))?num(fr.div):null,p=v(L,"pat");
+   // a company that also paid out a quarter or more of the year before's profit is a regular payer: noted, not a red flag
+   const P=Y[Y.length-2]||{};const fp=(D&&D.fin&&D.fin.rows||[]).find(x=>x.label===P.label)||{};const dP=num(fp.div),pP=v(P,"pat");const regular=fin(dP)&&fin(pP)&&pP>0&&dP>=0.25*pP;
+   if(fin(dv)&&fin(p)&&p>0&&dv>=0.5*p){if(regular)watch.push(`Dividend payout: ${nf(dv/p*100,0)}% of ${L.label} profit (${nf(dP/pP*100,0)}% in ${P.label}): a regular payer`);
+     else bad.push(`Paid ${cr(dv,0)} as dividend in ${L.label}, ${nf(dv/p*100,0)}% of that year’s profit, before the IPO${D&&D.F&&D.F.ofsOnly?"; the IPO itself raises nothing for the company":""}`)}}
   return {good,bad,watch};
 }
 /* ================= render: document tabs ================= */
@@ -2585,7 +2604,7 @@ function timeline(){
 // report: peer comparison with one company per row (the IPO first), metrics in tables of up to six columns, and the peer median
 function peerTablesHTML(CD){const mets=METRICS.filter(([k])=>CD.some(c=>fin(c.v[k])));if(!mets.length)return "";
   const short=n=>String(n||"").replace(/\s+(Limited|Ltd\.?)$/i,"").replace(/\s+/g," ").trim();
-  const dp=k=>k==="de"?2:(k==="rev"||k==="mcap")?0:1;const cell=(k,v2)=>fin(v2)?(v2<0&&(k==="pe"||k==="evE")?"n.m.":nf(v2,dp(k))):"—";
+  const dp=k=>k==="de"||k==="evS"||k==="ps"?2:(k==="rev"||k==="mcap")?0:1;const cell=(k,v2)=>fin(v2)?(v2<0&&(k==="pe"||k==="evE")?"n.m.":nf(v2,dp(k))):"—";
   const groups=[];const per=mets.length>6?Math.ceil(mets.length/2):mets.length;for(let i=0;i<mets.length;i+=per)groups.push(mets.slice(i,i+per));
   const R=W.results||[];const fys=[...new Set(R.map(r=>{const c=resCur(r);return c&&c.fy}).filter(Boolean))];const bases=[...new Set(R.map(r=>{const c=resCur(r);return c&&c.basis}).filter(Boolean))];
   const pd=[...new Set(R.map(r=>r.priceDate).filter(Boolean))];const auto=R.some(r=>r.auto||r.kind==="xbrl");
@@ -3198,6 +3217,7 @@ const FROWS=[
   ["cff",/^(?:Net cash\b(?:(?!\bbefore\b|\bper\b).){0,70}?\bfinancing\s+activities\b|Cash\s+(?:generated|flows?|inflow)\b.{0,40}?\bfinancing\s+activities\s*[\[(]\s*C\s*[\])])/i],
   ["capex",/^(?:Purchase|Acquisition|Payments?\s+(?:for|towards)\s+(?:the\s+)?(?:purchase|acquisition))\s+of\s+(?:property,?\s*plant\s*(?:and|&)\s*equipment|PPE|fixed assets|tangible assets)/i],
   ["cash",/^Cash and (?:cash equivalents|bank balances)\b(?!.{0,12}\b(?:at the|for the|in the|comprise|includ))/],
+  ["div",/^(?:Dividends?\s+(?:to\s+(?:equity\s+)?shareholders\s+)?(?:paid|distributed)|Dividends?\s+paid\s+(?:on|to)\s+equity|Payment\s+of\s+dividends?|Interim\s+dividend\s+paid)\b/i],
   ["shiss",/^Proceeds\s+from\s+(?:the\s+)?(?:fresh\s+)?(?:issue|allotment)\s+of\s+(?:equity\s+)?(?:share(?:s|\s+capital)?|equity)\b/i],
   ["rec",/^Trade receivables\b/i],
   ["invb",/^Inventories\b(?!\s*(?:of|at the|written|includ))/i],
@@ -3483,7 +3503,7 @@ function finalizeFin(cand){
   let exciseNet=false;const rows=years.map(y=>{const r={label:"FY"+String(y).slice(2)};["rev","ebitda","dep","fin","pat","nw","debt","cash","cfo","cfi","cff","capex","rec"].forEach(k=>r[k]=get(k,y));{const pb=get("pbt",y);if(pb!=null)r.pbt=pb}
     // working capital: inventories and trade payables (the payables line, or its two parts: MSME + other creditors)
     {const iv=get("invb",y);if(iv!=null)r.invb=iv;let py=get("pay",y);const a=get("payA",y),b=get("payB",y);if(a!=null&&b!=null&&(py==null||Math.abs(py-(a+b))>Math.max(0.05,(a+b)*0.01)&&(pick.payA.st===1||!pick.pay.st))){py=+(a+b).toFixed(2);payParts=true}if(py!=null)r.pay=py}
-    {const sh=get("shiss",y);if(sh!=null)r.shiss=sh}
+    {const sh=get("shiss",y);if(sh!=null)r.shiss=sh;const dv=get("div",y);if(dv!=null&&dv!==0)r.div=Math.abs(dv)}
     if(r.nw==null&&get("te",y)!=null)r.nw=get("te",y);
     if(r.nw==null&&get("eq",y)!=null&&get("oe",y)!=null)r.nw=+(get("eq",y)+get("oe",y)).toFixed(2);
     // the balance sheet's non-current + current borrowings, when the "total borrowings" figure isn't from a restated statement
@@ -4398,7 +4418,7 @@ function reportHTML(){
   <div class="rp">${head2(3,"Investment Rationale &amp; Concerns","The case for and against")}
     <div class="two"><div class="box2 good2"><h4>Why it could work</h4><ul>${(gb.good.length?gb.good:["Not enough data yet."]).slice(0,9).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
     <div class="box2 bad2"><h4>What could go wrong</h4><ul>${[...gb.bad,...risks.slice(0,3).map(r=>{let t=r.title.replace(/\.$/,"");const c=t.search(/,\s+(?:and|which|any)\b|;/);if(c>40)t=t.slice(0,c);if(t.length>130)t=t.slice(0,t.lastIndexOf(" ",125))+"…";return t+` (p. ${r.page})`})].slice(0,9).map(x=>`<li>${esc(x)}</li>`).join("")||"<li>Nothing flagged.</li>"}</ul></div></div>
-    ${objs.length&&!(D&&D.biz&&D.biz.objects.length)?`<h3 class="mh">Objects of the Issue</h3><div class="chips">${objs.map(o=>`<span>${esc(o)}</span>`).join("")}</div>`:""}
+    ${F&&F.ofsOnly?`<h3 class="mh">Objects of the Issue</h3><p class="small2">None: the issue is entirely an offer for sale, so all the money goes to the selling shareholders and the company receives nothing.</p>`:objs.length&&!(D&&D.biz&&D.biz.objects.length)?`<h3 class="mh">Objects of the Issue</h3><div class="chips">${objs.map(o=>`<span>${esc(o)}</span>`).join("")}</div>`:""}
     <h3 class="mh">Financial Snapshot</h3>
     <div class="charts"><div class="ch">${tChartFin(T,330)}</div><div class="ch">${tChartLines(T,330,[{n:"EBITDA margin",v:A.rows.map(r=>fin(r.ebm)?r.ebm*100:null),c:T.c1},{n:"PAT margin",v:A.rows.map(r=>fin(r.patm)?r.patm*100:null),c:T.c2}],"%","Margins")}</div>
     <div class="ch">${tChartLines(T,330,[{n:"Debt / equity",v:A.rows.map(r=>r.de),c:T.c1}],"x","Leverage")}</div><div class="ch">${tChartLines(T,330,[{n:"ROE",v:A.rows.map(r=>fin(r.roe)?r.roe*100:null),c:T.c1},{n:"ROCE",v:A.rows.map(r=>fin(r.roce)?r.roce*100:null),c:T.c2}],"%","Returns")}</div></div>
@@ -4475,6 +4495,7 @@ function objectsFromText(pages){for(let p=0;p<Math.min(pages.length,Math.round(p
     const txt=[t,pages[p+1]||""].join(" ").replace(/\s+/g," ");const m=txt.match(/propos\w*\s+to\s+utili[sz]e\s+the\s+Net\s+Proceeds(?:\s+from\s+the\s+Fresh\s+Issue)?\s+towards\s+(.{10,260}?)\s*\((?:the\s+)?[“"]Objects?[”"]\)/i);
     if(m)return {objects:[{label:cleanObjLabel(m[1].replace(/^the\s+/i,"")),amt:null,tbd:true,all:true,page:p+1}],page:p+1,unit:null};return null}return null}
 function useOfMoneyHTML(objs,fresh){const U=D&&D.uses;const base=U&&fin(U.gross)?U.gross:fresh;
+  if(D&&D.F&&D.F.ofsOnly)return `<p class="small2"><b>No money goes to the company.</b> The issue is entirely an offer for sale${fin(num(W.offer.ofs))?` (${cr(num(W.offer.ofs),2)})`:""}: the selling shareholders receive all of it and none of it funds the business.</p>`;
   if(!objs.length)return `<p class="small2">Objects of the offer weren’t found. Check the Objects of the Offer section.</p>`;
   const named=objs.reduce((a,o)=>a+(fin(o.amt)?o.amt:0),0);
   return `<table class="t3 uom"><tr><th>Object</th><th>₹ cr</th><th>% of fresh issue</th></tr>${objs.map(o=>`<tr><td>${esc(o.label)}</td><td>${fin(o.amt)?lk(nf(o.amt,2),o.page||(U&&U.page)):o.all?lk("All net proceeds",o.page):o.tbd?"To be fixed":"—"}</td><td>${fin(o.amt)&&fin(base)&&base>0?pct(o.amt/base,1):o.tbd&&U&&U.gcpCap?"≤ "+U.gcpCap+"%":""}</td></tr>`).join("")}</table>
@@ -4483,11 +4504,11 @@ function useOfMoneyHTML(objs,fresh){const U=D&&D.uses;const base=U&&fin(U.gross)
 // year, read from the cash flow statement), or flagged for a look at the statement of changes in equity
 function nwBridge(){const Y=W.years,out=[];const fr=D&&D.fin&&D.fin.rows||[];
   for(let i=1;i<Y.length;i++){const a=num(Y[i-1].nw),b=num(Y[i].nw),p=num(Y[i].pat);if(!fin(a)||!fin(b)||!fin(p))continue;const gap=b-a-p;
-    if(Math.abs(gap)<Math.max(1,Math.abs(b)*0.05))continue;const r=fr.find(x=>x.label===Y[i].label)||{};const sh=fin(r.shiss)&&r.shiss>0?r.shiss:null;
-    out.push({y:Y[i].label,from:a,to:b,pat:p,gap,sh,rest:sh!=null?gap-sh:null,page:D&&D.fin&&D.fin.src&&D.fin.src.shiss})}
+    if(Math.abs(gap)<Math.max(1,Math.abs(b)*0.05))continue;const r=fr.find(x=>x.label===Y[i].label)||{};const sh=fin(r.shiss)&&r.shiss>0?r.shiss:null;const dv=fin(r.div)&&r.div>0?r.div:null;
+    const known=(sh||0)-(dv||0);out.push({y:Y[i].label,from:a,to:b,pat:p,gap,sh,dv,rest:sh!=null||dv!=null?gap-known:null,page:D&&D.fin&&D.fin.src&&(D.fin.src.shiss||D.fin.src.div),dpage:D&&D.fin&&D.fin.src&&D.fin.src.div})}
   return out}
 function nwBridgeHTML(){const B=nwBridge();if(!B.length)return "";
-  return B.map(x=>`<p class="small2">Net worth ${x.to>=x.from?"rose":"fell"} ${cr(Math.abs(x.to-x.from),2)} in ${esc(x.y)} (${x.from<0?"−":""}${cr(Math.abs(x.from),2)} → ${cr(x.to,2)}) against profit of ${cr(x.pat,2)}. ${x.sh!=null?`${cr(x.sh,2)} came from shares issued during the year (cash flow${x.page?", p. "+x.page:""})${Math.abs(x.rest)>=Math.max(1,Math.abs(x.to)*0.03)?`; the other ${cr(Math.abs(x.rest),2)} is not explained by profit or new shares: check the statement of changes in equity`:""}.`:`The other ${cr(Math.abs(x.gap),2)} ${x.gap>0?"is":"went"} not from profit: check the statement of changes in equity (shares issued, a merger, a dividend or a restatement).`}</p>`).join("")}
+  return B.map(x=>`<p class="small2">Net worth ${x.to>=x.from?"rose":"fell"} ${cr(Math.abs(x.to-x.from),2)} in ${esc(x.y)} (${x.from<0?"−":""}${cr(Math.abs(x.from),2)} → ${cr(x.to,2)}) against profit of ${cr(x.pat,2)}. ${x.sh!=null||x.dv!=null?`${[x.sh!=null?`${cr(x.sh,2)} came from shares issued during the year`:"",x.dv!=null?`<b>${cr(x.dv,2)} was paid out as dividend</b>${fin(x.pat)&&x.pat>0?` (${nf(x.dv/x.pat*100,0)}% of the year’s profit)`:""}`:""].filter(Boolean).join(", and ")} (cash flow${x.page?", p. "+x.page:""})${Math.abs(x.rest)>=Math.max(1,Math.abs(x.to)*0.03)?`; the other ${cr(Math.abs(x.rest),2)} is not explained by profit, new shares or dividends: check the statement of changes in equity`:""}.`:`The other ${cr(Math.abs(x.gap),2)} ${x.gap>0?"is":"went"} not from profit: check the statement of changes in equity (shares issued, a merger, a dividend or a restatement).`}</p>`).join("")}
 function cashFlowHTML(){const Y=W.years;const rows=[["Operating (CFO)","cfo"],["Investing (CFI)","cfi"],["Financing (CFF)","cff"],["Capex (PP&E bought)","capex"]];
   const has=k=>Y.some(y=>fin(v(y,k)));if(!has("cfo"))return `<p class="small2">Cash flow statement figures weren’t found. Add them in the Workbench.</p>`;
   const fcf=y=>fin(v(y,"cfo"))&&fin(v(y,"capex"))?v(y,"cfo")-Math.abs(v(y,"capex")):null;
@@ -4538,7 +4559,7 @@ function riskThemes(){if(!D||!D.risks.length)return "";const c={};D.risks.forEac
 function bizHTML(T){
   const F=D?D.F:null;const B=D&&D.biz?D.biz:{strengths:[],strategies:[],objects:[]};
   const about=(W.about||"").trim();const fresh=num(W.offer.fresh);
-  const objs=B.objects.length?B.objects:(F?F.objects.filter(o=>o.on).map(o=>({label:o.label,amt:null,page:o.page})):[]);
+  const objs=F&&F.ofsOnly?[]:B.objects.length?B.objects:(F?F.objects.filter(o=>o.on).map(o=>({label:o.label,amt:null,page:o.page})):[]);
   const objTot=B.objects.reduce((s,o)=>s+(o.amt||0),0);
   // never the same text as "About the Company" on page 1: the overview sentences that come after it, minus any already there
   const seen=t=>{const k=String(t).toLowerCase().replace(/[^a-z0-9]+/g," ").trim().slice(0,70);return k.length>20&&String(about).toLowerCase().replace(/[^a-z0-9]+/g," ").includes(k)};
