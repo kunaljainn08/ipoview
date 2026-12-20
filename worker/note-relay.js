@@ -64,6 +64,9 @@ async function gemini(env, messages) {
 
 // ---- anchor letters: the AI reads names and investor types from the page images; the dashboard keeps its own
 // checked numbers and only takes a name where the AI's share count for that row matches the verified one ----
+// Qwen reads wrapped multi-line table rows far better than Gemma (tested on 12 real letters); both are on the Workers Free plan
+const VISION_MODELS = ["@cf/qwen/qwen3.8-27b", "@cf/google/gemma-4-26b-a4b-it"];
+
 const ANCHOR_PROMPT = `These are pages of an Indian IPO anchor investor allocation letter. Find the table of anchor investors
 (serial number, name of anchor investor or scheme, number of equity shares allocated, amount). Transcribe EVERY investor row
 in order, across all pages. A name often wraps over two to four lines inside one table row: join those lines into the full
@@ -103,7 +106,7 @@ async function anchorAsk(env, model, images) {
 // all pages in one call; if that fails, page by page (one bad page shouldn't lose the rest)
 async function anchorRead(env, images) {
   const errs = [];
-  for (const model of (env.VISION_MODELS ? env.VISION_MODELS.split(",") : ["@cf/google/gemma-4-26b-a4b-it"]).map((m) => m.trim())) {
+  for (const model of (env.VISION_MODELS ? env.VISION_MODELS.split(",") : VISION_MODELS).map((m) => m.trim())) {
     try { const rows = await anchorAsk(env, model, images); if (rows.length) return { rows, model }; errs.push("no rows"); }
     catch (e) { errs.push(String(e && e.message || e).slice(0, 200)); }
     if (images.length > 1) {
@@ -131,7 +134,7 @@ export default {
     if (request.method === "POST" && url.pathname === "/anchor") {
       let body;
       try { body = await request.json(); } catch (e) { return json({ error: "Bad request" }, 400, cors); }
-      const images = (Array.isArray(body.images) ? body.images : []).filter((u) => typeof u === "string" && /^data:image\/(?:jpeg|png|webp);base64,/.test(u) && u.length < 900000).slice(0, 8);
+      const images = (Array.isArray(body.images) ? body.images : []).filter((u) => typeof u === "string" && /^data:image\/(?:jpeg|png|webp);base64,/.test(u) && u.length < 900000).slice(0, 12);
       if (!images.length) return json({ error: "No page images sent." }, 400, cors);
       const day = new Date().toISOString().slice(0, 10);
       const ip = request.headers.get("cf-connecting-ip") || "unknown";
