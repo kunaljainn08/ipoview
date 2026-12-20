@@ -38,7 +38,7 @@ def date(s):
 # category rows → keys the dashboard uses ("times subscribed" = bid ÷ offered/reserved)
 CATS = [("qib", r"^Qualified Institutional Buyers"), ("bnii", r"^Non Institutional Investors\s*\(Bid amount of more than Ten Lakh"),
         ("snii", r"^Non Institutional Investors\s*\(Bid amount of more than Two Lakh"), ("nii", r"^Non Institutional Investors\s*$"),
-        ("retail", r"^Retail Individual Investors"), ("emp", r"^Employees?\b"), ("sh", r"^Shareholders?\b"), ("total", r"^Total\b")]
+        ("retail", r"^(?:Retail Individual Investors|Individual Investors)"), ("emp", r"^Employees?\b"), ("sh", r"^Shareholders?\b"), ("total", r"^Total\b")]
 
 
 def subscription(rows):
