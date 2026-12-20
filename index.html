@@ -1075,6 +1075,7 @@ function extractFacts(pages,sec){
   // an offer for sale only: the company receives nothing, so there are no uses of money to list (the objects chapter's
   // talk of "listing benefits" and "brand image" is not a use of proceeds)
   {const ot=otext.map(x=>x.t).join(" ").replace(/\s+/g," ");const all=pages.slice(0,Math.min(pages.length,40)).join(" ").replace(/\s+/g," ");
+   F.noPromoter=/(?:does\s+not\s+have|has\s+no)\s+(?:any\s+)?(?:an\s+)?identifiable\s+promoters?|no\s+identifiable\s+promoters?/i.test(all);
    F.ofsOnly=/(?:our\s+)?Company\s+will\s+not\s+receive\s+any\s+(?:portion\s+of\s+the\s+)?proceeds\s+from\s+the\s+Offer(?!\s+for\s+Sale|\s*\(|\s+(?:in\s+respect|by\s+the\s+Selling))/i.test(ot+" "+all)&&!/Fresh\s+Issue\s+of\s+(?:up\s+to\s+)?[\d,]{4,}/i.test(all);
    if(F.ofsOnly)F.objects.forEach(o=>{o.on=false})}
   const DATE="((?:MON|TUES|WEDNES|THURS|FRI|SATUR|SUN)DAY,?\\s*)?((?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER)\\s+\\d{1,2},?\\s*\\d{4}|\\d{1,2}\\s+(?:JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER),?\\s*\\d{4})";
@@ -3750,7 +3751,7 @@ async function loadCap(file){const st=$("cStatus"),st2=$("cStatus2");const say=t
     const pOnly=(C.promoters||[]).filter(r=>r.grp!=="PG").reduce((a,r)=>a+(r.shares||0),0);
     if(ps>0&&fin(C.preShares)&&fin(promPct)&&Math.abs(ps/C.preShares*100-promPct)>0.5&&Math.abs(pOnly/C.preShares*100-promPct)>0.5)warn.push(`promoter rows add up to ${nf(ps/C.preShares*100,2)}% but the document says ${nf(promPct,2)}%`);
     if(ps>0&&fin(C.preShares)&&ps>C.preShares*1.001)warn.push("promoter rows add up to more than the company’s total shares");
-    if(!fin(C.preShares))warn.push("pre-issue share count not found");
+    if(!fin(C.preShares))warn.push("pre-issue share count not found");C.warn=warn;
     say(`Loaded ${file.name}: ${fin(C.preShares)?nf(C.preShares,0)+" shares before the issue":"share count not found"}${(C.promoters||[]).length?`, ${C.promoters.length} promoter/group holders`:""}${warn.length?` ⚠ Check: ${warn.join("; ")}.`:""}${C.promTotal?`, promoters & group ${nf(C.promTotal.pct,2)}%`:""}${C.waca&&C.waca.length?`, cost of acquisition for ${C.waca.length} holders`:""}.`);
   }catch(e){console.error(e);say(e.message||"This file couldn’t be read.")}}
 function renderCap(){
@@ -4141,6 +4142,40 @@ function checklistItems(){const out=[];if(!D)return out;const V=D.fin&&D.fin.ver
   {const K=D.kpi;const r=K&&K.rows&&K.rows.find(x=>/^revenue from operations$/i.test(String(x.name).trim()));if(r){const f=crFactor(r.unit);if(f!=null)W.years.forEach(y=>{const kv=cval(String(r.vals[y.label]||""));if(fin(kv)&&fin(y.rev)&&Math.abs(kv*f-y.rev)>Math.max(0.6,y.rev*0.005))out.push({t:`Revenue ${y.label}: KPI table says ₹${nf(kv*f,2)} cr, the P&L ₹${nf(y.rev,2)} cr`,p:r.page})})}}
   // use of money against the fresh issue
   {const U=D.uses;if(U&&U.objects&&fin(U.gross)){const named=U.objects.reduce((a,o)=>a+(fin(o.amt)?o.amt:0),0);if(named>U.gross*1.001)out.push({t:`Use of money: named objects (₹${nf(named,2)} cr) exceed the fresh issue (₹${nf(U.gross,2)} cr)`,p:U.page})}}
+  // ---- report health check: the rules IPOView's own tests apply, run on every new IPO before the PDF goes out ----
+  try{const F=D.F||{},Y=W.years||[],L=Y[Y.length-1]||{},P=Y[Y.length-2]||{};
+    // risk factors: numbering continuous, no table rows, a full list
+    const rs=D.risks||[];const gap=rs.find((r,i)=>r.n!==i+1);if(gap)out.push({t:`Risk factors: the numbering jumps to ${gap.n} after ${gap.n>1?gap.n-1:"the start"}; a heading may have been missed`,p:gap.page});
+    rs.filter(r=>riskRowLike(r.title,r.n)).slice(0,2).forEach(r=>out.push({t:`Risk factor ${r.n} looks like a table row, not a risk: “${r.title.slice(0,60)}”`,p:r.page}));
+    if(D.sec&&D.sec.risk&&rs.length<10)out.push({t:`Only ${rs.length} risk factors were read; RHPs usually have 40 or more`,p:D.sec.risk.start});
+    // the latest year's figures, and changes too large to be likely
+    [["rev","Revenue"],["pat","Profit after tax"],["nw","Net worth"]].forEach(([k,l])=>{if(Y.length&&!fin(v(L,k)))out.push({t:`${l} for ${L.label||"the latest year"} is missing`,p:null})});
+    {const a=v(P,"rev"),b=v(L,"rev");if(fin(a)&&fin(b)&&a>0){const g=b/a-1;if(g>3||g<-0.75)out.push({t:`Revenue ${g>0?"rose":"fell"} ${nf(Math.abs(g)*100,0)}% in ${L.label}: check that both years are full years on the same basis`,p:finPg(Y.length-1,"rev")})}}
+    {const B=typeof nwBridge==="function"?nwBridge():[];B.filter(x=>x.rest==null||Math.abs(x.rest)>=Math.max(1,Math.abs(x.to)*0.03)).forEach(x=>out.push({t:`Net worth ${x.to>=x.from?"rose":"fell"} ₹${nf(Math.abs((x.rest??x.gap)),2)} cr more than profit explains in ${x.y} (new shares, ESOPs, a merger or a payout?): check the statement of changes in equity`,p:null}))}
+    // promoter holding
+    if(!F.noPromoter){const a=num(W.offer.promPre),b=num(W.offer.promPost);if(fin(a)&&fin(b)&&b>a+0.01)out.push({t:`Promoter holding after the issue (${nf(b,2)}%) is higher than before (${nf(a,2)}%)`,p:null});
+     if(!fin(a))out.push({t:"Promoter holding before the issue wasn’t found: upload the capital structure or enter it in the Offer card",p:null});
+     else if(!fin(b))out.push({t:"Promoter holding after the issue isn’t in the RHP: enter it from the Prospectus when it’s out",p:null})}
+    // who's who and the use of money
+    if(!F.noPromoter&&!(F.promoters&&F.promoters.v))out.push({t:"Promoters weren’t found on the cover page",p:1});
+    if(!(F.brlms&&F.brlms.v))out.push({t:"Lead managers weren’t found on the cover page",p:1});
+    {const U=D.uses;const fr=num(W.offer.fresh);
+     (U&&U.objects||[]).filter(o=>/^[,.\d₹\s-]/.test(o.label||"")||!/[A-Za-z]{3}/.test(o.label||"")).forEach(o=>out.push({t:`Use of money: an object’s name looks broken (“${String(o.label).slice(0,40)}”)`,p:o.page||U.page}));
+     if(F.ofsOnly&&fin(fr)&&fr>0)out.push({t:`The RHP says the company receives no proceeds, but the fresh issue is entered as ₹${nf(fr,2)} cr`,p:null});
+     if(!F.ofsOnly&&fin(fr)&&fr>0&&!(U&&U.objects&&U.objects.length))out.push({t:"Use of money wasn’t read from the Objects of the Offer",p:D.sec&&D.sec.objects&&D.sec.objects.start})}
+    // peers
+    {const own=W.company||"";const pe=W.peers.filter(p=>fin(num(p.pe))&&num(p.pe)>0).length;
+     if(W.peers.some(p=>p.name)&&pe<3)out.push({t:`Only ${pe} peer${pe===1?"":"s"} with a P/E: the valuation comparison is thin; add comparable companies in the Peers tab`,p:null});
+     W.peers.filter(p=>p.name&&own&&ownPiece(p.name,own)).forEach(p=>out.push({t:`“${p.name}” looks like a piece of the company’s own name, not a peer`,p:null}))}
+    // KPI table: the company's own column filled
+    {const K=W.kpis||[];if(K.length>=3&&K.every(k=>!fin(num((k.vals||[])[0]))))out.push({t:"KPI table: the company’s own column is empty",p:D.kpi&&D.kpi.page})}
+    // capital structure and anchor book cross-checks
+    {const C=capNow();(C&&C.warn||[]).forEach(w=>out.push({t:"Capital structure: "+w,p:null}))}
+    if(W.anchor&&W.anchor.rows&&W.anchor.rows.length&&W.anchor.check===false)out.push({t:"Anchor list: the investors’ shares don’t add up to the total in the letter",p:null});
+    // the analyst's view and the bidding stage
+    if(!String(W.view&&W.view.thesis||"").trim())out.push({t:"The analyst’s take is empty (page 1 and the Notes page)",p:null});
+    {const ss=typeof subStage==="function"?subStage():null;if(ss&&ss.interim&&["qib","nii","total"].some(k=>fin(num(W.pulse[k]))))out.push({t:`Subscription figures are ${ss.label}: interim; update them after bidding closes`,p:null})}
+  }catch(e){console.warn("health check",e)}
   if(D.F&&D.F.band&&!fin(D.F.band.hi)&&!fin(num(W.offer.price)))out.push({t:D.F.draft?"This is a draft (DRHP): the price band comes with the RHP. Enter it in Market Pulse then, or upload the RHP":"Price band not in the RHP yet: enter it in Market Pulse when announced",p:null});
   return out}
 function rhpHref(p){const u=String(W.rhpUrl||"").trim();if(!p||!/^https?:\/\/\S+$/i.test(u))return null;return u.replace(/#.*$/,"")+"#page="+p}
@@ -4617,7 +4652,7 @@ function renderReportTab(){
   const X=ctx();
   el.innerHTML=`<div class="rt-head"><div><h4 style="margin:0">Your IPO Report</h4><p class="note" style="margin-top:4px">${D||W.sample?"Built from everything IPOView read and everything you entered. Fix anything marked in the checklist and the report updates.":"Upload an RHP or DRHP at the top of the page (and the anchor book if you have it). The report builds itself here."}</p></div>
     <div class="acts2"><button class="btn primary" data-act="pdf">Download PDF</button></div></div>
-  ${D?(()=>{const C=checklistItems();return `<div class="chkl ${C.length?"warn":"ok"}"><b>${C.length?`Before you download: ${C.length} thing${C.length>1?"s":""} to look at`:"✓ Every figure IPOView read was checked against the RHP"}</b>${C.length?`<ul>${C.map(c=>`<li>${esc(c.t)}${c.p?` ${pgBtn(c.p)}`:""}</li>`).join("")}</ul>`:`<p class="small muted" style="margin:2px 0 0">Each figure adds up with related lines or appears identically elsewhere in the RHP.</p>`}</div>`})():""}
+  ${D?(()=>{const C=checklistItems();return `<div class="chkl ${C.length?"warn":"ok"}"><b>${C.length?`Report health check: ${C.length} thing${C.length>1?"s":""} to look at before you download`:"✓ Report health check passed: every figure IPOView read was checked against the RHP"}</b>${C.length?`<ul>${C.map(c=>`<li>${esc(c.t)}${c.p?` ${pgBtn(c.p)}`:""}</li>`).join("")}<span id="chkSparse"></span></ul>`:`<p class="small muted" style="margin:2px 0 0">Risk list, figures, cash flow, promoter holding, Who’s Who, use of money, peers and KPIs all pass the same checks IPOView is tested with.</p><ul><span id="chkSparse"></span></ul>`}</div>`})():""}
 
   <div class="rt-sum"><div class="rt-v"><span>⚡ Listing day</span><b>${X.R.st.value==null?"—":nf(X.R.st.value,1)}<small>/10</small></b><i style="background:${X.VS.c}">${esc(X.VS.t)}</i></div><div class="rt-v"><span>🌱 Long term</span><b>${X.R.lt.value==null?"—":nf(X.R.lt.value,1)}<small>/10</small></b><i style="background:${X.VL.c}">${esc(X.VL.t)}</i></div>
   <details class="rt-check" ${bad?"open":""}><summary><b>What IPOView found</b> <span class="muted small">${C.filter(c=>c.st==="ok").length} of ${C.length} ready${bad?` · ${bad} need${bad>1?"":"s"} your input`:""}</span></summary><ul>${C.map(c=>`<li class="${c.st}"><span class="ic">${{ok:"✓",warn:"!",bad:"✕",opt:"+"}[c.st]}</span><div><b>${esc(c.l)}</b><span>${c.d}</span></div>${c.st!=="ok"?`<button class="link" data-goto="${c.tab}">${c.st==="opt"?"Add":"Fix"}</button>`:""}</li>`).join("")}</ul></details></div>
@@ -4697,7 +4732,10 @@ function renderReportPreview(){
   if(!D&&!W.sample){el.innerHTML=`<div class="empty-comp box">${mascot("think",110,"#E1EFEF")}<p><b>No report yet.</b><br>Upload an offer document to see the full IPO note here, or click “Explore with sample numbers”.</p></div>`;el.style.height="auto";return}
   let html="";try{html=reportHTML()}catch(e){console.error(e);el.innerHTML=`<p class="err">The report couldn’t be drawn: ${esc(e.message)}</p>`;return}
   el.innerHTML=`<div class="rpv-in">${html}</div>`;
-  const inner=el.firstChild;try{paginateReport(inner)}catch(e){console.error(e)}const sc=Math.min(1,el.clientWidth/794);inner.style.transform=`scale(${sc})`;inner.style.marginLeft=Math.max(0,(el.clientWidth-794*sc)/2)+"px";el.style.height=Math.ceil(inner.scrollHeight*sc)+"px";
+  const inner=el.firstChild;try{paginateReport(inner)}catch(e){console.error(e)}
+  try{const sp=[...inner.querySelectorAll(".rep2 > .rp")].map((p,i)=>{if(p.classList.contains("p1"))return null;const f=p.querySelector(":scope > .r-foot");const lim=f?f.offsetTop:p.clientHeight;
+      const kids=[...p.children].filter(c=>!c.matches(".r-foot,.r-top,.r-h,.wm,.r-wm"));const bot=kids.reduce((a,c)=>Math.max(a,c.offsetTop+c.offsetHeight),0);return bot<lim*0.25?i+1:null}).filter(Boolean);
+    const box=$("chkSparse");if(box)box.innerHTML=sp.length?`<li>Page${sp.length>1?"s":""} ${sp.join(", ")} of the PDF ${sp.length>1?"are":"is"} nearly empty</li>`:""}catch(e){}const sc=Math.min(1,el.clientWidth/794);inner.style.transform=`scale(${sc})`;inner.style.marginLeft=Math.max(0,(el.clientWidth-794*sc)/2)+"px";el.style.height=Math.ceil(inner.scrollHeight*sc)+"px";
 }
 window.addEventListener("resize",()=>{const el=$("rptPrev");if(el&&el.firstChild&&el.firstChild.classList&&el.firstChild.classList.contains("rpv-in")){const sc=Math.min(1,el.clientWidth/794);el.firstChild.style.transform=`scale(${sc})`;el.firstChild.style.marginLeft=Math.max(0,(el.clientWidth-794*sc)/2)+"px";el.style.height=Math.ceil(el.firstChild.scrollHeight*sc)+"px"}});
 
@@ -4804,7 +4842,7 @@ async function loadAnchor(file,fromHero){const st=$("aStatus"),st2=$("aStatus2")
   let rows=AD.rows;if(rows.length<2){rows=parseAnchorGrid(RD.grid);if(rows.length<2)rows=parseAnchorText(RD.text)}
   const aPrice=fin(AD.price)?AD.price:(rows.map(r=>num(r.price)).filter(x=>fin(x)&&x>=10).sort((a,b)=>b-a)[0]||null);
   if(fin(aPrice)&&(!fin(num(W.offer.price))||(W.src&&W.src.hi==="anchor"))){W.offer.price=aPrice;W.src=W.src||{};W.src.hi="anchor";deriveOffer()}
-  if(rows.length){W.anchor={rows,file:file.name,price:aPrice};renderAnchor();renderScore();renderReportTab();renderWorkbench();renderPulse();
+  if(rows.length){W.anchor={rows,file:file.name,price:aPrice,check:AD.check};renderAnchor();renderScore();renderReportTab();renderWorkbench();renderPulse();
     const tot=rows.reduce((t,r)=>t+(num(r.amt)||0),0);
     // cross-checks: the letter's total shares × the anchor price, and the size of the whole issue
     {const exp=fin(AD.totalShares)&&fin(aPrice)?AD.totalShares*aPrice/1e7:null;const iss=(num(W.offer.fresh)||0)+(num(W.offer.ofs)||0);const warn=[];
