@@ -3,7 +3,7 @@
 // trace back to those figures. Free only: Cloudflare Workers AI (free daily allocation, hard limit, never billed on
 // the Workers Free plan), then Google Gemini's free tier if a key is set. Limits per visitor and per day.
 
-const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash", "@cf/nvidia/nemotron-3-120b-a12b"];
+const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash"];
 
 const SYSTEM = `You are an equity research analyst writing a short IPO note for Indian retail investors.
 Write ONLY from the FACTS given. Never add a number, name, date or claim that is not in the FACTS. If something is not in
@@ -40,7 +40,8 @@ async function count(env, key, limit) {
 async function workersAI(env, messages) {
   for (const model of (env.MODELS ? env.MODELS.split(",") : MODELS)) {
     try {
-      const r = await env.AI.run(model.trim(), { messages, max_tokens: 700, temperature: 0.2 });
+      // thinking off: with it on, these models can spend the whole token budget reasoning and return no text
+      const r = await env.AI.run(model.trim(), { messages, max_tokens: 900, temperature: 0.2, chat_template_kwargs: { enable_thinking: false } });
       const text = typeof r === "string" ? r : r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || "";
       if (text.trim()) return { text: text.trim(), provider: "Cloudflare Workers AI", model: model.trim() };
     } catch (e) { /* next model (quota used up, model unavailable) */ }
