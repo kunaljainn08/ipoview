@@ -62,6 +62,62 @@ async function gemini(env, messages) {
   return text.trim() ? { text: text.trim(), provider: "Google Gemini (free tier)", model } : null;
 }
 
+// ---- anchor letters: the AI reads names and investor types from the page images; the dashboard keeps its own
+// checked numbers and only takes a name where the AI's share count for that row matches the verified one ----
+const ANCHOR_PROMPT = `These are pages of an Indian IPO anchor investor allocation letter. Find the table of anchor investors
+(serial number, name of anchor investor or scheme, number of equity shares allocated, amount). Transcribe EVERY investor row
+in order, across all pages. A name often wraps over two to four lines inside one table row: join those lines into the full
+name, exactly as printed (keep spellings, "A/C", "LTD", punctuation). Ignore totals, headers, stamps and watermarks.
+If a second table lists only the mutual fund schemes, do not repeat its rows; instead set mf true on those investors.
+For each investor also give type, one of:
+"mf" Indian mutual fund scheme or SIF; "ins" insurance company (life or general, including ULIP funds);
+"fpi" foreign portfolio investor or foreign fund, including ODI accounts and offshore VCC/PCC/SPC funds;
+"sov" sovereign wealth fund, central bank, government pension fund or multilateral body;
+"aif" Indian alternative investment fund (AIF), venture or trust fund registered in India;
+"oth" companies, NBFCs, brokers, family offices and anything else.
+Reply with one JSON object per line and nothing else:
+{"sr":1,"name":"...","shares":123456,"type":"mf"}`;
+
+function anchorRows(text) {
+  const rows = [];
+  // one object per line, a JSON array, or objects spread over several lines: take every flat {...}
+  for (const m of String(text || "").match(/\{[^{}]*\}/g) || []) {
+    try {
+      const o = JSON.parse(m);
+      const sh = parseInt(String(o.shares).replace(/[^\d]/g, ""), 10);
+      if (o.name && sh > 0) rows.push({ sr: o.sr, name: String(o.name).replace(/\s+/g, " ").trim().slice(0, 200), shares: sh, type: ["mf", "ins", "fpi", "sov", "aif", "oth"].includes(o.type) ? o.type : null, mf: o.mf === true });
+    } catch (e) { /* skip a broken line */ }
+  }
+  return rows;
+}
+
+async function anchorAsk(env, model, images) {
+  const content = [{ type: "text", text: ANCHOR_PROMPT }, ...images.map((u) => ({ type: "image_url", image_url: { url: u } }))];
+  const r = await env.AI.run(model, { messages: [{ role: "user", content }], max_tokens: 6000, temperature: 0, chat_template_kwargs: { enable_thinking: false } });
+  const text = typeof r === "string" ? r : r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || "";
+  const rows = anchorRows(text);
+  if (!rows.length) throw new Error("no rows: " + (text ? String(text).slice(0, 300) : JSON.stringify(r).slice(0, 300)));
+  return rows;
+}
+
+// all pages in one call; if that fails, page by page (one bad page shouldn't lose the rest)
+async function anchorRead(env, images) {
+  const errs = [];
+  for (const model of (env.VISION_MODELS ? env.VISION_MODELS.split(",") : ["@cf/google/gemma-4-26b-a4b-it"]).map((m) => m.trim())) {
+    try { const rows = await anchorAsk(env, model, images); if (rows.length) return { rows, model }; errs.push("no rows"); }
+    catch (e) { errs.push(String(e && e.message || e).slice(0, 200)); }
+    if (images.length > 1) {
+      const rows = []; let pages = 0;
+      for (const img of images) {
+        try { const r = await anchorAsk(env, model, [img]); if (r.length) { rows.push(...r); pages++; } }
+        catch (e) { errs.push(String(e && e.message || e).slice(0, 200)); }
+      }
+      if (rows.length) return { rows, model, pages, of: images.length };
+    }
+  }
+  return { error: true, detail: errs.slice(0, 4) };
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("origin") || "";
@@ -72,6 +128,21 @@ export default {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, ai: !!env.AI, gemini: !!env.GEMINI_API_KEY, limits: !!env.LIMITS }, 200, cors);
     if (!ok) return json({ error: "This relay only answers the IPOView website." }, 403, cors);
+    if (request.method === "POST" && url.pathname === "/anchor") {
+      let body;
+      try { body = await request.json(); } catch (e) { return json({ error: "Bad request" }, 400, cors); }
+      const images = (Array.isArray(body.images) ? body.images : []).filter((u) => typeof u === "string" && /^data:image\/(?:jpeg|png|webp);base64,/.test(u) && u.length < 900000).slice(0, 8);
+      if (!images.length) return json({ error: "No page images sent." }, 400, cors);
+      const day = new Date().toISOString().slice(0, 10);
+      const ip = request.headers.get("cf-connecting-ip") || "unknown";
+      if (!(await count(env, `aip:${day}:${ip}`, parseInt(env.ANCHOR_PER_VISITOR || "10", 10))))
+        return json({ error: "You\u2019ve used today\u2019s free AI anchor checks. Try again tomorrow." }, 429, cors);
+      if (!(await count(env, `aall:${day}`, parseInt(env.ANCHOR_PER_DAY || "100", 10))))
+        return json({ error: "Today\u2019s free AI anchor checks for the site are used up. Try again tomorrow." }, 429, cors);
+      const out = await anchorRead(env, images);
+      if (out.error) return json({ error: "The free AI couldn\u2019t read this letter right now. Try again later.", detail: out.detail }, 503, cors);
+      return json(out, 200, cors);
+    }
     if (request.method !== "POST" || url.pathname !== "/note") return json({ error: "Not found" }, 404, cors);
 
     let body;
