@@ -1,125 +1,7 @@
 {
-"checked": "2026-12-20T13:03+05:30",
+"checked": "2026-12-22T02:20+05:30",
 "source": "NSE public IPO pages",
 "issues": [
-{
-"sym": "APPLCONTNR",
-"name": "APPL Containers Limited",
-"series": "EQ",
-"type": "Offer for Sale + Fresh Issue",
-"open": "2026-12-17",
-"close": "2026-12-21",
-"band": {
-"lo": 774.0,
-"hi": 819.0
-},
-"status": "open",
-"sub": {
-"qib": 10.71,
-"nii": 0.71,
-"bnii": 0.54,
-"snii": 1.05,
-"retail": 1.03,
-"total": 3.73
-},
-"subAt": "2026-12-20T13:03+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "APPLCONTNR.pdf"
-},
-{
-"sym": "CARLINDIA",
-"name": "Carlsberg India Limited",
-"series": "EQ",
-"type": "Offer for Sale",
-"open": "2026-12-17",
-"close": "2026-12-21",
-"band": {
-"lo": 404.0,
-"hi": 425.0
-},
-"status": "open",
-"sub": {
-"qib": 0.28,
-"nii": 5.44,
-"bnii": 5.11,
-"snii": 6.1,
-"retail": 2.15,
-"total": 2.32
-},
-"subAt": "2026-12-20T13:03+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "CARLINDIA.pdf"
-},
-{
-"sym": "HOTELPOLO",
-"name": "Hotel Polo Towers Limited",
-"series": "EQ",
-"type": "Offer for Sale + Fresh Issue",
-"open": "2026-12-17",
-"close": "2026-12-21",
-"band": {
-"lo": 255.0,
-"hi": 268.0
-},
-"status": "open",
-"sub": {
-"qib": 0.0,
-"nii": 0.24,
-"bnii": 0.34,
-"snii": 0.03,
-"retail": 0.07,
-"total": 0.09
-},
-"subAt": "2026-12-20T13:03+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "HOTELPOLO.pdf"
-},
-{
-"sym": "UJINPHARMA",
-"name": "Ujin Pharma Limited",
-"series": "EQ",
-"type": "Offer for Sale + Fresh Issue",
-"open": "2026-12-17",
-"close": "2026-12-21",
-"band": {
-"lo": 145.0,
-"hi": 153.0
-},
-"status": "open",
-"sub": {
-"qib": 2.76,
-"nii": 1.85,
-"bnii": 2.43,
-"snii": 0.69,
-"retail": 0.46,
-"total": 1.41
-},
-"subAt": "2026-12-20T13:03+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "UJINPHARMA.pdf"
-},
-{
-"sym": "HARITIND",
-"name": "Harit Industries Limited",
-"series": "SME",
-"type": "Fresh Issue",
-"open": "2026-12-17",
-"close": "2026-12-21",
-"band": {
-"lo": 114.0,
-"hi": 120.0
-},
-"status": "open",
-"sub": {
-"qib": 0.0,
-"nii": 0.0,
-"bnii": 0.0,
-"snii": 0.0,
-"total": 0.0
-},
-"subAt": "2026-12-20T13:03+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined"
-},
 {
 "sym": "ANJALILAB",
 "name": "Anjali Labtech Limited",
@@ -133,14 +15,14 @@
 },
 "status": "open",
 "sub": {
-"qib": 0.01,
-"nii": 6.69,
-"bnii": 5.14,
-"snii": 9.79,
-"retail": 2.95,
-"total": 2.91
+"qib": 0.22,
+"nii": 43.44,
+"bnii": 40.79,
+"snii": 48.73,
+"retail": 11.35,
+"total": 15.05
 },
-"subAt": "2026-12-20T13:03+05:30",
+"subAt": "2026-12-22T02:20+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "ANJALILAB.pdf"
 },
@@ -157,9 +39,9 @@
 },
 "status": "open",
 "sub": {
-"total": 0.05
+"total": 0.24
 },
-"subAt": "2026-12-20T13:03+05:30",
+"subAt": "2026-12-22T02:20+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "NDRINVIT.pdf"
 },
@@ -174,12 +56,21 @@
 "lo": 102.0,
 "hi": 108.0
 },
-"status": "upcoming"
+"status": "open",
+"sub": {
+"qib": 0.0,
+"nii": 0.0,
+"bnii": 0.0,
+"snii": 0.0,
+"total": 0.0
+},
+"subAt": "2026-12-22T02:20+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined"
 },
 {
 "sym": "KBUILD",
 "name": "Krishna Buildspace Limited",
-"series": "Equity",
+"series": "EQ",
 "type": "Offer for Sale + Fresh Issue",
 "open": "2026-12-22",
 "close": "2026-12-24",
@@ -187,12 +78,18 @@
 "lo": 129.0,
 "hi": 136.0
 },
-"status": "upcoming"
+"status": "open",
+"sub": {
+"total": 0.0
+},
+"subAt": "2026-12-22T02:20+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"anchor": "KBUILD.pdf"
 },
 {
 "sym": "SDE",
 "name": "Sagar Defence Engineering Limited",
-"series": "Equity",
+"series": "EQ",
 "type": "Offer for Sale + Fresh Issue",
 "open": "2026-12-22",
 "close": "2026-12-24",
@@ -200,12 +97,18 @@
 "lo": 93.0,
 "hi": 98.0
 },
-"status": "upcoming"
+"status": "open",
+"sub": {
+"total": 0.0
+},
+"subAt": "2026-12-22T02:20+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"anchor": "SDE.pdf"
 },
 {
 "sym": "SUPREET",
 "name": "Supreet Chemicals Limited",
-"series": "Equity",
+"series": "EQ",
 "type": "Fresh Issue",
 "open": "2026-12-22",
 "close": "2026-12-24",
@@ -213,7 +116,13 @@
 "lo": 134.0,
 "hi": 142.0
 },
-"status": "upcoming"
+"status": "open",
+"sub": {
+"total": 0.0
+},
+"subAt": "2026-12-22T02:20+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"anchor": "SUPREET.pdf"
 }
 ]
 }
