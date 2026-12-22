@@ -1020,7 +1020,11 @@ function extractFacts(pages,sec){
   const N=pages.length;const coverTo=Math.min(N,6);const sumFrom=sec.summary?sec.summary.start:1,sumTo=sec.summary?Math.min(sec.summary.end,sec.summary.start+25):Math.min(N,30);
   const F={};
   const p1=pages[0]||"";const cv=pages.slice(0,2).join(" ");
-  F.type=/DRAFT RED HERRING/i.test(cv)?"DRHP":/RED HERRING/i.test(cv)?"RHP":/DRAFT PROSPECTUS/i.test(cv)?"Draft prospectus":/PROSPECTUS/i.test(cv)?"Prospectus":"Offer document";
+  // the document's own title decides, not any mention: an RHP's cover also says the pre-IPO placement "did not exceed 20% of the
+  // size disclosed in the Draft Red Herring Prospectus". The title is the mention followed by "Dated …", else the first capitalised one.
+  F.type=(()=>{const ms=[...cv.matchAll(/(DRAFT\s+)?(RED\s+HERRING\s+)?PROSPECTUS/gi)];if(!ms.length)return "Offer document";
+    const m=ms.find(x=>/^\s*(?:\(|\-)?\s*dated\b/i.test(cv.slice(x.index+x[0].length,x.index+x[0].length+30)))||ms.find(x=>x[0]===x[0].toUpperCase())||ms[0];
+    return m[1]?(m[2]?"DRHP":"Draft prospectus"):(m[2]?"RHP":"Prospectus")})();
   let name=null;
   for(const ln of pages.slice(0,2).join("\n").split("\n")){const t=ln.trim();if(/^[A-Z0-9&.,'()\- ]{3,90}\b(LIMITED|LTD\.?)$/.test(t)&&!/REGISTRAR|EXCHANGE|BSE|NATIONAL STOCK|SECURITIES AND EXCHANGE|BOOK RUNNING|SELLING/.test(t)){name=t;break}}
   F.name={v:name?name.replace(/\s+/g," ").replace(/\b([A-Z])([A-Z]+)\b/g,(m,a,b)=>a+b.toLowerCase()).replace(/\bLtd\b/,"Ltd."):null,page:name?1:null};
@@ -1041,7 +1045,10 @@ function extractFacts(pages,sec){
   r=findIn(pages,1,Math.min(N,12),new RegExp("PRICE BAND[^]{0,120}?"+CUR+"([\\d,]+(?:\\.\\d+)?)\\s*(?:TO|-|–)\\s*(?:"+CUR+")?([\\d,]+(?:\\.\\d+)?)","i"));
   F.band={v:r?`₹${r.m[1]} – ₹${r.m[2]}`:null,lo:r?num(r.m[1]):null,hi:r?num(r.m[2]):null,page:r&&r.page};
   if(!F.band.hi){const r2=findIn(pages,1,Math.min(N,60),new RegExp("Price Band of\\s*"+CUR+"([\\d,]+(?:\\.\\d+)?)\\s*(?:to|-|–)\\s*(?:"+CUR+")?([\\d,]+(?:\\.\\d+)?)","i"));if(r2)F.band={v:`₹${r2.m[1]} – ₹${r2.m[2]}`,lo:num(r2.m[1]),hi:num(r2.m[2]),page:r2.page}}
-  if(!F.band.hi){const r3=findIn(pages,1,Math.min(N,12),new RegExp("(?:ISSUE|OFFER) PRICE[^0-9₹]{0,40}?"+CUR+"([\\d,]+(?:\\.\\d+)?)\\s*PER EQUITY SHARE","i"));if(r3)F.band={v:`₹${r3.m[1]} (final issue price)`,lo:num(r3.m[1]),hi:num(r3.m[1]),page:r3.page,final:true}}
+  // a fixed issue price, but never the price of a pre-IPO placement or preferential allotment printed beside it
+  if(!F.band.hi){const re=new RegExp("(?:ISSUE|OFFER) PRICE[^0-9₹]{0,40}?"+CUR+"([\\d,]+(?:\\.\\d+)?)\\s*PER EQUITY SHARE","gi");let r3=null;
+    for(let i=0;i<Math.min(N,12)&&!r3;i++){const t=(pages[i]||"").replace(/\n/g," ");for(const m of t.matchAll(re)){const pre=t.slice(Math.max(0,m.index-300),m.index);if(/pre-?\s*IPO|placement|preferential|private|allot/i.test(pre))continue;r3={m,page:i+1};break}}
+    if(r3)F.band={v:`₹${r3.m[1]} (final issue price)`,lo:num(r3.m[1]),hi:num(r3.m[1]),page:r3.page,final:true}}
   r=findIn(pages,1,coverTo,new RegExp("FACE VALUE OF\\s*"+CUR+"(\\d+(?:\\.\\d+)?)\\s*EACH","i"));
   F.fv={v:r?num(r.m[1]):null,page:r&&r.page};
   const cover=pages.slice(0,coverTo).join(" ").replace(/\s+/g," ");
@@ -1087,6 +1094,18 @@ function extractFacts(pages,sec){
   F.close=dt("(?:BID\\s*\\/\\s*(?:OFFER|ISSUE)|OFFER|ISSUE|BID)\\s*(?:CLOSES?\\s*ON|CLOSING\\s*DATE)");
   if(F.open.v&&!F.close.v){const o=parseDate(F.open.v);if(o){const c=addWorkdays(o,2);F.close={v:c.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}),page:null,est:true}}}
   F.anchor=dt("ANCHOR INVESTOR BIDDING DATE");
+  // who the issue is reserved for: QIB / NII / retail shares of the issue, from the cover or the Issue Structure
+  F.split=(()=>{const S={};const lim=Math.min(N,15);
+    const cats=[["qib",/Qualified Institutional|QIBs?\b/i],["nii",/Non[- ]Institutional|\bNI[BI]s?\b/i],["retail",/Retail Individual|\bRI[BI]s?\b|Individual (?:Investors|Bidders)/i]];
+    for(let i=0;i<lim;i++){const t=(pages[i]||"").replace(/\n/g," ");
+      for(const m of t.matchAll(/\b(not (?:more|less) than|up to|at least|minimum of|maximum of)\s+(\d+(?:\.\d+)?)\s*%\s*of the (Net )?(?:Issue|Offer)\b((?:(?!\b(?:not (?:more|less) than|up to|at least)\s+\d)[^;]){0,140})/gi)){
+        const tail=m[4];const c=cats.find(([k,re])=>re.test(tail.slice(0,120)));if(!c||S[c[0]])continue;
+        S[c[0]]={pct:+m[2],how:m[1].toLowerCase(),net:!!m[3],page:i+1}}
+      if(S.qib&&S.nii&&S.retail)break}
+    if(!Object.keys(S).length)return null;
+    const t=pages.slice(0,lim).join(" ").replace(/\n/g," ");const an=t.match(/(?:up to|upto)\s+(60)\s*% of the QIB Portion[^.]{0,60}Anchor/i);if(an&&S.qib)S.anchorOfQib=+an[1];
+    const emp=t.match(/Employee Reservation Portion[^.]{0,160}?(?:aggregating\s+)?up to\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)\s*(million|crore|lakh)/i);if(emp)S.emp={cr:num(emp[1])*(/million/i.test(emp[2])?0.1:/lakh/i.test(emp[2])?0.01:1)};
+    return S})();
   r=findIn(pages,1,Math.min(N,12),/(?:minimum (?:Bid )?(?:lot )?of|Bids can be made for a minimum of|Minimum Bid Lot(?: is)?)\s*([\d,]+)\s*Equity Shares/i);
   F.lot={v:r?num(r.m[1]):null,page:r&&r.page};
   if(!F.lot.v){r=findIn(pages,1,Math.min(N,120),/(?:Bid Lot|Minimum Bid|Market Lot)[^0-9\[]{0,40}([\d,]{1,6})\s*Equity Shares/i);if(r)F.lot={v:num(r.m[1]),page:r.page}}
@@ -1541,6 +1560,10 @@ function renderHead(){
   $("nFlags").textContent=D?D.flags.filter(f=>f.nonNil>0).length:0;
 }
 const needDoc=`<div class="empty">Upload a DRHP or RHP at the top of the page to use this tab.<br><span class="small">The Workbench, Market Pulse and Rating &amp; Crux tabs work without a document.</span></div>`;
+// "QIB ≤50% (₹200 cr) · NII ≥15% (₹60 cr) · Retail ≥35% (₹140 cr)"; amounts on the issue size net of any employee portion
+function splitText(F,Wk,short){const S=F&&F.split;if(!S)return null;const tot=(num(Wk.offer.fresh)||0)+(num(Wk.offer.ofs)||0)||(F.fresh&&F.fresh.v||0)+(F.ofs&&F.ofs.v||0);
+  const base=tot>0?tot-(S.emp?S.emp.cr:0):null;const sg=h=>/more|up to|maximum/.test(h)?"≤":"≥";
+  return [["qib","QIB"],["nii","NII"],["retail","Retail"]].filter(([k])=>S[k]).map(([k,l])=>`${l} ${sg(S[k].how)}${S[k].pct}%${!short&&base>0?` (₹${nf(base*S[k].pct/100,0)} cr)`:""}`).join(" · ")+(S.emp&&!short?` · Employees ₹${nf(S.emp.cr,1)} cr`:"")}
 function factCard(label,key,val,page,hint){
   const found=val!=null&&val!=="";
   return `<div class="fact"><label><span>${esc(label)}</span><span>${found?`<span class="status found">Detected</span> ${pgBtn(page)}`:`<span class="status miss">Not found</span>`}</span></label><input data-fact="${key}" value="${esc(found?val:"")}" placeholder="${esc(hint||"Enter from the document")}"></div>`;
@@ -1555,7 +1578,9 @@ function renderOverview(){
     ${factCard("Document","type",F.type+(F.date?", "+F.date:""),1)}
     ${factCard("Listing","listing",F.listing.v,F.listing.page)}
     ${factCard("Fresh issue (₹ cr)","fresh",fin(F.fresh.v)?nf(F.fresh.v,2):null,F.fresh.page)}
-    ${factCard("Offer for sale","ofs",fin(F.ofs.v)?nf(F.ofs.v,2)+" cr":fin(F.ofsShares.v)?nf(F.ofsShares.v,0)+" shares":null,F.ofs.page||F.ofsShares.page)}
+    ${factCard("Offer for sale","ofs",fin(F.ofs.v)?nf(F.ofs.v,2)+" cr":fin(F.ofsShares.v)?nf(F.ofsShares.v,0)+" shares":fin(F.fresh.v)&&F.fresh.v>0&&!F.ofsShares.v&&(F.hasOFS===false||F.ofsOnly===false)?"Nil (fresh issue only)":null,F.ofs.page||F.ofsShares.page||F.fresh.page)}
+    ${factCard("Total issue size (₹ cr)","issueTotal",fin(F.fresh.v)||fin(F.ofs.v)?nf((F.fresh.v||0)+(F.ofs.v||0),2):null,F.fresh.page||F.ofs.page,F.draft?"Usually set in ₹ only at RHP stage":"")}
+    ${factCard("Issue split (QIB / NII / Retail)","split",splitText(F,W),F.split&&(F.split.qib||F.split.nii||F.split.retail||{}).page)}
     ${factCard("Price band","band",F.band.v,F.band.page,F.type==="DRHP"?"Not set at DRHP stage":"")}
     ${factCard("Face value (₹)","fv",F.fv.v,F.fv.page)}
     ${factCard("Lot size (shares)","lot",F.lot.v,F.lot.page,F.type==="DRHP"?"Set at RHP stage":"")}
@@ -4767,7 +4792,7 @@ function reportHTML(){
       <div class="r-pills">${vpill("⚡ Listing day",R.st,VS)}${vpill("🌱 Long term",R.lt,VL)}</div></div>
     <div class="r-strip">${[["Price band",dr&&band==="—"?"Not set yet":band],["Lot size",fin(X.lot)?nf(X.lot,0)+" shares":dr?"At RHP":"—"],["Min. investment",fin(X.minInv.hi)?"₹"+nf(X.minInv.hi,0):dr?(F.sme?"2 lots":"At RHP"):"—"],["Issue size",fin(total)?cr(total,0):dr&&dtot?shs(dtot):"—"],["Fresh / OFS",fin(total)?`${pct(fresh/total,0)} / ${pct((ofs||0)/total,0)}`:dr&&dtot?`${pct((dfs||0)/dtot,0)} / ${pct((dos||0)/dtot,0)}`:"—"],["Bidding",(()=>{const o=(W.dates&&W.dates.open)||(F&&F.open.v),c=(W.dates&&W.dates.close)||(F&&F.close.v);return o?`${esc(String(o).replace(/, \d{4}/,""))} – ${esc(String(c||"").replace(/, \d{4}/,""))}`:"—"})()],["Listing",listDate?fmtD(listDate[1]).replace(/, \d{4}/,""):"—"]].map(([k,v2])=>`<div><span>${k}</span><b>${v2}</b></div>`).join("")}</div>
     <div class="r-cols"><aside>
-      <div class="sb"><h4>Issue Details</h4><table>${row("Price band",band)}${row("Face value",F&&fin(F.fv.v)?lk("₹"+F.fv.v,F.fv.page):"—")}${row("Issue size",fin(total)?cr(total,1):dr&&dtot?shs(dtot):"—")}${row("Fresh issue",dr&&!fin(fresh)?(dfs?lk(shs(dfs),F.freshShares.page):"—"):F&&F.fresh&&fin(F.fresh.v)&&num(W.offer.fresh)===F.fresh.v?lk(cr(fresh,1),F.fresh.page):cr(fresh,1))}${row("Offer for sale",fin(ofs)?cr(ofs,1):dr&&dos?lk(shs(dos),F.ofsShares.page):"Nil")}${row("Minimum lot",fin(X.lot)?nf(X.lot,0)+" shares":"—")}${row("Market cap (upper)",X.bands.hi?cr(X.bands.hi.mc,0):"—")}${row("Listing on",F&&F.listing.v?esc(F.listing.v.replace(/ \(.*\)/,"")):"—")}</table></div>
+      <div class="sb"><h4>Issue Details</h4><table>${row("Price band",band)}${row("Face value",F&&fin(F.fv.v)?lk("₹"+F.fv.v,F.fv.page):"—")}${row("Issue size",fin(total)?cr(total,1):dr&&dtot?shs(dtot):"—")}${row("Fresh issue",dr&&!fin(fresh)?(dfs?lk(shs(dfs),F.freshShares.page):"—"):F&&F.fresh&&fin(F.fresh.v)&&num(W.offer.fresh)===F.fresh.v?lk(cr(fresh,1),F.fresh.page):cr(fresh,1))}${row("Offer for sale",fin(ofs)?cr(ofs,1):dr&&dos?lk(shs(dos),F.ofsShares.page):"Nil")}${F&&F.split?row("Reserved for",(()=>{const S=F.split,pg=(S.qib||S.nii||S.retail).page;return lk(esc(splitText(F,W)),pg)})()):""}${row("Minimum lot",fin(X.lot)?nf(X.lot,0)+" shares":"—")}${row("Market cap (upper)",X.bands.hi?cr(X.bands.hi.mc,0):"—")}${row("Listing on",F&&F.listing.v?esc(F.listing.v.replace(/ \(.*\)/,"")):"—")}</table></div>
       ${TL?`<div class="sb"><h4>Indicative Timeline</h4><table>${TL.map(([k,d])=>row(k,fmtD(d).replace(/, \d{4}/,""))).join("")}</table><p class="sbn">Post-close dates: SEBI T+3, working days.</p></div>`:""}
       <div class="sb"><h4>Issue Composition</h4><table><tr><th>Category</th><th>%</th><th>₹ cr</th></tr>${[["QIB",al.qib],["NII",al.nii],["Retail",al.retail]].map(([k,p])=>`<tr><td>${k}</td><td>${p}%</td><td>${fin(total)?nf(total*p/100,2):"—"}</td></tr>`).join("")}</table></div>
       <div class="sb"><h4>Shareholding</h4><table><tr><th></th><th>Pre</th><th>Post</th></tr><tr><td>Promoters</td><td>${fin(num(O.promPre))?nf(num(O.promPre),1)+"%":"—"}</td><td>${fin(num(O.promPost))?nf(num(O.promPost),1)+"%":"—"}</td></tr><tr><td>Public</td><td>${fin(num(O.promPre))?nf(100-num(O.promPre),1)+"%":"—"}</td><td>${fin(num(O.promPost))?nf(100-num(O.promPost),1)+"%":"—"}</td></tr></table></div>
