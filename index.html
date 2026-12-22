@@ -1412,8 +1412,14 @@ function compData(A){syncMetrics();
   const calc=issuerMetrics(A);const me={name:W.company?W.company.replace(/\s*\(illustrative\)/i,""):"This IPO",me:true,v:{...calc},calc,ov:{}};
   const op=W.ownPeer||{};METRICS.forEach(([k])=>{if(fin(num(op[k]))){me.v[k]=num(op[k]);me.ov[k]=true}});
   const peers=W.peers.map((p,i)=>{const v=Object.fromEntries(METRICS.map(([k])=>[k,num(p[k])]));const mc=num(p.mcap),rv=num(p.rev),ev=num(p.evE),eb=num(p.ebm);
-      if(!fin(v.ps)&&fin(mc)&&fin(rv)&&rv>0&&mc>0)v.ps=mc/rv;if(!fin(v.evS)&&fin(ev)&&ev>0&&fin(eb)&&eb>0)v.evS=ev*eb/100;
-      return {name:p.name||`Peer ${i+1}`,me:false,i,v}}).filter(c=>W.peers[c.i].name||Object.values(c.v).some(fin));
+      // sales multiples the peer table rarely gives are worked out from what it does give (d[k] says how, for the grey hint)
+      const d={},pe=num(p.pe),pm=num(p.patm),de=num(p.de),ro=num(p.roe);
+      if(!fin(v.ps)&&fin(mc)&&fin(rv)&&rv>0&&mc>0){v.ps=mc/rv;d.ps="market cap ÷ revenue"}
+      if(!fin(v.ps)&&fin(pe)&&pe>0&&fin(pm)&&pm>0){v.ps=pe*pm/100;d.ps="P/E × PAT margin"}
+      if(!fin(v.mcap)&&fin(v.ps)&&fin(rv)&&rv>0&&d.ps){v.mcap=v.ps*rv;d.mcap="P/S × revenue"}
+      if(!fin(v.evS)&&fin(ev)&&ev>0&&fin(eb)&&eb>0){v.evS=ev*eb/100;d.evS="EV/EBITDA × EBITDA margin"}
+      if(!fin(v.evS)&&fin(v.ps)&&fin(de)&&de>=0&&(de===0||fin(pm)&&fin(ro)&&ro>0)){v.evS=v.ps+(de?de*pm/ro:0);d.evS="P/S + debt ÷ revenue (debt from D/E × PAT ÷ ROE; cash not deducted)"}
+      return {name:p.name||`Peer ${i+1}`,me:false,i,v,d}}).filter(c=>W.peers[c.i].name||Object.values(c.v).some(fin));
   return [me,...peers];
 }
 const median=a=>{a=a.filter(fin).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
@@ -2459,7 +2465,8 @@ async function peerClipboard(){const st=$("pfStatus");try{
 function renderComp(){
   const el=$("tab-comp");const A=analyse();const CD=compData(A);const me=CD[0];
   const imp=D&&D.peerImport&&D.peerImport.none&&!W.peers.some(p=>p.name)?`<div class="callout">The RHP says there are <b>no listed peers</b> to compare with (${pgBtn(D.peerImport.page)}). If you want a comparison anyway, upload the closest listed companies’ annual results filed with NSE or BSE below.</div>`:D&&D.peerImport&&D.peerImport.missing&&!W.peers.some(p=>p.name)?`<div class="callout">The peer comparison table in the Basis for Offer Price section (from ${pgBtn(D.peerImport.page)}) couldn’t be read automatically. Type the peers in below.</div>`:D&&D.peerImport&&D.peerImport.rows.length?`<div class="callout ok">${D.pkpi&&D.pkpiFilled?`Peer margins, returns and leverage filled from the company-vs-peer KPI table (FY${String(D.pkpi.latest.yr).slice(2)}, ${pgBtn(D.pkpi.page)}). `:""}${D.peerImport.rows.length} peer${D.peerImport.rows.length>1?"s":""} imported from the basis for offer price section (${pgBtn(D.peerImport.page)}): names, revenue, P/E and RoNW. Check them, then fill in the rest from the peers’ results filed with NSE or BSE (upload them below).</div>`:"";
-  const col=(c,k,u)=>{if(!c.me)return `<td><input inputmode="decimal" data-pc="${c.i}" data-k="${k}" value="${esc(W.peers[c.i][k]??"")}"></td>`;
+  const col=(c,k,u)=>{if(!c.me){const pc=CD.find(x=>!x.me&&x.i===c.i),dv=pc&&pc.d&&pc.d[k]&&fin(pc.v[k])?pc.v[k]:null;
+      return `<td><input inputmode="decimal" data-pc="${c.i}" data-k="${k}" value="${esc(W.peers[c.i][k]??"")}"${dv!=null?` placeholder="${nf(dv,u==="x"?2:/₹/.test(u)?0:1)}" title="Worked out: ${esc(pc.d[k])}. Type a figure to replace it."`:""}>${dv!=null?`<span class="sub2">calc · ${esc(pc.d[k].split(" (")[0])}</span>`:""}</td>`}
     const cv=me.calc[k];const ov=(W.ownPeer||{})[k];const hasOv=ov!==""&&ov!=null&&fin(num(ov));
     if(VALK.includes(k))return `<td class="me">${mfmt(k,u,me.v[k])}<span class="sub2">at issue price</span></td>`;
     return `<td class="me"><input inputmode="decimal" data-own="${k}" value="${esc(hasOv?ov:"")}" placeholder="${fin(cv)?nf(cv,u==="x"?2:1):"—"}" aria-label="${esc(me.name)} ${esc(k)}">${hasOv&&fin(cv)&&Math.abs(num(ov)-cv)>0.05?`<span class="sub2" title="Worked out from the restated financials">calc ${nf(cv,u==="x"?2:1)}</span>`:""}</td>`};
