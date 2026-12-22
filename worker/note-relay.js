@@ -139,6 +139,9 @@ function subscription(rows) {
     let times = fnum(r.noOfTotalMeant ?? r.noOfTime);
     const offered = fnum(r.noOfShareOffered ?? r.noOfSharesOffered), bid = fnum(r.noOfSharesBid ?? r.noOfsharesBid);
     if (times == null && offered && bid != null) times = bid / offered;
+    // SME issues: NSE lists bids by category but leaves the shares reserved at 0 (and leaves out individual investors), so
+    // the category "times" read 0.00; those are dropped and the overall figure comes from the issue row instead
+    if (!(offered > 0)) times = null;
     for (const [k, rx] of CATS) if (!(k in out) && rx.test(name) && times != null) { out[k] = Math.round(times * 100) / 100; break; }
   }
   return out;
