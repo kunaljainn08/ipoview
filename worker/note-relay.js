@@ -209,6 +209,23 @@ async function refreshLive(env) {
     }
   }
   if (!issues.length) return;   // NSE refused this time: keep the last good copy
+  // lot size from NSE's IPO page, read once per issue and kept (the RHP leaves it to the price band advertisement)
+  const lots = JSON.parse((await env.LIMITS.get("lots")) || "{}");
+  let dn = 0;
+  for (const it of issues) {
+    if (lots[it.sym]) { it.lot = lots[it.sym]; continue; }
+    if (dn >= 3) continue;
+    dn++;
+    try {
+      const d = await nget(`/api/ipo-detail?symbol=${encodeURIComponent(it.sym)}&series=${String(it.series || "").toUpperCase() === "SME" ? "SME" : "EQ"}`, cookie);
+      const rows = (d.issueInfo || {}).dataList || [];
+      const L = rows.find((x) => /lot size|bid lot|market lot|minimum bid (?:quantity|lot)|min\.? bid/i.test(String(x.title || "")));
+      const n = L ? fnum((String(L.value || "").match(/[\d,]+/) || [])[0]) : null;
+      if (n && n > 0 && n < 1e6) { lots[it.sym] = n; it.lot = n; }
+      else await env.LIMITS.put("raw:detail:" + it.sym, JSON.stringify(rows.map((x) => [x.title, String(x.value || "").slice(0, 80)])).slice(0, 6000), { expirationTtl: 86400 });
+    } catch (e) { /* next run */ }
+  }
+  if (dn) { const keep = new Set(issues.map((i) => i.sym)); for (const k of Object.keys(lots)) if (!keep.has(k)) delete lots[k]; await env.LIMITS.put("lots", JSON.stringify(lots)); }
   // anchor letters: once each, at most two new ones a run
   const man = JSON.parse((await env.LIMITS.get("anchor:index")) || "{}");
   let fetched = 0;
