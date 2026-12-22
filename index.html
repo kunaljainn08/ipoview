@@ -1350,6 +1350,9 @@ async function loadFile(file){
   if(!W.kpis.length){const a=safe(()=>peerKpisToComp(D.pkpi),[]);W.kpis=a.length?a:(D.kpi&&D.kpi.peerTab?safe(()=>kpisToComp(D.kpi),[]):[])}
   D.swot=safe(()=>extractSWOT(pages,sec,F),null);D.industry=safe(()=>extractIndustry(pages,sec,F),null);
   D.cap=sec.capital?safe(()=>extractCapStructure(pages,sec.capital.start,Math.min(sec.capital.end,sec.capital.start+170)),null):null;
+  // many RHPs put the promoters' (and selling shareholders') average cost of acquisition in Basis for Offer Price, not Capital Structure
+  if(D.cap&&!(D.cap.waca&&D.cap.waca.length))for(const k of ["basis","summary"]){const b=sec[k];if(!b)continue;const B=safe(()=>extractCapStructure(pages,b.start,Math.min(b.end,b.start+60)),null);
+    if(B&&B.waca&&B.waca.length){D.cap.waca=B.waca;D.cap.wacaAll=B.wacaAll;D.cap.wacaPage=B.wacaPage;break}}
   if(keepCap)W.capDoc=keepCap;safe(()=>applyCap());
   if(W.anchor.rows.length&&fin(W.offer.price))W.anchor.rows.forEach(r=>{if(!fin(num(r.amt))&&fin(num(r.shares)))r.amt=+(num(r.shares)*W.offer.price/1e7).toFixed(3)});
   W.sample=false;
@@ -4028,7 +4031,7 @@ function extractCapStructure(pages,from,to){
   if(i<0)i=flat.search(/(?:Weighted )?average cost of acquisition\b(?:(?!\.\s)[^%]){0,60}?\b(?:by |of |for )(?:the |our )?(?:Promoters?|Selling Shareholders?)\b/i);
   if(i>=0){let seg=flat.slice(i,i+3000);const e=seg.search(/As certified|Note[s]?:|\(The remainder|\d{1,2}\.\s+Weighted average cost of acquisition of all/i);if(e>200)seg=seg.slice(0,e);
     seg=seg.replace(/([A-Za-z)])[*^#†]+(?=\s)/g,"$1");
-    const WR=new RegExp("((?:"+NW+"\\s+){0,8}(?:[A-Z][A-Za-z.&'’()\\-]*|\\((?:HUF|[A-Z][A-Za-z ]{0,20})\\)))\\s+([\\d,]{4,})\\s+(\\d{1,6}\\.\\d{1,2}|Nil)\\b","g");const out=[];let mm,prev=null;
+    const WR=new RegExp("((?:"+NW+"\\s+){0,8}(?:[A-Z][A-Za-z.&'’()\\-]*\\d?|\\((?:HUF|[A-Z][A-Za-z ]{0,20})\\)))\\s+([\\d,]{4,})\\s+(\\d{1,6}\\.\\d{1,2}|Nil)\\b","g");const out=[];let mm,prev=null;
     while((mm=WR.exec(seg))){if(prev){const btw=seg.slice(prev.end,mm.index);const tl=/[A-Za-z]{2,}[^\d]*\d[\d,]{4,}/.test(btw)?"":tailOf(btw);if(tl)prev.r.name=(prev.r.name+" "+tl).slice(0,80)}prev=null;
       const n=cleanN(mm[1].replace(/^.*\b(?:N\.?A\.?|Nil|Shareholders?|Promoters?\^?|Prospectus|Offer|Group)\s+(?=[A-Z])/,"").replace(/^(?:Promoters?\^?|Selling Shareholders?|Investor Selling Shareholders?|Promoter Group Selling Shareholder)\s+/i,""));if(n&&!/^(Total|Name|Number)/i.test(n)&&!holderJunk(n)&&!out.some(o=>o.name===n)){const r={name:n.slice(0,70),shares:num(mm[2]),cost:/^nil$/i.test(mm[3])?0:+mm[3]};out.push(r);prev={r,end:mm.index+mm[0].length}}}
     fixSuffix(out);C.waca=out.slice(0,60);C.wacaAll=out.length;C.wacaPage=pageOf(i)}
