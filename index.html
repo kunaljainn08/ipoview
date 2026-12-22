@@ -582,7 +582,9 @@ nav.site .links a.cta .arr{display:inline-block;margin-left:6px;transition:trans
 .rep2 .t2 .me{background:var(--a1)!important;font-weight:700}.rep2 .t2 th.me{background:var(--c2)!important;color:#16202A}
 .rep2 .fvb{display:flex;justify-content:center;border:1px solid #E1E7E6;border-radius:10px;padding:4px 0}
 .rep2 .small2{font-size:12.5px;color:#5A6B68;margin:6px 0 0}
-.rep2 .only{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--c2);color:#16202A;border-radius:10px;padding:1px 8px}
+.rep2 .ind{margin:4px 0 6px 18px;padding:0}.ind li{margin:3px 0;font-size:12.5px;line-height:1.45}.ind li.us{font-weight:600}
+.rf2{margin:4px 0 6px 18px;padding:0}.rf2 li{margin:3px 0;font-size:12px;line-height:1.45}.rf2 li.high b{color:#B4321F}.rf2 li.med b{color:#9A5B00}
+.only{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--c2);color:#16202A;border-radius:10px;padding:1px 8px}
 .rep2 .callout2{margin:10px 0;background:var(--a1);border-left:4px solid var(--c2);padding:8px 12px;border-radius:0 8px 8px 0}
 .rep2 .wc-top{display:grid;grid-template-columns:repeat(4,1fr) 1.1fr;gap:8px;margin:2px 0 10px}
 .rep2 .wc-top>div{border:1px solid #E1E7E6;border-radius:10px;padding:7px 9px;background:#fff;position:relative}
@@ -1214,6 +1216,38 @@ function sentenceBounds(flat,idx,len){
 }
 const NEG=/\b(not|no|none|nil|neither|nor|never|have not been|has not been|is not|are not)\b/i;
 const BENIGN={"Going concern doubt":/going concern basis|on a going concern|as a going concern|going concern assumption is appropriate/i,"Qualified or modified audit opinion":/(?:not|no|none|neither|without)[^.]{0,80}(?:qualif|modif|adverse)|unmodified|unqualified/i,"Pledged or encumbered promoter shares":/(?:not|no|none|neither|nil)[^.]{0,60}(?:pledge|encumb)/i,"Wilful defaulter or fraudulent borrower":/(?:not|no|none|neither)[^.]{0,80}wilful|means a|shall have the meaning|as defined/i};
+// what the document actually says about a red flag: the most specific sentence (an amount or a date, something that
+// happened), not the generic "may affect" risk wording or a committee's terms of reference; none → "general terms only"
+// what makes a mention specific for each flag (the flag's own pattern finds the topic; this finds an actual case)
+const FLAG_SPEC={"Pledged or encumbered promoter shares":/(?:pledged|encumbered|encumbrance)[^.]{0,80}(?:Equity Shares|shares held)|(?:Equity Shares|shares)[^.]{0,80}(?:are|were|have been|remain)\s+(?:pledged|encumbered)/i,
+  "Qualified or modified audit opinion":/(?:qualified|adverse|modified) opinion|disclaimer of opinion|basis for qualified/i,
+  "SEBI or exchange action":/(?:SEBI|Securities and Exchange Board|stock exchanges?)[^.]{0,120}(?:issued|passed|imposed|levied)[^.]{0,60}(?:order|penalt|show[- ]cause|warning|settlement|adjudicat)|(?:order|penalt|show[- ]cause notice|warning letter|settlement order|adjudication order)[^.]{0,80}(?:SEBI|Securities and Exchange Board|stock exchange)/i,
+  "Wilful defaulter or fraudulent borrower":/(?:declared|identified|classified|categori[sz]ed)[^.]{0,60}(?:wilful defaulter|fraudulent borrower)/i,
+  "Defaults or restructuring of loans":/(?:delay|default)s?[^.]{0,60}(?:repayment|payment|dues|interest|instal)|one[- ]time settlement[^.]{0,60}(?:with|entered)|restructur(?:ed|ing)[^.]{0,40}(?:our|the) (?:loans|borrowings|debt)/i,
+  "Going concern doubt":/material uncertainty[^.]{0,80}going concern|significant doubt[^.]{0,60}going concern/i};
+const FLAG_US=/\b(?:our Company|our Promoters?|our Directors?|our Subsidiar|our Group|Promoter Group|we have|we had|we were|the Company)\b/i;
+function flagFind(f){const re=(FLAGS.find(x=>x[0]===f.label)||[])[2];if(!re||!D||!D.pages)return null;let best=null;const spec=FLAG_SPEC[f.label];
+  const ow=String(D.F&&D.F.name&&D.F.name.v||W.company||"").split(/\s+/)[0];const own=ow.length>2?new RegExp("\\b"+ow.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i"):null;
+  for(const h of (f.pages||[]).filter(h=>!h.nil).slice(0,25)){const t=String(D.pages[h.page-1]||"").replace(/\s+/g," ");
+    for(const x of t.split(/(?<=[.;])\s+(?=[A-Z(])/)){if(!re.test(x)||x.length<40||x.length>420)continue;
+      if(spec&&!spec.test(x))continue;const nw=x.split(/\s+/).length;if(nw<10)continue;
+      if(/^[A-Z0-9 ().,:&’'-]{30,}/.test(x))continue;   // a page header in capitals
+      // table cells and headings run together ("Closing balances : … As at As at …", "(i) Criminal proceedings 1.")
+      if((x.match(/\d[\d,.]*/g)||[]).length>nw/3||/\b(?:As at\s+){2}/i.test(x)||/\d[\d,]*\.\d+\s+(?:Total\s+)?\d[\d,]*\.\d+/.test(x)||/\(i\)[^.]{0,60}\s\d+\.$/.test(x))continue;
+      if(f.sev==="high"&&!FLAG_US.test(x)&&!(own&&own.test(x)))continue;let sc=0;
+      // a pointer elsewhere or a reassurance is not a case
+      if(/for further (?:details|information)|the following (?:are|is|table)|for the purposes? of|see “|see "|refer to|summary table|is provided below|as follows|include(?:s)? \(i\)|certificate on|arm[’']s length|in compliance with/i.test(x))sc-=3;
+      if(/₹|Rs\.?\s?\d|INR|\d[\d,]{3,}|\d+(?:\.\d+)?\s*(?:lakhs?|crores?|million)|\b(?:19|20)\d{2}\b/i.test(x))sc+=2;
+      if(/\b(?:has|have|had) been\b|\bwas\b|\bwere\b|\bissued\b|\breceived\b|\blevied\b|\bdefaulted\b|\bpledged\b(?! or)|\bimposed\b|\bpending\b|\bfiled\b|\bqualified\b|\boutstanding\b/i.test(x))sc+=2;
+      if(/\bmay\b|\bcould\b|\bmight\b|\bany such\b|\bif (?:any|we|our)\b|in the event|there can be no assurance|cannot assure|would\b/i.test(x))sc-=3;
+      if(/\bshall\b|terms of reference|responsible for|review(?:ing)? of|the role of|\bpolicy\b|in accordance with the SEBI|definition|means\b/i.test(x))sc-=3;
+      if(/\b(?:nil|none|not applicable|no such|there (?:are|is|have been) no|has not been|have not been|neither|not been subject)\b/i.test(x))sc-=4;
+      if(!best||sc>best.sc)best={sc,t:x.trim(),page:h.page}}}
+  return best&&best.sc>=2?best:{none:true}}
+// high-severity flags split into actual cases (with the sentence) and topics mentioned only in general terms; cached per document
+let RFC=null;function redFlagCases(){if(!D||!D.flags)return {cases:[],general:0};if(RFC&&RFC.d===D)return RFC.v;
+  const hi=D.flags.filter(f=>f.sev==="high"&&f.nonNil>0);const cases=[];let general=0;hi.forEach(f=>{const x=flagFind(f);if(x&&!x.none)cases.push({label:f.label,t:x.t,page:x.page});else general++});
+  const v={cases,general};RFC={d:D,v};return v}
 function scanFlags(pages,from){
   from=Math.max(1,from||1);
   return FLAGS.map(([label,sev,re])=>{
@@ -1295,7 +1329,7 @@ async function loadFile(file){
   if(F.draft&&D.kpi&&D.kpi.rows)D.kpi.rows=D.kpi.rows.filter(r=>{const v=Object.values(r.vals||{}).map(String).filter(x=>/\d/.test(x));const pc=v.filter(x=>/%\s*$/.test(x)).length;return !(pc>0&&pc<v.length)});
   D.pkpi=safe(()=>extractPeerKpis(grid,pages,sec,F,W.peers),null);D.pkpiFilled=safe(()=>fillPeersFromKpi(D.pkpi),0);
   if(!W.kpis.length){const a=safe(()=>peerKpisToComp(D.pkpi),[]);W.kpis=a.length?a:(D.kpi&&D.kpi.peerTab?safe(()=>kpisToComp(D.kpi),[]):[])}
-  D.swot=safe(()=>extractSWOT(pages,sec,F),null);
+  D.swot=safe(()=>extractSWOT(pages,sec,F),null);D.industry=safe(()=>extractIndustry(pages,sec,F),null);
   D.cap=sec.capital?safe(()=>extractCapStructure(pages,sec.capital.start,Math.min(sec.capital.end,sec.capital.start+170)),null):null;
   if(keepCap)W.capDoc=keepCap;safe(()=>applyCap());
   if(W.anchor.rows.length&&fin(W.offer.price))W.anchor.rows.forEach(r=>{if(!fin(num(r.amt))&&fin(num(r.shares)))r.amt=+(num(r.shares)*W.offer.price/1e7).toFixed(3)});
@@ -1349,12 +1383,13 @@ function analyse(){
   const evE=div(ev,v(L,"ebitda"));const ps=div(mcap,rL);const evS=div(ev,rL);
   const pes=W.peers.map(p=>num(p.pe)).filter(x=>fin(x)&&x>0).sort((a,b)=>a-b);
   const med=pes.length?(pes.length%2?pes[(pes.length-1)/2]:(pes[pes.length/2-1]+pes[pes.length/2])/2):null;
-  const prem=fin(pe)&&pe>0&&fin(med)?pe/med-1:null;
+  const prem=fin(pe)&&pe>0&&fin(med)&&pes.length>=2?pe/med-1:null;
+  const onePeer=pes.length===1?(W.peers.find(p=>num(p.pe)===pes[0])||{}).name||"one company":null;
   const total=fin(fresh)&&fin(ofs)?fresh+ofs:null;const freshShare=fin(total)&&total>0?fresh/total:null;
   const promPost=num(O.promPost),promPre=num(O.promPre);
   const marginTrend=fin(rows[0].ebm)&&fin(lr.ebm)?lr.ebm-rows[0].ebm:null;
   const pv=rows.length>1?rows[rows.length-2]:null;const marginYoY=pv&&fin(pv.ebm)&&fin(lr.ebm)?lr.ebm-pv.ebm:null;
-  return {rows,cagr,patCagr,cfoConv,cfoConv3,marginYoY,mcap,pe,pb,ev,evE,evS,ps,med,prem,total,freshShare,promPost,promPre,lr,marginTrend,eps:div(pL,sh),price};
+  return {onePeer,onePeerPe:pes.length===1?pes[0]:null,rows,cagr,patCagr,cfoConv,cfoConv3,marginYoY,mcap,pe,pb,ev,evE,evS,ps,med,prem,total,freshShare,promPost,promPre,lr,marginTrend,eps:div(pL,sh),price};
 }
 const DEF_METRICS=[["rev","Revenue","₹ cr",0],["growth","Revenue growth","%",1],["gm","Gross margin","%",1],["ebm","EBITDA margin","%",1],["pbtm","PBT margin","%",1],["patm","PAT margin","%",1],["roe","ROE / RoNW","%",1],["roce","ROCE","%",1],["de","Debt / equity","x",-1],["pe","P/E","x",-1],["evE","EV / EBITDA","x",-1],["evS","EV / Sales","x",-1],["ps","Market cap / Sales","x",-1],["mcap","Market cap","₹ cr",0]];
 let METRICS=DEF_METRICS;
@@ -1390,6 +1425,8 @@ function compCriteria(CD){syncMetrics();const iv=CD[0].v;const out=[];const fy=l
     const name=CNAME[k]||`${l} vs Peers`;const base={k,name,tg:`Ahead of peers on ${l.toLowerCase()}`,tb:`Behind peers on ${l.toLowerCase()}`};
     if(!fin(iv[k])||!fin(m)){out.push({...base,adv:null,shown:fin(iv[k])?"No peer figures":pv.length?"No figure for the IPO":"",why:"Add figures to compare"});return}
     let adv;if(/^%/.test(u)){const thr=Math.max(1,Math.abs(m)*0.1);adv=(iv[k]-m)/thr*d}else{const den=Math.max(Math.abs(m),1e-6);adv=(iv[k]-m)/den/0.1*d}
+    // little debt on both sides (0.27x vs 0.03x) is not a leverage risk: count it as in line
+    if(k==="de"&&iv[k]<=0.5&&m<=0.5)adv=0;
     const dd=(Math.round((iv[k]-m)*10)/10)||0;const gap=/^%/.test(u)?`${dd>=0?"+":""}${nf(dd,1)} pts`:"";
     out.push({...base,adv,shown:`${mfmt(k,u,iv[k])} vs ${mfmt(k,u,m)} median of ${pv.length}${gap?" ("+gap+")":""}`,why:`${fy} figures. ${d>0?"Higher":"Lower"} than the peer median is better${/^%/.test(u)?"; within 10% of the median (at least 1 pt) counts as in line":"; within 10% counts as in line"}.`})});
   return out}
@@ -1406,13 +1443,14 @@ function score(A){
   add("fund","Cash Conversion (CFO ÷ EBITDA)",A.cfoConv,pct(A.cfoConv,0)+(fin(A.cfoConv3)&&W.years.length>1?` in ${A.lr.label}; ${pct(A.cfoConv3,0)} over ${W.years.length} years`:""),x=>x>=0.7,x=>x>=0.45,"Latest year: profits should turn into cash, 70%+ strong");
   add("fund","Receivable Days",A.lr.recDays,fin(A.lr.recDays)?nf(A.lr.recDays,0)+" days":"",x=>x<=60,x=>x<=110,"Up to 60 days strong, up to 110 fair");
   add("val","P/E vs Peer Median",A.prem,fin(A.prem)?(A.prem>=0?nf(A.prem*100,0)+"% premium":nf(-A.prem*100,0)+"% discount"):"",x=>x<=-0.1,x=>x<=0.15,"A discount leaves something on the table for you");
-  const CD=compData(A);const evMed=peerMedian(CD,"evE");const evPrem=fin(A.evE)&&fin(evMed)&&evMed>0?A.evE/evMed-1:null;
+  const CD=compData(A);const evMed=peerMedian(CD,"evE");const evPrem=fin(A.evE)&&fin(evMed)&&evMed>0&&CD.filter(c=>!c.me&&fin(c.v.evE)&&c.v.evE>0).length>=2?A.evE/evMed-1:null;
   {const evsMed=peerMedian(CD,"evS");const evsPrem=!(fin(A.pe)&&A.pe>0)&&fin(A.evS)&&fin(evsMed)&&evsMed>0?A.evS/evsMed-1:null;
    if(fin(evsPrem))add("val","EV/Sales vs Peer Median",evsPrem,(evsPrem>=0?nf(evsPrem*100,0)+"% premium":nf(-evsPrem*100,0)+"% discount")+" (P/E not meaningful)",x=>x<=-0.1,x=>x<=0.15,"With no profit to price, compare what you pay for each rupee of sales")}
   add("val","EV/EBITDA vs Peer Median",evPrem,fin(evPrem)?(evPrem>=0?nf(evPrem*100,0)+"% premium":nf(-evPrem*100,0)+"% discount"):"",x=>x<=-0.1,x=>x<=0.15,"Same idea, adjusted for debt and cash");
   add("offer","Fresh Issue Share of the Offer",A.freshShare,pct(A.freshShare,0),x=>x>=0.5,x=>x>=0.25,"More fresh money goes to the company, less to sellers");
   add("offer","Promoter Holding After the Issue",A.promPost==null?null:A.promPost/100,pct(A.promPost==null?null:A.promPost/100,0),x=>x>=0.5,x=>x>=0.3,"Promoters keeping 50%+ signals skin in the game");
-  if(D){const hf=D.flags.filter(f=>f.sev==="high"&&f.nonNil>0).length;add("offer","High-Severity Red Flags",hf,hf+" area"+(hf===1?"":"s"),x=>x===0,x=>x<=2,"From the red-flag scan; read each page before judging")}
+  // scored on actual cases found (an amount or date, something that happened), not on the topic merely being mentioned
+  if(D){const R=redFlagCases();add("offer","High-Severity Red Flags",R.cases.length,R.cases.length?R.cases.length+" case"+(R.cases.length===1?"":"s")+" found":`none found${R.general?` (${R.general} mentioned only in general terms)`:""}`,x=>x===0,x=>x<=1,"Specific cases the document reports, such as a SEBI order, pledged promoter shares or a loan default")}
   compCriteria(CD).forEach(x=>{add("comp",x.name,x.adv,x.shown,v2=>v2>=1,v2=>v2>-1,x.why);const c=C[C.length-1];c.tg=x.tg;c.tb=x.tb;c.k=x.k});
   const M=pulse(A);
   add("market","Unlisted Price Premium",M.gmpPct,fin(M.gmpPct)?(M.gmpPct>=0?"+":"")+nf(M.gmpPct*100,1)+"%":"",x=>x>=0.2,x=>x>=0.05,"Unlisted price above the issue price: 20%+ hot, 5–20% warm");
@@ -1467,12 +1505,13 @@ function crux(A,S,R){
   const co=(W.company||"The company").replace(/\s*\(illustrative\)/i,"");const L=A.lr,M=pulse(A);const out=[];
   if(fin(A.cagr))out.push(`${co} ${A.cagr<0?`has seen revenue fall ${pct(-A.cagr,0)} a year`:`has grown revenue at ${pct(A.cagr,0)} a year`}${fin(A.marginYoY)&&fin(L.ebm)&&L.ebm>=0&&A.rows.length>2&&Math.sign(Math.round(A.marginYoY*200))!==Math.sign(Math.round(A.marginTrend*200))?`, with the EBITDA margin at ${pct(L.ebm,1)}: ${A.marginYoY<0?"down":"up"} ${nf(Math.abs(A.marginYoY)*100,1)} pts on ${A.rows[A.rows.length-2].label} but ${A.marginTrend<0?"down":"up"} ${nf(Math.abs(A.marginTrend)*100,1)} pts on ${A.rows[0].label}`:""}${fin(A.marginYoY)&&A.rows.length>2&&Math.sign(Math.round(A.marginYoY*200))!==Math.sign(Math.round(A.marginTrend*200))&&fin(L.ebm)&&L.ebm>=0?"":fin(A.marginTrend)?(fin(L.ebm)&&L.ebm<0?`, but it is still making an EBITDA loss (margin ${pct(L.ebm,1)}, ${A.marginTrend>=0.005?"narrowing":A.marginTrend<=-0.005?"widening":"about flat"})`:`, with EBITDA margins ${A.marginTrend>=0.005?"expanding":A.marginTrend<=-0.005?"shrinking":"holding steady"} at ${pct(L.ebm,1)}`):""}.`);
   if(fin(L.roe)||fin(L.de))out.push(`${fin(L.roe)?(L.roe<0?`It lost the equivalent of ${pct(-L.roe,0)} of shareholders’ money last year`:`It earns ${pct(L.roe,0)} on shareholders’ money`):"Returns are not entered"}${fin(L.de)?` and carries ${xx(L.de)} debt to equity, so the balance sheet looks ${L.de<=0.5?"comfortable":L.de<=1?"manageable":"stretched"}`:""}.`);
-  const comp=S.C.filter(c=>c.cat==="comp"&&c.g!=="n");if(comp.length){const sN=comp.filter(c=>c.g==="s").length,wN=comp.filter(c=>c.g==="w").length;out.push(`Against listed peers it beats the median on ${sN} of ${comp.length} measures${wN?` and trails on ${wN}`:""}.`)}
-  if(fin(A.pe)&&A.pe>0)out.push(`At ₹${nf(A.price,0)} a share you pay ${xx(A.pe)} earnings${fin(A.prem)?`, a ${nf(Math.abs(A.prem)*100,0)}% ${A.prem>=0?"premium":"discount"} to listed peers`:""}.`);
+  const comp=S.C.filter(c=>c.cat==="comp"&&c.g!=="n");if(comp.length){const sN=comp.filter(c=>c.g==="s").length,wN=comp.filter(c=>c.g==="w").length;const np=W.peers.filter(p=>p.name&&!p.ownPiece).length;out.push(np===1?`Against its one listed peer it is ahead on ${sN} of ${comp.length} measures${wN?` and behind on ${wN}`:""}; one company is a thin yardstick.`:`Against listed peers it beats the median on ${sN} of ${comp.length} measures${wN?` and trails on ${wN}`:""}.`)}
+  if(fin(A.pe)&&A.pe>0)out.push(`At ₹${nf(A.price,0)} a share you pay ${xx(A.pe)} earnings${fin(A.prem)?`, a ${nf(Math.abs(A.prem)*100,0)}% ${A.prem>=0?"premium":"discount"} to listed peers`:A.onePeer?`; the only listed peer, ${A.onePeer}, trades at ${xx(A.onePeerPe)}, too few to call it a premium or a discount`:""}.`);
   else if(fin(A.pe)&&A.pe<=0)out.push(`The company is loss-making, so P/E doesn’t apply. At ₹${nf(A.price,0)} a share the market value is ${cr(A.mcap,0)}, about ${xx(A.ps)} its latest revenue.`);
   if(fin(M.gmpPct))out.push(`The unlisted price is ₹${nf(M.est,0)}, ${M.gmpPct>=0?"a premium":"a discount"} of ${nf(Math.abs(M.gmpPct)*100,0)}% to the issue price${fin(M.qib)?`, and institutions have bid ${nf(M.qib,1)} times their quota`:""}.`);
   if(fin(A.freshShare)&&A.freshShare<0.5)out.push(`Most of the money raised goes to selling shareholders rather than into the business.`);
-  if(D){const hf=D.flags.filter(f=>f.sev==="high"&&f.nonNil>0).length;if(hf)out.push(`${hf} high-severity red-flag area${hf>1?"s need":" needs"} a careful read in the document.`)}
+  if(D){const R=redFlagCases();if(R.cases.length)out.push(`The document reports ${R.cases.length===1?"a high-severity issue":R.cases.length+" high-severity issues"}: ${R.cases.map(c=>c.label.toLowerCase()).join(", ")} (see Risks and the Numbers).`);
+    else if(R.general)out.push(`No specific high-severity case found; ${R.general} serious topic${R.general>1?"s are":" is"} mentioned only in general terms.`)}
   return out;
 }
 function goodBad(S){
@@ -1651,12 +1690,16 @@ function awards(CD){
   const me=CD[0],out=[];const all=k=>CD.map(c=>c.v[k]).filter(fin);
   const top=(k,dir)=>{const a=all(k);if(a.length<2||!fin(me.v[k]))return 0;const best=dir>0?Math.max(...a):Math.min(...a),worst=dir>0?Math.min(...a):Math.max(...a);return me.v[k]===best?1:me.v[k]===worst?-1:0};
   const g=top("growth",1),m=top("ebm",1),r=top("roe",1),d=top("de",-1),rv=top("rev",1);
-  if(g===1)out.push(["Growth Rocket","rocket","#1E7A4C"]);else if(g===-1)out.push(["Slow Lane","snail","#9A5B00"]);
-  if(m===1)out.push(["Margin Champ","crown","#B07B00"]);else if(m===-1)out.push(["Thin Margins","snail","#B4321F"]);
-  if(r===1)out.push(["Capital Wizard","star","#3E64D1"]);
-  if(d===1)out.push(["Debt-Light","feather","#22A68F"]);else if(d===-1)out.push(["Debt-Heavy","anchor","#B4321F"]);
-  const pm=peerMedian(CD,"pe");if(fin(me.v.pe)&&fin(pm))out.push(me.v.pe<=pm*0.9?["Bargain Bin","tag","#1E7A4C"]:me.v.pe>=pm*1.15?["Priced to Perfection","gem","#9A5BD8"]:["Fairly Priced","tag","#0E5A5F"]);
-  if(rv===1)out.push(["Big Fish","whale","#0E5A5F"]);else if(rv===-1)out.push(["Small but Mighty","ant","#E0674A"]);
+  // a bad badge needs the level itself to be bad, not only the rank (one peer with no debt made 0.27x "Debt-Heavy");
+  // a good badge needs it to be genuinely good as well
+  const v=me.v;
+  if(g===1&&v.growth>=15)out.push(["Growth Rocket","rocket","#1E7A4C"]);else if(g===-1&&v.growth<10)out.push(["Slow Lane","snail","#9A5B00"]);
+  if(m===1&&v.ebm>=15)out.push(["Margin Champ","crown","#B07B00"]);else if(m===-1&&v.ebm<10)out.push(["Thin Margins","snail","#B4321F"]);
+  if(r===1&&v.roe>=15)out.push(["Capital Wizard","star","#3E64D1"]);
+  if(d===1&&v.de<=0.5)out.push(["Debt-Light","feather","#22A68F"]);else if(d===-1&&v.de>=1)out.push(["Debt-Heavy","anchor","#B4321F"]);
+  const nPe=CD.filter(c=>!c.me&&fin(c.v.pe)&&c.v.pe>0).length,nPeer=CD.filter(c=>!c.me).length;
+  const pm=nPe>=2?peerMedian(CD,"pe"):null;if(fin(me.v.pe)&&fin(pm))out.push(me.v.pe<=pm*0.9?["Bargain Bin","tag","#1E7A4C"]:me.v.pe>=pm*1.15?["Priced to Perfection","gem","#9A5BD8"]:["Fairly Priced","tag","#0E5A5F"]);
+  if(nPeer>=2){if(rv===1)out.push(["Big Fish","whale","#0E5A5F"]);else if(rv===-1)out.push(["Small but Mighty","ant","#E0674A"])}
   return out;
 }
 function radar(CD,sz){
@@ -2701,7 +2744,10 @@ function deep(A,S,R,M,CD){
   const sHNI=fin(lotCost)?{lots:Math.floor(200000/lotCost)+1,amt:(Math.floor(200000/lotCost)+1)*lotCost}:null;
   const bHNI=fin(lotCost)?{lots:Math.floor(1000000/lotCost)+1,amt:(Math.floor(1000000/lotCost)+1)*lotCost}:null;
   // fair value band
-  const pem=peerMedian(CD,"pe"),evm=peerMedian(CD,"evE");
+  // one listed company is not a benchmark: peer-implied value and "priced in" need at least two peers with that multiple
+  const nPE=CD.filter(c=>!c.me&&fin(c.v.pe)&&c.v.pe>0).length,nEV=CD.filter(c=>!c.me&&fin(c.v.evE)&&c.v.evE>0).length;
+  const pem=nPE>=2?peerMedian(CD,"pe"):null,evm=nEV>=2?peerMedian(CD,"evE"):null;
+  const thin=nPE<2&&CD.some(c=>!c.me)?{n:nPE,peers:CD.filter(c=>!c.me&&fin(c.v.pe)&&c.v.pe>0).map(c=>({name:c.name,pe:c.v.pe}))}:null;
   // peer multiples are applied only where they mean something: positive earnings / EBITDA and a positive result
   const fvPE=fin(eps)&&eps>0&&fin(pem)&&pem>0?eps*pem:null;
   const netDebtPost=(debt||0)-(cash||0)-fresh;let fvEV=fin(eb)&&eb>0&&fin(evm)&&evm>0&&fin(sh)?(eb*evm-netDebtPost)/sh:null;if(fin(fvEV)&&fvEV<=0)fvEV=null;
@@ -2750,7 +2796,7 @@ function deep(A,S,R,M,CD){
   if(fin(A.promPost))track.push(`Promoter holding staying at ${nf(A.promPost,1)}% after lock-in expiry`);
   if(D&&D.risks.some(r=>r.star))track.push("Updates on the starred risk factors in quarterly results");
   track.push("Quarterly results versus the run-rate implied by the IPO valuation");
-  return {bands,minInv,maxRetailLots,sHNI,bHNI,fv,lossNote,pem,evm,impliedG,yearsToPeer,priced,scen,baseG,baseExit,listing,pro,q,grades,questions,track,eps,lot};
+  return {thin,bands,minInv,maxRetailLots,sHNI,bHNI,fv,lossNote,pem,evm,impliedG,yearsToPeer,priced,scen,baseG,baseExit,listing,pro,q,grades,questions,track,eps,lot};
 }
 
 /* ================= anchor book ================= */
@@ -4192,6 +4238,32 @@ function kpisToComp(K){
   if(!K||!K.peerTab)return [];const T=K.peerTab;
   return T.rows.slice(0,12).map(r=>{const vals=[cval(r.own)];W.peers.forEach(p=>{const k=pkey(p.name);const hit=r.peers.find(x=>k&&x.k&&(k.startsWith(x.k.slice(0,6))||x.k.startsWith(k.slice(0,6))));vals.push(hit?cval(hit.v):"")});const vv=vals.map(v=>fin(v)?v:"");return {name:r.name+(T.yr?` (${T.yr%1?"Jun/Sep "+Math.floor(T.yr):"FY"+String(T.yr).slice(2)})`:""),page:T.page,vals:vv,by:kpiBy(vv)}});
 }
+// industry at a glance: the industry report's own market-size and growth statements (with years and a CAGR or an
+// amount), India first, plus where the company says it stands; each with its page
+function extractIndustry(pages,sec,F){
+  const z=sec&&sec.industry;if(!z)return null;const own=(F&&F.name&&F.name.v||"").split(/\s+/).filter(w=>w.length>2)[0]||"";
+  const out=[];const seen=new Set();
+  for(let p=z.start;p<=Math.min(z.end||z.start+60,z.start+60);p++){
+    const raw=(pages[p-1]||"").replace(/\u00a0/g," ");
+    // sentences, joining lines broken mid-sentence
+    const flat=raw.replace(/-\n(?=[a-z])/g,"").replace(/\s*\n\s*/g," ").replace(/\s+/g," ");
+    for(let t of flat.split(/(?<=[.!?])\s+(?=[A-Z(])/)){
+      t=t.trim();if(t.length<60||t.length>320)continue;
+      if(/^(?:Source|Note|Notes|Figure|Exhibit|Chart|Table)\b|\bSource\s*:|https?:|www\.|disclaimer|forward[- ]looking|commissioned|we have not independently/i.test(t))continue;
+      // chart labels run into a sentence ("7-12% CAGR with … 298-361 FY26-31P increase"): too many numbers for its words
+      if((t.match(/\d[\d,.%-]*/g)||[]).length>Math.max(6,t.split(/\s+/).length/4))continue;
+      const cagr=/\bCAGR\b|compound(?:ed)? annual growth/i.test(t),yr=/\b(?:19|20)\d{2}\b|\bFY\s?\d{2}\b|\bCY\s?\d{2}\b|\bFiscal\s+\d{4}/i.test(t);
+      const amt=/(?:₹|Rs\.?|INR|USD|US\$|\$|€)\s?[\d,.]+\s*(?:billion|bn|million|mn|trillion|crore|cr|lakh)?|[\d,.]+\s*(?:billion|million|trillion|crore|lakh)\b/i.test(t);
+      const size=/\bmarket\b|\bdemand\b|\bindustry\b|\bsegment\b|\bproduction\b|\bconsumption\b|\bcapacity\b|\bexports?\b/i.test(t);
+      // where the company stands: a rank or a market share stated as a fact, not brand-positioning table text
+      const us=own&&new RegExp("\\b"+own.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i").test(t)&&/market share|(?:second|third)?[- ]?largest|leading (?:player|manufacturer|company|brand)|\branked?\b|\branks\b|number (?:one|two|1|2)\b/i.test(t)&&/\b(?:is|are|was|were|has|had|holds|held|accounts? for|ranks?|ranked|commands?)\b/i.test(t)&&!/positioning|key variants|consumer segment/i.test(t);
+      if(!(us||cagr&&yr&&size||amt&&yr&&size&&/\b(?:expected|projected|estimated|forecast|reach|grew|grow|valued|stood|was)\b/i.test(t)))continue;
+      const key=t.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,50);if(seen.has(key))continue;seen.add(key);
+      let sc=(cagr?2:0)+(amt?1:0)+(/\bIndia|Indian\b/i.test(t)?3:0)+(us?4:0)+(/global|world/i.test(t)?0.5:0)-(t.length>240?1:0);
+      out.push({t,page:p,sc,us,ord:out.length})}}
+  if(!out.length)return null;
+  const pick=out.slice().sort((a,b)=>b.sc-a.sc||a.ord-b.ord).slice(0,5).sort((a,b)=>a.ord-b.ord);
+  return {items:pick.map(x=>({t:x.t,page:x.page,us:x.us})),start:z.start}}
 function extractSWOT(pages,sec,F){
   const own=(F.name.v||"").split(/\s+/)[0].toLowerCase();const cands=[];
   const zones=[sec.industry,sec.business].filter(Boolean);
@@ -4342,9 +4414,12 @@ function parsePaste(t){
     const al=find("allot"),rf=find("refund"),li=find("listing");
     put("allot",al&&(!c||al>=c)?al:null,"allotment");put("refund",rf&&(!c||rf>=c)?rf:null,"refunds");put("listing",li&&(!c||li>=c)?li:null,"listing")}
   {const S=parseSubscription(t);
-    if(S&&!S.none){[["qib","QIB"],["nii","NII"],["retail","Retail"],["total","Total"]].forEach(([k,l])=>{if(fin(S[k])){W.pulse[k]=S[k];mark(k);got.push(l+" "+nf(S[k],2)+"x")}else{W.pulse[k]=null;if(W.src)delete W.src[k]}});if(S.how==="day-wise")got.push("(latest day)")}
+    // the exchange's own figures win: a pasted page never overwrites or blanks subscription that came from NSE
+    if(S&&W.pulse.src==="nse"&&["qib","nii","retail","total"].some(k=>fin(num(W.pulse[k])))){got.push("subscription kept from NSE")}
+    else if(S&&!S.none){[["qib","QIB"],["nii","NII"],["retail","Retail"],["total","Total"]].forEach(([k,l])=>{if(fin(S[k])){W.pulse[k]=S[k];mark(k);got.push(l+" "+nf(S[k],2)+"x")}else{W.pulse[k]=null;if(W.src)delete W.src[k]}});W.pulse.src="paste";if(S.how==="day-wise")got.push("(latest day)")}
     else if(S&&S.none){["qib","nii","retail","total"].forEach(k=>{W.pulse[k]=null;if(W.src)delete W.src[k]});got.push("no subscription figures yet (bidding hasn’t opened), so subscription is blank")}}
-  if(got.length)W.pulse.at=new Date().toISOString();if(got.length)W.pulse.asOf="Filled "+new Date().toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+  if(got.length&&W.pulse.src!=="nse"){W.pulse.at=new Date().toISOString();W.pulse.asOf="Filled "+new Date().toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}
+  if(got.length)W.pulse.unlAsOf="Filled "+new Date().toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
   return got;
 }
 
@@ -4425,7 +4500,7 @@ function checklistItems(){const out=[];if(!D)return out;const V=D.fin&&D.fin.ver
     {const C=capNow();(C&&C.warn||[]).forEach(w=>out.push({t:"Capital structure: "+w,p:null}))}
     if(W.anchor&&W.anchor.rows&&W.anchor.rows.length&&W.anchor.check===false)out.push({t:"Anchor list: the investors’ shares don’t add up to the total in the letter",p:null});
     // the analyst's view and the bidding stage
-    if(!String(W.view&&W.view.thesis||"").trim())out.push({t:"The analyst’s take is empty (page 1 and the Notes page)",p:null});
+    if(!String(W.view&&W.view.thesis||"").trim())out.push({t:"The analyst’s take is empty (page 1 and the Notes page)",p:null,act:"aiNoteGo",actT:"✨ Draft with free AI"});
     {const ss=typeof subStage==="function"?subStage():null;if(ss&&ss.interim&&["qib","nii","total"].some(k=>fin(num(W.pulse[k]))))out.push({t:`Subscription figures are ${ss.label}: interim; update them after bidding closes`,p:null})}
   }catch(e){console.warn("health check",e)}
   if(D.F&&D.F.band&&!fin(D.F.band.hi)&&!fin(num(W.offer.price)))out.push({t:D.F.draft?"This is a draft (DRHP): the price band comes with the RHP. Enter it in Market Pulse then, or upload the RHP":"Price band not in the RHP yet: enter it in Market Pulse when announced",p:null});
@@ -4719,6 +4794,7 @@ function reportHTML(){
     ${[["Market capitalisation (₹ cr)","mc",0],["P/E on latest-year earnings (x)","pe",1],["Price / book, post issue (x)","pb",2],["EV / EBITDA (x)","ev",1],["Market cap / sales (x)","ps",2]].map(([l,k,d])=>{const f=b=>!b||!fin(b[k])?"—":(k==="pe"||k==="ev")&&b[k]<=0?"n.m. (loss)":nf(b[k],d);return `<tr><td>${l}</td><td>${f(X.bands.lo)}</td><td>${f(X.bands.hi)}</td></tr>`}).join("")}
     <tr><td>Minimum application (₹)</td><td>${fin(X.minInv.lo)?nf(X.minInv.lo,0):"—"}</td><td>${fin(X.minInv.hi)?nf(X.minInv.hi,0):"—"}</td></tr></tbody></table>
     ${X.fv?`<h3 class="mh">Peer-Implied Value <span class="only">Only in IPOView</span></h3><div class="fvb">${tFairBar(T,X,640)}</div><p class="small2">Applying the listed peers’ median P/E (${xx(X.pem)}) to earnings gives ₹${nf(X.fv.pe,0)} a share${fin(X.fv.ev)?`; applying their median EV/EBITDA (${xx(X.evm)}) after adjusting for debt, cash and the fresh issue gives ₹${nf(X.fv.ev,0)}`:""}. The midpoint is ${X.fv.updown>=0?nf(X.fv.updown*100,0)+"% above":nf(-X.fv.updown*100,0)+"% below"} the upper band.${(()=>{const n=CD.slice(1).filter(c=>fin(c.v.pe)&&c.v.pe>0).length;return n<3?` <b>Only ${n} listed peer${n===1?"":"s"} with a P/E${n===2?", so the “median” is just their average":""}: treat this value as a rough marker, not a fair value. Add more comparable companies in the Peers tab to firm it up.</b>`:""})()}</p>`:""}
+    ${X.thin&&!X.fv?`<div class="callout2"><b>No peer-implied value.</b> It needs at least two listed peers with a P/E${X.thin.peers.length?`; the comparison has only ${X.thin.peers.map(p=>esc(p.name)+" ("+xx(p.pe)+")").join(", ")}, and one company is not a benchmark`:""}. Add comparable listed companies in the Peers tab to value it against.</div>`:""}
     ${X.lossNote?`<div class="callout2"><b>Peer multiples don’t apply.</b> ${esc(W.company||"The company")} ${X.lossNote.loss?`made a loss in ${esc(lastFY())}`:"has no positive earnings to compare"}${X.lossNote.ebNeg?" and its EBITDA was negative":""}, so the peers’ P/E${X.lossNote.ebNeg?" and EV/EBITDA":""} can’t give it a value.${fin(X.lossNote.ps)&&fin(X.lossNote.psm)?` On sales instead: at the upper band it is valued at <b>${nf(X.lossNote.ps,1)}x</b> its latest revenue, against a peer median of <b>${nf(X.lossNote.psm,1)}x</b>${X.lossNote.ps>X.lossNote.psm?` (${nf(X.lossNote.ps/X.lossNote.psm,1)} times the peers)`:""}.`:""}</div>`:""}
     ${fin(X.impliedG)?`<div class="callout2"><b>${X.impliedG>0?"Growth already priced in.":X.priced&&X.priced.disc>=0.05?"Priced below its peers.":"Priced in line with peers."}</b> ${X.impliedG>0?`To fall to the peer median P/E within three years, earnings must grow about <b>${pct(X.impliedG,0)} a year</b> with no change in price.${fin(X.yearsToPeer)?` At its historical profit growth, that takes about <b>${nf(X.yearsToPeer,1)} years</b>.`:""}`:pricedHTML(X.priced)}</div>`:""}
     ${CD.length>1?peerTablesHTML(CD):""}
@@ -4727,7 +4803,7 @@ function reportHTML(){
   <div class="rp">${head2(5,"Beyond the Broker Note","The analysis most IPO notes leave out")}
     <div class="grades">${X.grades.map(g=>`<div class="gr g${g.g}"><b>${g.g}</b><span>${esc(g.l)}</span></div>`).join("")}</div>
     <div class="two"><div class="box2"><h4>Cash Flows <span class="only">Restated</span></h4>${cashFlowHTML()}</div>
-    <div class="box2"><h4>Listing-Day Signals</h4>${fin(M.gmpPct)&&fin(hi)?`<table class="t3"><tr><th></th><th>Premium</th><th>Price</th><th>Per lot</th></tr><tr><td><b>At the unlisted price</b></td><td>${M.gmpPct>=0?"+":""}${pct(M.gmpPct,0)}</td><td>₹${nf(hi*(1+M.gmpPct),0)}</td><td>${fin(X.lot)?"₹"+nf(hi*M.gmpPct*X.lot,0):"—"}</td></tr></table><p class="small2">Unlisted price ₹${nf(num(W.pulse.unl),0)}${W.pulse.asOf?" ("+esc(W.pulse.asOf)+")":""}, as entered by the analyst. It is unofficial and not regulated by SEBI or the exchanges.</p>`:"<p class='small2'>Unlisted price not entered.</p>"}
+    <div class="box2"><h4>Listing-Day Signals</h4>${fin(M.gmpPct)&&fin(hi)?`<table class="t3"><tr><th></th><th>Premium</th><th>Price</th><th>Per lot</th></tr><tr><td><b>At the unlisted price</b></td><td>${M.gmpPct>=0?"+":""}${pct(M.gmpPct,0)}</td><td>₹${nf(hi*(1+M.gmpPct),0)}</td><td>${fin(X.lot)?"₹"+nf(hi*M.gmpPct*X.lot,0):"—"}</td></tr></table><p class="small2">Unlisted price ₹${nf(num(W.pulse.unl),0)}${(W.pulse.unlAsOf||W.pulse.asOf)?" ("+esc(W.pulse.unlAsOf||W.pulse.asOf)+")":""}, as entered by the analyst. It is unofficial and not regulated by SEBI or the exchanges.</p>`:"<p class='small2'>Unlisted price not entered.</p>"}
       <div class="mini-g">${gauge(M.gmpPct,170)}<p><b style="color:${M.zone?ZONE[M.zone].c:"#5A6B68"}">${M.zone?ZONE[M.zone].t:"Unlisted price not entered"}</b><br><span>${fin(M.qib)?`QIB ${nf(M.qib,1)}x · NII ${fin(M.nii)?nf(M.nii,1)+"x":"—"} · Retail ${fin(M.ret)?nf(M.ret,1)+"x":"—"}${(()=>{const ss=subStage();return ss?`<br><small>${ss.interim?"Subscription "+esc(ss.label)+": interim, not in the score":"Subscription "+esc(ss.label)}</small>`:""})()}`:"Subscription not entered"}</span></p></div></div></div>
     <div class="three"><div class="box2"><h4>Allotment Maths</h4><ul class="kv2"><li><span>Retail odds for one lot</span><b>${fin(M.odds)?(M.odds>=1?"High":"≈ 1 in "+nf(1/M.odds,0)):"—"}</b></li><li><span>Max retail lots (₹2 lakh)</span><b>${fin(X.maxRetailLots)?X.maxRetailLots:"—"}</b></li><li><span>Small-NII minimum</span><b>${X.sHNI?nf(X.sHNI.lots,0)+" lots · ₹"+nf(X.sHNI.amt,0):"—"}</b></li><li><span>Big-NII minimum</span><b>${X.bHNI?nf(X.bHNI.lots,0)+" lots · ₹"+nf(X.bHNI.amt,0):"—"}</b></li></ul></div>
     <div class="box2"><h4>Debt After the IPO</h4>${X.pro?`<ul class="kv2">
@@ -4762,13 +4838,15 @@ function reportHTML(){
   <div class="html2pdf__page-break"></div>
   <div class="rp">${head2(7,"Risks &amp; the Numbers","Read before you hit apply")}
     ${risks.length?`<h3 class="mh">Key Risk Factors</h3><ol class="rk2">${risks.map(r=>`<li>${esc(r.title)} <span>p. ${r.page}</span></li>`).join("")}</ol>`:""}
-    ${flags.length?`<h3 class="mh">Red Flags to Read in the Document</h3><div class="chips red">${flags.map(f=>`<span class="${f.sev}">${esc(f.label)} · pp. ${f.pages.filter(h=>!h.nil).slice(0,6).map(h=>h.page).join(", ")}${f.pages.filter(h=>!h.nil).length>6?` +${f.pages.filter(h=>!h.nil).length-6} more`:""}</span>`).join("")}</div>`:""}
+    ${flags.length?(()=>{const sh=x=>x.length>230?x.slice(0,x.lastIndexOf(" ",222))+"…":x;const pg=f=>{const a=f.pages.filter(h=>!h.nil);return a.slice(0,6).map(h=>h.page).join(", ")+(a.length>6?` +${a.length-6} more`:"")};
+      const F=flags.map(f=>({f,x:flagFind(f)}));const spec=F.filter(o=>o.x&&!o.x.none),gen=F.filter(o=>!o.x||o.x.none);
+      return `<h3 class="mh">Red Flags to Read in the Document</h3>${spec.length?`<ul class="rf2">${spec.slice(0,6).map(o=>`<li class="${o.f.sev}"><b>${esc(o.f.label)}.</b> “${esc(sh(o.x.t))}” ${lk("p. "+o.x.page,o.x.page)}</li>`).join("")}</ul>`:""}${gen.length?`<p class="small2"><b>Mentioned only in general terms</b> (no specific case found by IPOView; read to be sure): ${gen.map(o=>`${esc(o.f.label)} (pp. ${pg(o.f)})`).join("; ")}.</p>`:""}`})():""}
     <h3 class="mh">Financial Summary (₹ cr)</h3><table class="t2 fin"><thead><tr><th></th>${W.years.map(y=>`<th>${esc(y.label)}</th>`).join("")}</tr></thead><tbody>${ykeys().filter(([k])=>!["cfi","cff","capex","rec"].includes(k)).map(([k,l])=>`<tr><td>${l}${verMark(k)}</td>${W.years.map((y,i)=>`<td>${fin(v(y,k))?lk(nf(v(y,k),2),finPg(i,k)):"—"}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="small2">Investing and financing cash flows and capex are in the Cash Flows box, trade receivables in the Working Capital Cycle. ✓ checked: adds up with related lines, or the RHP repeats the same figures elsewhere. ⚠ found on one page only: worth a look (page in the checklist). ✎ typed or changed by you.</p>${D&&D.fin&&D.fin.checks&&D.fin.checks.ok===false?`<p class="small2" style="color:#8A5A00">⚠ ${esc(D.fin.checks.msg)}</p>`:D&&D.fin&&D.fin.checks&&D.fin.checks.ok?`<p class="small2">✓ ${esc(D.fin.checks.msg)} Figures in ₹ crore, converted from the RHP’s ${esc(D.fin.unitName)}.</p>`:""}${nwBridgeHTML()}
     ${foot()}</div>
   ${(()=>{try{return wcPageHTML(head2,foot)}catch(e){console.warn(e);return ""}})()}
   <div class="html2pdf__page-break"></div>
   <div class="rp">${head2(8,"Notes, Sources &amp; Disclaimer","How this report was built")}
-    <div class="note2"><h4>${note?"In My Own Words":"Analyst’s Note"}</h4><p class="hand">${note?esc(note).replace(/\n+/g,"<br>"):"No note was written for this report. Add yours in the Rating &amp; Crux tab."}</p><p class="sig">${esc(who||"Kunal Jain")} · ${today}</p></div>
+    ${note?`<div class="note2"><h4>In My Own Words</h4><p class="hand">${esc(note).replace(/\n+/g,"<br>")}</p><p class="sig">${esc(who||"Kunal Jain")} · ${today}</p></div>`:""}
     <h3 class="mh">Sources</h3>${sourcesHTML()}
     <h3 class="mh">How to Read the Scores</h3><div class="two"><div class="box2"><h4>⚡ Listing day (out of 10)</h4><p class="small2" style="margin:0">Mostly market mood: the unlisted price premium, subscription by category and the quality of the anchor book, plus valuation against peers and offer quality. Without live demand data the verdict is marked as early signals only.</p></div><div class="box2"><h4>🌱 Long term (out of 10)</h4><p class="small2" style="margin:0">Growth, margins, returns on capital, leverage, cash conversion and working capital, the company’s position against listed peers, valuation, and governance (fresh issue share, promoter holding, red flags).</p></div></div>
     <div class="disc2"><h4>Disclaimer</h4>${DISCLAIMER}</div>
@@ -4801,12 +4879,20 @@ function cashFlowHTML(){const Y=W.years;const rows=[["Operating (CFO)","cfo"],["
   const fcf=y=>fin(v(y,"cfo"))&&fin(v(y,"capex"))?v(y,"cfo")-Math.abs(v(y,"capex")):null;
   return `<table class="t3 cf"><tr><th>₹ cr</th>${Y.map(y=>`<th>${esc(y.label)}</th>`).join("")}</tr>${rows.filter(([,k])=>has(k)).map(([l,k])=>`<tr><td>${l}</td>${Y.map((y,i)=>{const x=v(y,k);return `<td class="${fin(x)&&x<0?"neg":""}">${fin(x)?lk(nf(x,2),finPg(i,k)):"—"}</td>`}).join("")}</tr>`).join("")}${Y.some(y=>fin(fcf(y)))?`<tr class="tot"><td>Free cash flow (CFO − capex)</td>${Y.map(y=>{const x=fcf(y);return `<td class="${fin(x)&&x<0?"neg":""}">${fin(x)?nf(x,2):"—"}</td>`}).join("")}</tr>`:""}</table>
   <p class="small2">From the restated cash flow statement${D&&D.fin&&D.fin.src&&D.fin.src.cfo?` (p. ${D.fin.src.cfo})`:""}. Negative figures are cash going out.</p>`}
+// the company's margin KPIs often divide by total income (with other income); IPOView's use revenue from operations
+function kpiBaseNote(K){try{const A=analyse();const r=A.rows[A.rows.length-1];const y=K.years[K.years.length-1];if(!r||!y)return "";
+  const pick=re=>K.rows.find(x=>re.test(x.name)&&/margin/i.test(x.name));const out=[];
+  [[/\b(?:PAT|profit after tax|net profit)\b/i,"patm","PAT margin"],[/\bEBITDA\b/i,"ebm","EBITDA margin"]].forEach(([re,k,l])=>{const x=pick(re);if(!x)return;
+    const v=num(String(x.vals[y]||"").replace("%",""));const mine=fin(r[k])?(Math.abs(r[k])<=1.5?r[k]*100:r[k]):null;
+    if(fin(v)&&fin(mine)&&Math.abs(v-mine)>=0.3)out.push(`${l} ${nf(v,2)}% here vs ${nf(mine,1)}% elsewhere in this note`)});
+  return out.length?` <b>Why two margins:</b> ${out.join("; ")}, usually because the company divides by total income (including other income) and IPOView by revenue from operations.`:""}catch(e){return ""}}
 function industryPage(head2,foot,T){
-  const K=D&&D.kpi,S=D&&D.swot;if(!(K&&K.rows.length)&&!S)return "";
+  const K=D&&D.kpi,S=D&&D.swot,I=D&&D.industry&&D.industry.items&&D.industry.items.length?D.industry:null;if(!(K&&K.rows.length)&&!S&&!I)return "";
   const ys=K?K.years:[];const sh=x=>x.length>150?x.slice(0,x.lastIndexOf(" ",145))+"…":x;const kn=K&&K.rows.length?Math.min(K.rows.length,S?13:28):0;const per=S?(kn>9?3:4):5;
   const q=(t,a,cls)=>`<div class="box2 ${cls}"><h4>${t}</h4>${a.length?`<ul>${a.slice(0,per).map(x=>`<li>${esc(sh(x))}</li>`).join("")}</ul>`:"<p class='small2'>Not listed.</p>"}</div>`;
   return `<div class="rp">${head2(0,"KPIs &amp; Industry View","The company’s own scorecard, and how the industry report sees it")}
-    ${K&&K.rows.length?`<h3 class="mh">Key Performance Indicators <span class="only">From the RHP</span></h3><table class="t2 fin"><thead><tr><th>KPI</th><th>Unit</th>${ys.map(y=>`<th>${y}</th>`).join("")}</tr></thead><tbody>${K.rows.slice(0,kn).map(r=>`<tr><td>${esc(r.name.slice(0,60))}</td><td>${esc(kpiUnit(r.unit))}</td>${ys.map(y=>`<td>${r.vals[y]?lk(kpiCell(r.unit,r.vals[y]),r.page):"—"}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="small2">${K.rows.length>kn?`${kn} of ${K.rows.length} KPIs shown; the rest are on p. ${K.page}. `:""}Source: Basis for Offer Price, p. ${K.page}. Rupee amounts converted to ₹ crore; KPIs as the company defines them in the RHP.${K.rows.length>kn?` ${K.rows.length-kn} more KPIs in the IPOView workbench.`:""}</p>`:""}
+    ${K&&K.rows.length?`<h3 class="mh">Key Performance Indicators <span class="only">From the RHP</span></h3><table class="t2 fin"><thead><tr><th>KPI</th><th>Unit</th>${ys.map(y=>`<th>${y}</th>`).join("")}</tr></thead><tbody>${K.rows.slice(0,kn).map(r=>`<tr><td>${esc(r.name.slice(0,60))}</td><td>${esc(kpiUnit(r.unit))}</td>${ys.map(y=>`<td>${r.vals[y]?lk(kpiCell(r.unit,r.vals[y]),r.page):"—"}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="small2">${K.rows.length>kn?`${kn} of ${K.rows.length} KPIs shown; the rest are on p. ${K.page}. `:""}Source: Basis for Offer Price, p. ${K.page}. Rupee amounts converted to ₹ crore; KPIs as the company defines them in the RHP.${kpiBaseNote(K)}${K.rows.length>kn?` ${K.rows.length-kn} more KPIs in the IPOView workbench.`:""}</p>`:""}
+    ${I?`<h3 class="mh">Industry at a Glance <span class="only">From the RHP</span></h3><ul class="ind">${I.items.slice(0,S?3:5).map(x=>`<li${x.us?' class="us"':""}>${esc(x.t)} ${lk("p. "+x.page,x.page)}</li>`).join("")}</ul><p class="small2">The industry report’s own figures and forecasts, quoted from the Industry Overview; they are the report-writer’s estimates, not IPOView’s.</p>`:""}
     ${S?`<h3 class="mh">SWOT From the Industry Report</h3><div class="two">${q("Strengths",S.s,"good2")}${q("Weaknesses",S.w,"bad2")}</div><div class="two">${q("Opportunities",S.o,"")}${q("Threats",S.t,"")}</div><p class="small2">As reproduced in the RHP (p. ${S.page}); the consultant’s view, not IPOView’s.</p>`:""}
     ${foot()}</div>`;
 }
@@ -4871,7 +4957,7 @@ function sourcesHTML(){
   {const C=capNow();if(C)rows.push(["Capital structure",W.capDoc?`${esc(W.capDoc.file)} (uploaded extract)`:`Capital Structure section of the RHP${C.prePage?", p."+C.prePage:""}`])}
   if((W.results||[]).length)rows.push(["Peer financials",(W.results||[]).map(r=>{const c=resCur(r);return `${esc(r.name)}: ${r.kind==="xbrl"?"XBRL":"results PDF"} filed with NSE/BSE, ${esc(r.file)} (${esc(c.fy)}, ${esc(c.basis.toLowerCase())}${c.page?", p."+c.page:""})${Object.keys(r.man||{}).some(k=>fin(num(r.man[k])))?"; balance-sheet figures typed by the analyst":""}${num(r.price)?`; price ₹${esc(r.price)}${r.priceDate?" on "+esc(r.priceDate):""}`:""}`}).join("<br>")]);
   const AB=anchorStats();if(AB)rows.push(["Anchor book",`${esc(W.anchor.file||"Entered table")} · ${AB.n} investors`]);
-  const M=pulse(analyse());if(fin(M.g)||fin(M.qib))rows.push(["Market data",`Unlisted price and subscription entered by the analyst${W.pulse.asOf?" ("+esc(W.pulse.asOf)+")":""}`]);
+  const M=pulse(analyse());if(fin(M.g)||fin(M.qib))rows.push(["Market data",[fin(M.g)?`Unlisted price entered by the analyst${(W.pulse.unlAsOf||W.pulse.asOf)?" ("+esc(W.pulse.unlAsOf||W.pulse.asOf)+")":""}`:"",fin(M.qib)?(W.pulse.src==="nse"?`subscription from NSE, bids on NSE and BSE combined (${esc(W.pulse.asOf||"")})`:`subscription entered by the analyst${W.pulse.asOf?" ("+esc(W.pulse.asOf)+")":""}`):""].filter(Boolean).join("; ")]);
   return `<table class="t2 src"><tbody>${rows.map(([k,v2])=>`<tr><td>${k}</td><td>${v2}</td></tr>`).join("")}</tbody></table>`;
 }
 
@@ -4898,13 +4984,17 @@ function checklist(){
   add(fin(M.gmpPct)||fin(M.qib)?"ok":"opt","Unlisted price & subscription",fin(M.gmpPct)||fin(M.qib)?`${fin(M.unl)?"Unlisted ₹"+nf(M.unl,0):fin(M.g)?"Premium ₹"+nf(M.g,0):""}${fin(M.qib)?" · QIB "+nf(M.qib,1)+"x":""}`:"Optional: improves the listing-day verdict","pulse");
   return it;
 }
+// subscription empty when the report is built: take it from NSE's live data, once per company
+let SUB_TRIED="";function fillSubIfMissing(){const P=W.pulse||{};const co=W.company||"";
+  if(!co||SUB_TRIED===co||["qib","nii","retail","total"].some(k=>fin(num(P[k]))))return;SUB_TRIED=co;
+  liveIpo().then(L=>{const it=liveMatch(L);if(it&&it.sub&&applyLive(it,false)){renderAll()}}).catch(()=>{})}
 function renderReportTab(){
-  const el=$("tab-report");if(!el)return;
+  const el=$("tab-report");if(!el)return;fillSubIfMissing();
   const C=checklist();const bad=C.filter(c=>c.st==="bad").length;
   const X=ctx();
   el.innerHTML=`<div class="rt-head"><div><h4 style="margin:0">Your IPO Report</h4><p class="note" style="margin-top:4px">${D||W.sample?"Built from everything IPOView read and everything you entered. Fix anything marked in the checklist and the report updates.":"Upload an RHP or DRHP at the top of the page (and the anchor book if you have it). The report builds itself here."}</p></div>
     <div class="acts2"><button class="btn primary" data-act="pdf">Download PDF</button></div></div>
-  ${D?(()=>{const C=checklistItems();return `<div class="chkl ${C.length?"warn":"ok"}"><b>${C.length?`Report health check: ${C.length} thing${C.length>1?"s":""} to look at before you download`:"✓ Report health check passed: every figure IPOView read was checked against the RHP"}</b>${C.length?`<ul>${C.map(c=>`<li>${esc(c.t)}${c.p?` ${pgBtn(c.p)}`:""}</li>`).join("")}<span id="chkSparse"></span></ul>`:`<p class="small muted" style="margin:2px 0 0">Risk list, figures, cash flow, promoter holding, Who’s Who, use of money, peers and KPIs all pass the same checks IPOView is tested with.</p><ul><span id="chkSparse"></span></ul>`}</div>`})():""}
+  ${D?(()=>{const C=checklistItems();return `<div class="chkl ${C.length?"warn":"ok"}"><b>${C.length?`Report health check: ${C.length} thing${C.length>1?"s":""} to look at before you download`:"✓ Report health check passed: every figure IPOView read was checked against the RHP"}</b>${C.length?`<ul>${C.map(c=>`<li>${esc(c.t)}${c.p?` ${pgBtn(c.p)}`:""}${c.act?` <button class="btn sm" data-act="${c.act}">${esc(c.actT)}</button>`:""}</li>`).join("")}<span id="chkSparse"></span></ul>`:`<p class="small muted" style="margin:2px 0 0">Risk list, figures, cash flow, promoter holding, Who’s Who, use of money, peers and KPIs all pass the same checks IPOView is tested with.</p><ul><span id="chkSparse"></span></ul>`}</div>`})():""}
 
   <div class="rt-sum"><div class="rt-v"><span>⚡ Listing day</span><b>${X.R.st.value==null?"—":nf(X.R.st.value,1)}<small>/10</small></b><i style="background:${X.VS.c}">${esc(X.VS.t)}</i></div><div class="rt-v"><span>🌱 Long term</span><b>${X.R.lt.value==null?"—":nf(X.R.lt.value,1)}<small>/10</small></b><i style="background:${X.VL.c}">${esc(X.VL.t)}</i></div>
   <details class="rt-check" ${bad?"open":""}><summary><b>What IPOView found</b> <span class="muted small">${C.filter(c=>c.st==="ok").length} of ${C.length} ready${bad?` · ${bad} need${bad>1?"":"s"} your input`:""}</span></summary><ul>${C.map(c=>`<li class="${c.st}"><span class="ic">${{ok:"✓",warn:"!",bad:"✕",opt:"+"}[c.st]}</span><div><b>${esc(c.l)}</b><span>${c.d}</span></div>${c.st!=="ok"?`<button class="link" data-goto="${c.tab}">${c.st==="opt"?"Add":"Fix"}</button>`:""}</li>`).join("")}</ul></details></div>
@@ -5202,6 +5292,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.rate){W.view.rating=W.view.rating===t.dataset.rate?"":t.dataset.rate;renderScore();return}
   if(t.id==="btnPdf"||t.dataset.act==="pdf"){downloadPdf(t);return}
   if(t.dataset.act==="aiNote"){aiDraft();return}
+  if(t.dataset.act==="aiNoteGo"){const tb=document.querySelector('[data-tab="score"]');if(tb)tb.click();setTimeout(()=>{const b=document.querySelector('[data-act="aiNote"]');if(b){b.scrollIntoView({block:"center"});b.click()}},150);return}
   if(t.dataset.act==="aiUse"){if(W._aiNote){W.view.thesis=W._aiNote;W._aiNote=null;renderAll()}return}
   if(t.dataset.act==="aiDrop"){W._aiNote=null;const b=$("aiDraft");if(b)b.innerHTML="";return}
   if(t.dataset.act==="nseAnchor"){nseAnchor(true);return}
