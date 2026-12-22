@@ -2164,7 +2164,11 @@ async function aiDraft(){const st=$("aiStat"),box=$("aiDraft");const say=t=>{if(
 // live IPO data from NSE (written every 30 minutes in market hours by the ipo-live job): subscription by category,
 // bidding dates and price band. Fills Market Pulse for the IPO being analysed; a figure you typed is kept unless you
 // ask to update from NSE.
-let LIVE=null;async function liveIpo(force){if(LIVE&&!force)return LIVE;try{const r=await fetch("data/ipo-live.json",{cache:"no-store"});LIVE=r.ok?await r.json():null}catch(e){LIVE=null}return LIVE}
+// two copies of NSE's live IPO data: the relay's (Cloudflare, every 15 min) and the GitHub job's; the newer one is used
+let LIVE=null;async function liveIpo(force){if(LIVE&&!force)return LIVE;
+  const get=async u=>{try{const r=await fetch(u,{cache:"no-store"});const j=r.ok?await r.json():null;return j&&Array.isArray(j.issues)&&j.issues.length?j:null}catch(e){return null}};
+  const ru=await relayUrl().catch(()=>null);const [a,b]=await Promise.all([get("data/ipo-live.json"),ru?get(ru.replace(/\/$/,"")+"/live"):null]);
+  LIVE=!a?b:!b?a:(String(b.checked)>String(a.checked)?b:a);return LIVE}
 function liveMatch(L){const co=W.company||"";if(!L||!co)return null;return (L.issues||[]).find(i=>i.name&&sameCo(i.name,co))||null}
 function liveWhen(iso){try{return new Date(iso).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kolkata"})}catch(e){return iso}}
 function applyLive(it,force){if(!it)return false;const P=W.pulse=W.pulse||{};let ch=false;
@@ -2179,7 +2183,11 @@ async function liveAuto(){const L=await liveIpo();const it=liveMatch(L);if(it&&a
 /* ---- the company's anchor letter, from the "Anchor Allocation Report" on NSE's IPO page: the Live IPO data job saves it
    to this site's anchor-files branch (kept 60 days); the dashboard loads it by itself when the RHP's company matches ---- */
 const ANCH_RAW=(()=>{const m=location.hostname.match(/^([^.]+)\.github\.io$/);const repo=location.pathname.split("/")[1]||"ipoview";return `https://raw.githubusercontent.com/${m?m[1]:"kunaljainn08"}/${m?repo:"ipoview"}/anchor-files/`})();
-let ANCH_MAN=null;async function anchorIndex(force){if(ANCH_MAN&&!force)return ANCH_MAN;try{const r=await fetch(ANCH_RAW+"index.json",{cache:"no-store"});ANCH_MAN=r.ok?await r.json():{}}catch(e){ANCH_MAN={}}return ANCH_MAN}
+// letters saved by the relay (every 15 min) and by the GitHub job; each entry remembers where its file is
+let ANCH_MAN=null;async function anchorIndex(force){if(ANCH_MAN&&!force)return ANCH_MAN;
+  const get=async(u,base)=>{try{const r=await fetch(u,{cache:"no-store"});const j=r.ok?await r.json():{};Object.values(j||{}).forEach(e=>{if(e&&e.file)e.url=base+encodeURIComponent(e.file)});return j||{}}catch(e){return {}}};
+  const ru=await relayUrl().catch(()=>null);const R=ru?ru.replace(/\/$/,"")+"/anchors/":null;
+  const [g,c]=await Promise.all([get(ANCH_RAW+"index.json",ANCH_RAW),R?get(R+"index.json",R):{}]);ANCH_MAN={...g,...c};return ANCH_MAN}
 async function nseAnchor(manual){const st=t=>{const a=$("aStatus"),b=$("aStatus2");if(a)a.textContent=t;if(b)b.textContent=t};
   const co=W.company||"";if(!co){if(manual)st("Load the RHP first, so IPOView knows which IPO’s anchor letter to fetch.");return false}
   // an anchor book the user loaded is never replaced by itself
@@ -2187,7 +2195,7 @@ async function nseAnchor(manual){const st=t=>{const a=$("aStatus"),b=$("aStatus2
   const M=await anchorIndex(manual);const k=Object.keys(M||{}).find(s=>M[s]&&M[s].name&&sameCo(M[s].name,co));
   if(!k){if(manual){const it=liveMatch(await liveIpo());st(it?`NSE hasn’t posted ${it.name}’s anchor letter yet. It usually appears the evening before the issue opens; IPOView checks every 30 minutes in market hours.`:"No anchor letter for this IPO on NSE’s pages (IPOView keeps those from the last 60 days). Upload it here instead.")}return false}
   const e=M[k];st(`Fetching ${e.name}’s anchor letter from NSE…`);
-  try{const r=await fetch(ANCH_RAW+encodeURIComponent(e.file),{cache:"no-store"});if(!r.ok)throw new Error("not found");const b=await r.blob();
+  try{const r=await fetch(e.url||ANCH_RAW+encodeURIComponent(e.file),{cache:"no-store"});if(!r.ok)throw new Error("not found");const b=await r.blob();
     const ext=String(e.file).split(".").pop().toLowerCase();await loadAnchor(new File([b],`${k} anchor letter (NSE).${ext}`,{type:ext==="pdf"?"application/pdf":""}));
     if(W.anchor&&W.anchor.rows&&W.anchor.rows.length){W.anchor.src="nse";renderAnchor()}return true}
   catch(err){st("Couldn’t fetch the anchor letter from NSE’s copy. Try again, or upload it here.");return false}}

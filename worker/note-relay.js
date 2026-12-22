@@ -121,7 +121,119 @@ async function anchorRead(env, images) {
   return { error: true, detail: errs.slice(0, 4) };
 }
 
+// ---- live IPO data straight from NSE on Cloudflare's schedule (GitHub's scheduler skips runs): the same reading as
+// scripts/fetch_ipo_live.py, saved in KV and served at /live; anchor letters from NSE's "Anchor Allocation Report" at /anchors/ ----
+const NSE = "https://www.nseindia.com", NREF = NSE + "/market-data/all-upcoming-issues-ipo";
+const UA = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "en-US,en;q=0.9" };
+const fnum = (x) => { const v = parseFloat(String(x ?? "").replace(/,/g, "")); return Number.isFinite(v) ? v : null; };
+const band = (s) => { const n = (String(s || "").match(/\d+(?:\.\d+)?/g) || []).map(Number); return n.length ? { lo: n[0], hi: n[n.length - 1] } : null; };
+const MON = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
+const ndate = (s) => { const m = String(s || "").trim().match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/); return m && MON[m[2]] ? `${m[3]}-${String(MON[m[2]]).padStart(2, "0")}-${m[1].padStart(2, "0")}` : null; };
+const CATS = [["qib", /^Qualified Institutional Buyers/i], ["bnii", /^Non Institutional Investors\s*\(Bid amount of more than Ten Lakh/i],
+  ["snii", /^Non Institutional Investors\s*\(Bid amount of more than Two Lakh/i], ["nii", /^Non Institutional Investors\s*$/i],
+  ["retail", /^(?:Retail Individual Investors|Individual Investors)/i], ["emp", /^Employees?\b/i], ["sh", /^Shareholders?\b/i], ["total", /^Total\b/i]];
+function subscription(rows) {
+  const out = {};
+  for (const r of rows) {
+    const name = String(r.category || "").trim();
+    let times = fnum(r.noOfTotalMeant ?? r.noOfTime);
+    const offered = fnum(r.noOfShareOffered ?? r.noOfSharesOffered), bid = fnum(r.noOfSharesBid ?? r.noOfsharesBid);
+    if (times == null && offered && bid != null) times = bid / offered;
+    for (const [k, rx] of CATS) if (!(k in out) && rx.test(name) && times != null) { out[k] = Math.round(times * 100) / 100; break; }
+  }
+  return out;
+}
+function nowIST() { return new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 16) + "+05:30"; }
+async function nseSession() {
+  for (const page of [NREF, NSE + "/"]) {
+    try {
+      const r = await fetch(page, { headers: { ...UA, accept: "text/html" } });
+      const ck = (r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get("set-cookie") || ""]).map((c) => c.split(";")[0]).filter(Boolean).join("; ");
+      if (r.ok) return ck;
+    } catch (e) { /* next page */ }
+  }
+  return "";
+}
+async function nget(path, cookie, as = "json") {
+  const r = await fetch(path.startsWith("http") ? path : NSE + path, { headers: { ...UA, accept: as === "json" ? "application/json" : "*/*", referer: NREF, cookie } });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return as === "json" ? r.json() : new Uint8Array(await r.arrayBuffer());
+}
+// the first PDF (or spreadsheet) in a zip, read from its central directory
+async function unzipFirst(b) {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let e = -1;
+  for (let i = b.length - 22; i >= Math.max(0, b.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) return null;
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const files = [];
+  for (let k = 0; k < n && p + 46 <= b.length; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+    const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nl));
+    if (/\.(pdf|xlsx?|csv)$/i.test(name)) files.push({ name, method, csize, usize, off });
+    p += 46 + nl + xl + cl;
+  }
+  files.sort((x, y) => (/\.pdf$/i.test(x.name) ? 0 : 1) - (/\.pdf$/i.test(y.name) ? 0 : 1) || y.usize - x.usize);
+  const f = files[0];
+  if (!f || f.usize > 20e6) return null;
+  const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+  const raw = b.subarray(start, start + f.csize);
+  let data = raw;
+  if (f.method === 8) data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+  else if (f.method !== 0) return null;
+  return { data, ext: f.name.split(".").pop().toLowerCase() };
+}
+async function refreshLive(env) {
+  if (!env.LIMITS) return;
+  const cookie = await nseSession();
+  const issues = [];
+  for (const [status, path] of [["open", "/api/ipo-current-issue"], ["upcoming", "/api/all-upcoming-issues?category=ipo"]]) {
+    let rows = [];
+    try { rows = await nget(path, cookie); } catch (e) { continue; }
+    for (const r of Array.isArray(rows) ? rows : []) {
+      if (!r.symbol) continue;
+      const it = { sym: r.symbol, name: r.companyName, series: r.series, type: r.issueType, open: ndate(r.issueStartDate), close: ndate(r.issueEndDate), band: band(r.issuePrice), status };
+      if (status === "open") {
+        try {
+          const j = await nget("/api/ipo-active-category?symbol=" + encodeURIComponent(r.symbol), cookie);
+          it.sub = subscription((j.dataList || []).filter((x) => x.srNo !== "Sr.No.")); it.subAt = nowIST();
+          it.subSrc = j.dataList ? "NSE, bids on NSE and BSE combined" : "NSE";
+        } catch (e) { /* totals below */ }
+        if (!it.sub || it.sub.total == null) { const t = fnum(r.noOfTotalMeantcons) ?? fnum(r.noOfTime); if (t != null) (it.sub = it.sub || {}).total = Math.round(t * 100) / 100; }
+      }
+      issues.push(it);
+    }
+  }
+  if (!issues.length) return;   // NSE refused this time: keep the last good copy
+  // anchor letters: once each, at most two new ones a run
+  const man = JSON.parse((await env.LIMITS.get("anchor:index")) || "{}");
+  let fetched = 0;
+  for (const it of issues) {
+    if (man[it.sym]) { it.anchor = man[it.sym].file; continue; }
+    if (fetched >= 2) continue;
+    try {
+      const d = await nget(`/api/ipo-detail?symbol=${encodeURIComponent(it.sym)}&series=${String(it.series || "").toUpperCase() === "SME" ? "SME" : "EQ"}`, cookie);
+      const hit = ((d.issueInfo || {}).dataList || []).filter((x) => /anchor\s+allocation/i.test(String(x.title || "")) && /^https?:\/\//.test(String(x.value || ""))).pop();
+      if (!hit) continue;
+      fetched++;
+      const b = await nget(hit.value, cookie, "bin");
+      const got = b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 ? { data: b, ext: "pdf" } : await unzipFirst(b);
+      if (!got || got.data.length > 20e6) continue;
+      const file = `${it.sym}.${got.ext}`;
+      await env.LIMITS.put("anchorfile:" + file, got.data, { expirationTtl: 60 * 86400 });
+      man[it.sym] = { file, name: it.name, src: hit.value, fetched: nowIST(), bytes: got.data.length };
+      it.anchor = file;
+    } catch (e) { /* try again next run */ }
+  }
+  const cut = new Date(Date.now() - 60 * 86400e3).toISOString().slice(0, 10);
+  for (const k of Object.keys(man)) if (String(man[k].fetched || "") < cut) delete man[k];
+  if (fetched) await env.LIMITS.put("anchor:index", JSON.stringify(man));
+  await env.LIMITS.put("live", JSON.stringify({ checked: nowIST(), source: "NSE public IPO pages (Cloudflare, every 15 min)", issues }));
+}
+
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(refreshLive(env)); },
   async fetch(request, env) {
     const origin = request.headers.get("origin") || "";
     const allowed = (env.ALLOW_ORIGIN || "https://kunaljainn08.github.io").split(",").map((s) => s.trim());
@@ -130,6 +242,15 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: ok ? 204 : 403, headers: cors });
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, ai: !!env.AI, gemini: !!env.GEMINI_API_KEY, limits: !!env.LIMITS }, 200, cors);
+    // public exchange data for the website: the live IPO list and the stored anchor letters
+    const pub = { "access-control-allow-origin": ok ? origin : "*", "cache-control": "no-store" };
+    if (request.method === "GET" && url.pathname === "/live") return new Response((env.LIMITS && (await env.LIMITS.get("live"))) || "{}", { headers: { "content-type": "application/json", ...pub } });
+    if (request.method === "GET" && url.pathname === "/anchors/index.json") return new Response((env.LIMITS && (await env.LIMITS.get("anchor:index"))) || "{}", { headers: { "content-type": "application/json", ...pub } });
+    if (request.method === "GET" && url.pathname.startsWith("/anchors/")) {
+      const f = decodeURIComponent(url.pathname.slice(9));
+      const b = /^[A-Z0-9&_-]+\.(pdf|xlsx?|csv)$/i.test(f) && env.LIMITS ? await env.LIMITS.get("anchorfile:" + f, "arrayBuffer") : null;
+      return b ? new Response(b, { headers: { "content-type": f.endsWith(".pdf") ? "application/pdf" : "application/octet-stream", ...pub } }) : new Response("Not found", { status: 404, headers: pub });
+    }
     if (!ok) return json({ error: "This relay only answers the IPOView website." }, 403, cors);
     if (request.method === "POST" && url.pathname === "/anchor") {
       let body;
