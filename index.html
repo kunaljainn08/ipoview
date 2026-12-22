@@ -770,11 +770,11 @@ button.link:hover{color:var(--ink)}
       <span class="small muted">Click to choose, or drop the file here</span>
     </label>
     <label class="small-drop2" id="aDrop2"><input type="file" id="aFile2" accept=".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#E1EFEF"/><path d="M13 7v12M7 13h12" stroke="#0E5A5F" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>Add the anchor book (optional)</b><span class="muted small" id="aStatus2">The anchor allocation PDF from BSE or NSE</span></span></label>
-    <label class="small-drop2" id="cDrop2"><input type="file" id="cFile2" accept=".pdf,application/pdf"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#E1EFEF"/><path d="M13 7v12M7 13h12" stroke="#0E5A5F" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>Add the capital structure (optional)</b><span class="muted small" id="cStatus2">The Capital Structure chapter PDF</span></span></label>
+    <label class="small-drop2" id="cDrop2"><input type="file" id="cFile2" accept=".pdf,application/pdf"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#E1EFEF"/><path d="M13 7v12M7 13h12" stroke="#0E5A5F" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>Add the capital structure (optional)</b><span class="muted small" id="cStatus2">Usually not needed: IPOView reads it from the RHP</span></span></label>
     <div id="readStatus" class="small muted" hidden><span id="readText">Opening…</span><div class="meter"><i id="readBar"></i></div></div>
     <div class="or">or</div>
     <button class="btn" id="sample" style="width:100%">Explore with sample numbers</button>
-    <p class="tip">Upload the RHP (or DRHP) first, then the anchor book and capital structure if you have them. The report opens automatically. Offer documents are free to download from <a href="https://www.sebi.gov.in/filings/public-issues.html" target="_blank" rel="noopener">SEBI’s public issues page</a>. Use the text PDF, not a scanned copy.</p>
+    <p class="tip">Upload the RHP (or DRHP) first. The capital structure is read from the RHP itself, and the anchor book is fetched from NSE when it is out; add either by hand only if IPOView says it is missing. The report opens automatically. Offer documents are free to download from <a href="https://www.sebi.gov.in/filings/public-issues.html" target="_blank" rel="noopener">SEBI’s public issues page</a>. Use the text PDF, not a scanned copy.</p>
   </div>
 </header></div>
 
@@ -3985,7 +3985,8 @@ function extractCapStructure(pages,from,to){
   const NW="(?:(?![0-9]{1,2}[.)](?:\\s|$))[A-Z0-9][A-Za-z0-9.&'’()\\-]*|&)";
   const ROW=new RegExp("(?:^|\\s)(?:\\d{1,2}[.)]\\s+)?((?:"+NW+"\\s+){0,7}(?:[A-Z][A-Za-z.&'’()\\-]*|\\((?:HUF|[A-Z][A-Za-z ]{0,20})\\)))\\s+([\\d,]{3,})\\s+(\\d{1,3}\\.\\d{1,2}|Negligible|Neg\\.)(?=\\s|%|$)","g");
   // text left between one row's numbers and the next row's name is the wrapped rest of the name ("Private Limited", "Inc.")
-  const tailOf=t=>{const x=t.replace(/\[[●•]\]|[-–—*#^$@]|\bN\.?A\.?\b|\bNil\b|[\d,]+(?:\.\d+)?%?/g," ").replace(/\s+/g," ").trim();return x&&x.split(" ").length<=6&&/^(?:(?:[A-Z][A-Za-z.&'’()\-]*|&|of|and)\s*)+$/.test(x)&&!/^(Sub|Total|Promoter|Other|Public|Note|Source|As certified)/i.test(x)?x:""};
+  const tailOf=t=>{const x=t.replace(/\[[●•]\]|[-–—*#^$@]|\bN\.?A\.?\b|\bNil\b|[\d,]+(?:\.\d+)?%?/g," ").replace(/\s+/g," ").trim()
+      .replace(/\s*\b(?:Members of (?:our |the )?Promoter Group|Promoter Group|Promoters?|Additional top (?:10|ten) Shareholders?|Public(?: Shareholders?)?)\s*$/i,"");return x&&x.split(" ").length<=6&&/^(?:(?:[A-Z][A-Za-z.&'’()\-]*|&|of|and)\s*)+$/.test(x)&&!/^(Sub|Total|Promoter|Other|Public|Note|Source|As certified)/i.test(x)?x:""};
   const cleanN=n=>n.replace(/^\s*\d{1,2}[.)]\s*/,"").replace(/^(?:(?:Promoters?|Promoter Group|Name of (?:the )?Shareholders?|Name|Pre-Offer|Post-Offer|Members of the Promoter Group|Individuals?|Bodies Corporate)\s+)+/i,"").replace(/\s+/g," ").trim();
   const rowsIn=(seg)=>{const out=[];let mm,prev=null;ROW.lastIndex=0;while((mm=ROW.exec(seg))){if(prev){const tl=tailOf(seg.slice(prev.end,mm.index));if(tl)prev.r.name+=" "+tl}
       const n=cleanN(mm[1]);prev=null;if(!n||/^(Sub-?total|Total|Grand)/i.test(n)||n.length<3)continue;const r={name:n,shares:num(mm[2]),pct:/neg/i.test(mm[3])?0:+mm[3],at:mm.index};out.push(r);prev={r,end:mm.index+mm[0].length}}
@@ -4002,12 +4003,18 @@ function extractCapStructure(pages,from,to){
   // promoter and promoter-group holdings
   // a document can mention "shareholding of our Promoters" several times (build-up tables, lock-in, the holding table):
   // read every candidate and keep the one whose rows are real holders, not "Total" or allotment lines
-  let i=-1;{const HRE=/(?:Details of )?(?:the )?(?:equity )?shareholding of (?:our |the )?Promoters?(?: and (?:the )?(?:members of (?:the |our )?)?Promoter Group)?(?=(?:(?!(?<!\b(?:S|Sr|No|Rs))\.\s)[^]){0,600}?(?:Pre-?\s*Offer|Pre-?\s*Issue|No\. of|Number of))/gi;
+  let i=-1;{const HRE=/(?:Details of )?(?:the )?(?:equity )?shareholding of (?:(?:our |the )?(?:Directors?|Key Managerial Personnel|Senior Management Personnel|KMPs?|SMPs?),? (?:and )?)*(?:our |the )?Promoters?(?: and (?:the )?(?:members of (?:the |our )?)?Promoter Group)?(?=(?:(?!(?<!\b(?:S|Sr|No|Rs))\.\s)[^]){0,600}?(?:Pre-?\s*Offer|Pre-?\s*Issue|No\. of|Number of))/gi;
     let best=null,mh;while((mh=HRE.exec(flat))){const at=mh.index;let seg=flat.slice(at,at+4000);let pt=null;const e=seg.search(/Total\s*\(\s*(?:[A-Z]\s*=\s*)?A\s*\+\s*B\s*\)\s*[\d,]{4,}\s+\d/i);if(e>0){const m2=seg.slice(e).match(/^Total\s*\(\s*(?:[A-Z]\s*=\s*)?A\s*\+\s*B\s*\)\s*([\d,]{4,})\s+(\d{1,3}(?:\.\d{1,2})?)/i);if(m2)pt={shares:num(m2[1]),pct:+m2[2]};seg=seg.slice(0,e)}
       // public shareholders listed in the same table are not promoters
       {const after=seg.slice(300).search(/\bPublic\s+Shareholders?\b(?:\s*\(top|\s*\(C\)|[^.]{0,40}\(C\))/i);if(after>=0)seg=seg.slice(0,300+after)}
-      let cut=seg.search(/(?:Sub-?total|Total)\s*\(\s*A\s*\)/i);if(cut<0)cut=seg.search(/Promoter Group\s*\(\s*B\s*\)/i);const rows=rowsIn(seg);rows.forEach(r=>r.grp=cut>0&&r.at>cut?"PG":"P");
-      const good=rows.filter(r=>!holderJunk(r.name)),bad=rows.length-good.length;const sc=good.length-2*bad;
+      // SEBI's 2025 table "Promoters, Promoter Group and additional top 10 Shareholders": stop where the top-10 rows begin
+      {const d=seg.search(/Additional top (?:10|ten) Shareholders?\s+\d{1,2}\.\s/i);if(d>0)seg=seg.slice(0,d)}
+      // a combined directors/KMP/promoters table: stop at the directors' or KMPs' own rows, and at its grand total
+      {const d=seg.slice(200).search(/\b(?:Directors?|Key Managerial Personnel|Senior Management Personnel|KMPs?|SMPs?)\s+1\.?\s+[A-Z]|(?<!Sub-?\s?)\bTotal\s+[\d,]{5,}\s+\d/);if(d>=0)seg=seg.slice(0,200+d)}
+      let cut=seg.search(/(?:Sub-?total|Total)\s*\(\s*A\s*\)/i);if(cut<0)cut=seg.search(/Promoter Group\s*\(\s*B\s*\)/i);if(cut<0){const g=seg.slice(200).search(/(?:Members of (?:our |the )?)?Promoter Group\s+\d{1,2}\.\s/i);if(g>=0)cut=200+g}const rows=rowsIn(seg);rows.forEach(r=>r.grp=cut>0&&r.at>cut?"PG":"P");
+      const good=rows.filter(r=>!holderJunk(r.name)),bad=rows.length-good.length;let sc=good.length-2*bad;
+      // the real holding table adds up: its promoter rows sum to the sub-total printed under them
+      {const st=seg.match(/Sub-?\s?Total\s*(?:\(\s*A\s*\))?\s*([\d,]{5,})/i);if(st){const at=st.index,sum=good.filter(r=>r.at<at).reduce((a,r)=>a+(r.shares||0),0),t=num(st[1]);if(t>0&&Math.abs(sum-t)<=t*0.005)sc+=50}}
       if(good.length&&(!best||sc>best.sc))best={sc,rows:good,pt,at};HRE.lastIndex=at+20}
     if(best){i=best.at;if(best.pt)C.promTotal=best.pt;C.promoters=best.rows.slice(0,60);C.promPage=pageOf(i)}}
   // shareholders holding 1% or more (as on the date of the document)
@@ -4017,11 +4024,13 @@ function extractCapStructure(pages,from,to){
     const seen=new Set();C.holders=rowsIn(seg).filter(r=>!holderJunk(r.name)).filter(r=>{const k=r.name.toLowerCase().replace(/[^a-z]/g,"");if(seen.has(k))return false;seen.add(k);return true}).slice(0,25);C.holdersPage=pageOf(i)}
   // weighted average cost of acquisition for promoters / selling shareholders
   i=flat.search(/(?:Weighted )?average cost of acquisition (?:at which (?:the )?(?:specified securities|Equity Shares) were acquired )?(?:of (?:Equity Shares (?:by|of) )?|per Equity Share (?:by|of) |by |for (?:the )?)?(?:our )?Promoters?/i);
+  // "Weighted average cost of acquisition of shares for our Promoters" and other wordings
+  if(i<0)i=flat.search(/(?:Weighted )?average cost of acquisition\b(?:(?!\.\s)[^%]){0,60}?\b(?:by |of |for )(?:the |our )?(?:Promoters?|Selling Shareholders?)\b/i);
   if(i>=0){let seg=flat.slice(i,i+3000);const e=seg.search(/As certified|Note[s]?:|\(The remainder|\d{1,2}\.\s+Weighted average cost of acquisition of all/i);if(e>200)seg=seg.slice(0,e);
     seg=seg.replace(/([A-Za-z)])[*^#†]+(?=\s)/g,"$1");
-    const WR=new RegExp("((?:"+NW+"\\s+){0,8}(?:[A-Z][A-Za-z.&'’()\\-]*|\\((?:HUF|[A-Z][A-Za-z ]{0,20})\\)))\\s+([\\d,]{4,})\\s+(\\d{1,6}\\.\\d{1,2})\\b","g");const out=[];let mm,prev=null;
+    const WR=new RegExp("((?:"+NW+"\\s+){0,8}(?:[A-Z][A-Za-z.&'’()\\-]*|\\((?:HUF|[A-Z][A-Za-z ]{0,20})\\)))\\s+([\\d,]{4,})\\s+(\\d{1,6}\\.\\d{1,2}|Nil)\\b","g");const out=[];let mm,prev=null;
     while((mm=WR.exec(seg))){if(prev){const btw=seg.slice(prev.end,mm.index);const tl=/[A-Za-z]{2,}[^\d]*\d[\d,]{4,}/.test(btw)?"":tailOf(btw);if(tl)prev.r.name=(prev.r.name+" "+tl).slice(0,80)}prev=null;
-      const n=cleanN(mm[1].replace(/^.*\b(?:N\.?A\.?|Nil|Shareholders?|Promoters?\^?|Prospectus|Offer|Group)\s+(?=[A-Z])/,"").replace(/^(?:Promoters?\^?|Selling Shareholders?|Investor Selling Shareholders?|Promoter Group Selling Shareholder)\s+/i,""));if(n&&!/^(Total|Name|Number)/i.test(n)&&!holderJunk(n)&&!out.some(o=>o.name===n)){const r={name:n.slice(0,70),shares:num(mm[2]),cost:+mm[3]};out.push(r);prev={r,end:mm.index+mm[0].length}}}
+      const n=cleanN(mm[1].replace(/^.*\b(?:N\.?A\.?|Nil|Shareholders?|Promoters?\^?|Prospectus|Offer|Group)\s+(?=[A-Z])/,"").replace(/^(?:Promoters?\^?|Selling Shareholders?|Investor Selling Shareholders?|Promoter Group Selling Shareholder)\s+/i,""));if(n&&!/^(Total|Name|Number)/i.test(n)&&!holderJunk(n)&&!out.some(o=>o.name===n)){const r={name:n.slice(0,70),shares:num(mm[2]),cost:/^nil$/i.test(mm[3])?0:+mm[3]};out.push(r);prev={r,end:mm.index+mm[0].length}}}
     fixSuffix(out);C.waca=out.slice(0,60);C.wacaAll=out.length;C.wacaPage=pageOf(i)}
   return Object.keys(C).length?C:null;
 }
@@ -4096,7 +4105,7 @@ function renderCap(){
       <div class="kpi"><span>Promoters &amp; group</span><b>${fin(num(W.offer.promPre))?nf(num(W.offer.promPre),1)+"%":"—"} → ${fin(num(W.offer.promPost))?nf(num(W.offer.promPost),1)+"%":"—"}</b><small>before → after${W.offer.promPostDerived?" (estimated)":""}</small></div>
       <div class="kpi"><span>Face value</span><b>${fin(C.fv)?"₹"+nf(C.fv,2):"—"}</b><small>${fin(C.nHolders)?nf(C.nHolders,0)+" shareholders today":""}</small></div>
       <div class="kpi"><span>Fresh issue</span><b>${cr(fin(num(W.offer.fresh))?num(W.offer.fresh):C.fresh,0)}</b></div><div class="kpi"><span>Offer for sale</span><b>${cr(fin(num(W.offer.ofs))?num(W.offer.ofs):C.ofs,0)}</b></div></div>`:`<p class="note">Upload an RHP or the capital structure extract to fill this in.</p>`}</div>
-    ${C&&C.waca&&C.waca.length?`<div class="box"><h4>What Existing Holders Paid</h4><p class="note" style="margin-top:0">Weighted average cost of acquisition per share, as disclosed${C.wacaPage?" ("+pgRef(C.wacaPage)+")":""}.</p>${tbl(C.waca,[["Holder",r=>esc(r.name),"white-space:normal"],["Shares",r=>nf(r.shares,0)],["Avg cost, ₹",r=>nf(r.cost,2)],["Issue price ÷ cost",r=>fin(P)&&r.cost>0?`<b>${nf(P/r.cost,1)}x</b>`:"—"]])}<p class="note">A large multiple means early holders are selling at a big gain. That is normal, but it is worth knowing who is selling and how much.</p></div>`:""}
+    ${C&&C.waca&&C.waca.length?`<div class="box"><h4>What Existing Holders Paid</h4><p class="note" style="margin-top:0">Weighted average cost of acquisition per share, as disclosed${C.wacaPage?" ("+pgRef(C.wacaPage)+")":""}.</p>${tbl(C.waca,[["Holder",r=>esc(r.name),"white-space:normal"],["Shares",r=>nf(r.shares,0)],["Avg cost, ₹",r=>r.cost===0?"Nil":nf(r.cost,2)],["Issue price ÷ cost",r=>fin(P)&&r.cost>0?`<b>${nf(P/r.cost,1)}x</b>`:"—"]])}<p class="note">A large multiple means early holders are selling at a big gain. That is normal, but it is worth knowing who is selling and how much.</p></div>`:""}
   </div></div>`;
 }
 const pgRef=p=>W.capDoc?`p. ${p} of the extract`:pgBtn(p);
@@ -4862,7 +4871,7 @@ function reportHTML(){
     ${(()=>{const C=capNow();if(!C||!C.waca||!C.waca.length)return "";const P=num(W.offer.price);return `<div class="box2" style="margin-bottom:12px"><h4>What Existing Holders Paid <span class="only">Capital structure</span></h4>${(()=>{
       // every holder the RHP lists: one table up to 8 rows, two side-by-side half tables beyond that (up to 40 holders)
       const all=C.waca.slice(0,40);const two=all.length>8;const fs=two?"font-size:10.5px":"";
-      const tb=rows=>`<table class="t3" style="${fs};${two?"flex:1;min-width:0":""}"><tr><th>Holder</th><th>Shares</th><th>Avg cost (₹)</th><th>${two?"Price ÷ cost":"Issue price ÷ cost"}</th></tr>${rows.map(r=>`<tr><td>${esc(r.name.slice(0,two?30:48))}</td><td>${nf(r.shares,0)}</td><td>${nf(r.cost,2)}</td><td>${fin(P)&&r.cost>0?nf(P/r.cost,1)+"x":"—"}</td></tr>`).join("")}</table>`;
+      const tb=rows=>`<table class="t3" style="${fs};${two?"flex:1;min-width:0":""}"><tr><th>Holder</th><th>Shares</th><th>Avg cost (₹)</th><th>${two?"Price ÷ cost":"Issue price ÷ cost"}</th></tr>${rows.map(r=>`<tr><td>${esc(r.name.slice(0,two?30:48))}</td><td>${nf(r.shares,0)}</td><td>${r.cost===0?"Nil":nf(r.cost,2)}</td><td>${fin(P)&&r.cost>0?nf(P/r.cost,1)+"x":"—"}</td></tr>`).join("")}</table>`;
       const h=Math.ceil(all.length/2);
       return (two?`<div style="display:flex;gap:12px;align-items:flex-start">${tb(all.slice(0,h))}${tb(all.slice(h))}</div>`:tb(all))+`<p class="small2" style="margin:6px 0 0">${all.length} holder${all.length>1?"s":""} as disclosed in the RHP${C.wacaPage?` (p. ${C.wacaPage})`:""}${C.waca.length>40?`; first 40 shown`:""}. A large multiple means early holders bought cheaply; worth knowing who is selling in the offer for sale.</p>`})()}</div>`})()}
     <div class="quote2"><b>“Calculated risk hai toh ishq hai.”</b> <span>— a twist on Harshad Mehta’s line in <i>Scam 1992</i>. Love the line; remember how that story ended. Read the RHP first.</span></div>
@@ -5229,7 +5238,11 @@ async function loadAnchor(file,fromHero){ANC_AI_P=null;const st=$("aStatus"),st2
     say(`Loaded ${rows.length} anchor investors, ${cr(tot,1)} at ₹${nf(aPrice,0)} a share from ${file.name}.`+(AD.check===true?" ✓ Share count matches the total in the letter.":AD.check===false?` ⚠ Shares add up to ${nf(AD.sumShares,0)}, but the letter says ${nf(AD.totalShares,0)}. Check the table in the Anchor Book tab.`:""));if(fromHero&&D){openTab("report");$("analyser").scrollIntoView({behavior:"smooth"})}if(ANC_AI_P)await ANC_AI_P}else{say("Couldn’t find investor rows in this file. Trying the free AI reader…");const R=await anchorAiCheck(file,RD,{price:aPrice||num(W.offer.price),total:AD.totalShares,text:RD.text,ocr:!!RD.ocr},say);if(!R||!R.rows||!R.rows.length)say("Couldn’t find investor rows in this file. Open the Anchor Book tab to paste the table.")}}catch(e){console.error(e);say(e.message||"This file couldn’t be read.")}}
 document.addEventListener("dragover",e=>{if(e.target.closest&&(e.target.closest("#aDrop")||e.target.closest("#aDrop2")||e.target.closest("#cDrop")||e.target.closest("#cDrop2"))){e.preventDefault()}});
 document.addEventListener("drop",e=>{const zc=e.target.closest&&(e.target.closest("#cDrop")||e.target.closest("#cDrop2"));if(zc){e.preventDefault();if(e.dataTransfer.files[0])loadCap(e.dataTransfer.files[0]);return}const z2=e.target.closest&&e.target.closest("#aDrop2");if(z2){e.preventDefault();if(e.dataTransfer.files[0])loadAnchor(e.dataTransfer.files[0],true);return}const z=e.target.closest&&e.target.closest("#aDrop");if(z){e.preventDefault();if(e.dataTransfer.files[0])loadAnchor(e.dataTransfer.files[0])}});
-function renderAll(){renderHead();renderOverview();renderSections();renderRisks();renderFlags();renderWorkbench();renderComp();renderPulse();renderAnchor();renderCap();renderScore();renderStudio();renderReportTab()}
+// the home page says what was read from the RHP's own Capital Structure chapter, so no separate file is needed
+function capStatus(){const el=$("cStatus2");if(!el||W.capDoc)return;const C=D&&D.cap;if(!D){el.textContent="Usually not needed: IPOView reads it from the RHP";return}
+  const got=[fin(C&&C.preShares)||D.shares&&fin(D.shares.pre)?"share count":null,C&&C.promTotal||D.prom&&fin(D.prom.pre)?"promoter holding":null,C&&C.waca&&C.waca.length?"holders’ cost of acquisition":null].filter(Boolean);
+  el.textContent=got.length===3?`Read from the ${D.F&&D.F.draft?"DRHP":"RHP"}${C&&C.prePage?" (p. "+C.prePage+")":""}: ${got.join(", ")}. Nothing to add.`:got.length?`Read from the ${D.F&&D.F.draft?"DRHP":"RHP"}: ${got.join(", ")}. Not found: ${["share count","promoter holding","holders’ cost of acquisition"].filter(x=>!got.includes(x)).join(", ")}; add the chapter only if you need it.`:"Not found in this document: add the Capital Structure chapter PDF"}
+function renderAll(){try{capStatus()}catch(e){}renderHead();renderOverview();renderSections();renderRisks();renderFlags();renderWorkbench();renderComp();renderPulse();renderAnchor();renderCap();renderScore();renderStudio();renderReportTab()}
 
 /* ================= page viewer ================= */
 let vPage=1,vText=false;
