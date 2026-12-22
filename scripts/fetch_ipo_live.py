@@ -52,6 +52,9 @@ def subscription(rows):
         offered, bid = fnum(r.get("noOfShareOffered") or r.get("noOfSharesOffered")), fnum(r.get("noOfSharesBid") or r.get("noOfsharesBid"))
         if times is None and offered and bid is not None:
             times = bid / offered
+        # SME issues: NSE leaves the reserved shares at 0, so its category "times" read 0.00; use the issue's overall figure
+        if not (offered and offered > 0):
+            times = None
         for k, rx in CATS:
             if k not in out and re.search(rx, name, re.I) and times is not None:
                 out[k] = round(times, 2)
@@ -172,7 +175,7 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     print(f"{sym}: subscription not available ({type(e).__name__})")
                 if "sub" not in it or "total" not in it["sub"]:
-                    t = fnum(r.get("noOfTotalMeantcons")) or fnum(r.get("noOfTime"))
+                    t = fnum(r.get("noOfTotalMeantcons")) if fnum(r.get("noOfTotalMeantcons")) is not None else fnum(r.get("noOfTime"))
                     if t is not None:
                         it.setdefault("sub", {})["total"] = round(t, 2)
             issues.append(it)
