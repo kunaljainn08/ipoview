@@ -584,7 +584,7 @@ nav.site .links a.cta .arr{display:inline-block;margin-left:6px;transition:trans
 .rep2 .small2{font-size:12.5px;color:#5A6B68;margin:6px 0 0}
 .rep2 .ind{margin:4px 0 6px 18px;padding:0}.ind li{margin:3px 0;font-size:12.5px;line-height:1.45}.ind li.us{font-weight:600}
 .rf2{margin:4px 0 6px 18px;padding:0}.rf2 li{margin:3px 0;font-size:12px;line-height:1.45}.rf2 li.high b{color:#B4321F}.rf2 li.med b{color:#9A5B00}
-.only{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--c2);color:#16202A;border-radius:10px;padding:1px 8px}
+.rep2 .only{background:#EEF3F2!important;color:#0E5A5F!important;border:1px solid #CFDDDB}.only{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--c2);color:#16202A;border-radius:10px;padding:1px 8px}
 .rep2 .callout2{margin:10px 0;background:var(--a1);border-left:4px solid var(--c2);padding:8px 12px;border-radius:0 8px 8px 0}
 .rep2 .wc-top{display:grid;grid-template-columns:repeat(4,1fr) 1.1fr;gap:8px;margin:2px 0 10px}
 .rep2 .wc-top>div{border:1px solid #E1E7E6;border-radius:10px;padding:7px 9px;background:#fff;position:relative}
@@ -1014,7 +1014,7 @@ function toCr(v,u){v=num(v);if(v==null)return null;u=(u||"").toLowerCase();if(u.
 function findIn(pages,from,to,re){for(let p=from;p<=Math.min(to,pages.length);p++){const m=pages[p-1].replace(/\n/g," ").match(re);if(m)return {m,page:p}}return null}
 
 const BRLMS=["Kotak Mahindra Capital","ICICI Securities","Axis Capital","JM Financial","SBI Capital Markets","Nuvama Wealth","IIFL Securities","IIFL Capital","Jefferies India","Morgan Stanley India","Citigroup Global Markets","BofA Securities","Goldman Sachs","HSBC Securities","J.P. Morgan India","Motilal Oswal Investment","Equirus Capital","DAM Capital","Ambit Private","Centrum Capital","Unistone Capital","Monarch Networth","Systematix Corporate","Anand Rathi Advisors","Intensive Fiscal","Elara Capital","Emkay Global","Pantomath Capital","Hem Securities","Beeline Capital","Inga Ventures","Choice Capital","Nomura Financial","Avendus Capital","Keynote Financial","Sarthi Capital","Holani Consultants","Khambatta Securities","Shreni Shares","GYR Capital","Fedex Securities","Indorient Financial","Corpwis Advisors","Aryaman Financial","Vivro Financial","Arihant Capital","Swastika Investmart","Marwadi Chandarana","Smart Horizon","ITI Capital","Yes Securities","BOB Capital","Nirmal Bang","PNB Investment","Ashika Capital","Sundae Capital","Jawa Capital","Narnolia Financial","Share India Capital","Gretex Corporate","First Overseas Capital","Expert Global","Khandwala Securities","Saffron Capital","Novus Capital","Interactive Financial","Seren Capital","Rarever Financial","Navigant Corporate","Mark Corporate"];
-const REGISTRARS=["Link Intime","MUFG Intime","KFin Technologies","Bigshare Services","Skyline Financial","Cameo Corporate","Purva Sharegistry","Maashitla Securities","Integrated Registry","Kfin Technologies","Satellite Corporate","Cameo"];
+const REGISTRARS=["MUFG Intime","Link Intime","KFin Technologies","Bigshare Services","Skyline Financial","Cameo Corporate","Purva Sharegistry","Maashitla Securities","Integrated Registry","Kfin Technologies","Satellite Corporate","Cameo"];
 
 function extractFacts(pages,sec){
   const N=pages.length;const coverTo=Math.min(N,6);const sumFrom=sec.summary?sec.summary.start:1,sumTo=sec.summary?Math.min(sec.summary.end,sec.summary.start+25):Math.min(N,30);
@@ -1346,7 +1346,7 @@ async function loadFile(file){
     D.kpi.rows.forEach(r=>{if(r.unit&&String(r.unit).trim())return;if(/#|\bratios?\b|%|margin|growth|\bEPS\b|\bper\b|days|times|\broce\b|\broe\b|ronw|return on|turnover|\bnos?\b|number|utili[sz]ation|count|headcount|employees|customers|\(x\)/i.test(r.name))return;
       const vs=Object.values(r.vals||{}).map(String).filter(x=>/\d/.test(x));if(!vs.length||vs.some(x=>/%|x\s*$/i.test(x)))return;r.unit=u})},null);
   if(F.draft&&D.kpi&&D.kpi.rows)D.kpi.rows=D.kpi.rows.filter(r=>{const v=Object.values(r.vals||{}).map(String).filter(x=>/\d/.test(x));const pc=v.filter(x=>/%\s*$/.test(x)).length;return !(pc>0&&pc<v.length)});
-  D.pkpi=safe(()=>extractPeerKpis(grid,pages,sec,F,W.peers),null);D.pkpiFilled=safe(()=>fillPeersFromKpi(D.pkpi),0);
+  D.pkpi=safe(()=>extractGroupedPeerKpis(grid,pages,sec,F,W.peers),null)||safe(()=>extractPeerKpis(grid,pages,sec,F,W.peers),null);D.pkpiFilled=safe(()=>fillPeersFromKpi(D.pkpi),0);
   if(!W.kpis.length){const a=safe(()=>peerKpisToComp(D.pkpi),[]);W.kpis=a.length?a:(D.kpi&&D.kpi.peerTab?safe(()=>kpisToComp(D.kpi),[]):[])}
   D.swot=safe(()=>extractSWOT(pages,sec,F),null);D.industry=safe(()=>extractIndustry(pages,sec,F),null);
   D.cap=sec.capital?safe(()=>extractCapStructure(pages,sec.capital.start,Math.min(sec.capital.end,sec.capital.start+170)),null):null;
@@ -1521,7 +1521,7 @@ function rating(A,S){
 }
 const G="#1E7A4C",AM="#B07B00",RD="#B4321F",GR="#5A6B68";
 const VLT={buy:{t:"Strong Fundamentals",c:G,line:"On this checklist, a quality business at a sensible price relative to peers."},wait:{t:"Mixed Long-Term Picture",c:AM,line:"A decent business, but the price or the risks hold the score back."},avoid:{t:"Weak Fundamentals",c:RD,line:"On this checklist, the numbers don’t make a strong long-term case."},none:{t:"Not Enough Data",c:GR,line:"Fill in the Workbench to get a long-term verdict."}};
-const VST={early:{t:"Positive Early Signals",c:"#2E7D5B",line:"Good anchors and a fair price. The unlisted price and subscription data will confirm or change this reading."},apply:{t:"Strong Listing Signals",c:G,line:"Strong demand and a healthy premium point to a firm listing."},small:{t:"Mixed Listing Signals",c:AM,line:"Some buzz, no frenzy. The demand signals are lukewarm."},skip:{t:"Weak Listing Signals",c:RD,line:"Weak demand or a thin premium. Little sign of a listing pop."},none:{t:"Not Enough Market Data",c:GR,line:"Enter the unlisted price and subscription in Market Pulse."},
+const VST={early:{t:"Positive Early Signals",c:"#2E7D5B",line:"Good anchors and a fair price. The unlisted price and subscription data will confirm or change this reading."},apply:{t:"Strong Listing Signals",c:G,line:"Strong demand and a healthy premium point to a firm listing."},small:{t:"Mixed Listing Signals",c:AM,line:"Some buzz, no frenzy. The demand signals are lukewarm."},skip:{t:"Weak Listing Signals",c:RD,line:"Weak demand or a thin premium. Little sign of a listing pop."},none:{t:"Not Enough Market Data",c:GR,line:"Needs the unlisted price (grey market): enter it in Market Pulse. Subscription fills in from NSE once bidding opens."},
   // bidding still open: the score leaves out the day's subscription, and the verdict says it is an early read
   smallE:{t:"Early Read: Mixed",c:AM,line:"Bidding is still open. Read again with the final day’s subscription."},skipE:{t:"Early Read: Weak",c:RD,line:"A thin premium so far, and bidding is still open. Read again with the final day’s subscription."}};
 const VERDICTS={...VLT,...VST};
@@ -2609,9 +2609,12 @@ function aboutFromDoc(pages,sec,draft,full){
   if(ov>=0)txt=txt.slice(ov).replace(/^\s*\n?\s*(?:Overview|Business Overview|Introduction|Company Overview)\s*\n/i,"");
   else txt=txt.replace(/^[\s\S]*?OUR BUSINESS/,"");
   const stop=txt.search(/\n\s*(?:Our\s+)?(?:Competitive\s+|Key\s+)?Strengths\b|\n\s*(?:Our\s+)?(?:Business\s+)?Strateg(?:y|ies)\b/i);if(stop>200)txt=txt.slice(0,stop);
-  txt=txt.replace(/\n/g," ").replace(/\s+/g," ").replace(/^\s*(?:Who we are|Who We Are|Overview|Introduction)\s+/,"").replace(/^(?:\d{1,2}\s+)+(?=[A-Z])/,"").replace(/([a-z,)”"])\s\d{1,2}(?:\s\d{1,2})*(?=\s+(?:[A-Z]|[a-z]{3,}))/g,"$1").replace(/\s+([,.;:])/g,"$1");
+  txt=txt.replace(/\n/g," ").replace(/\s+/g," ").replace(/^\s*(?:Who we are|Who We Are|Overview|Introduction)\s+/,"").replace(/^(?:\d{1,2}\s+)+(?=[A-Z])/,"").replace(/([a-z,)”"])\s\d{1,2}(?:\s\d{1,2})*(?=\s+(?:[A-Z]|[a-z]{3,}))/g,"$1").replace(/\s+([,.;:])/g,"$1").replace(/((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2},)\s\d{1,3}\s(?=(?:19|20)\d{2}\b)/g,"$1 ");
   const bad=/forward[- ]looking|Some of the information|Unless otherwise|industry report|Analysys|Report\b|please see|See “|refer to|Certain information|in this section|This section|assurance|third[- ]party|statistical|“Industry Overview”|on page|pages \d|Red Herring Prospectus|Draft Red Herring|actual results/i;
-  const sents=txt.split(/(?<=[a-z0-9)%][.])\s+(?=[A-Z])/).map(x=>x.trim()).filter(x=>x.length>60&&!bad.test(x.slice(0,300))&&!(draft&&/unless the context (?:otherwise )?requires|^In this chapter|refers? to Our Company|Certificate of Incorporation|Corporate Identification Number/i.test(x))&&/\b(?:we|our|the Company|is|are)\b/i.test(x)).map(x=>x.length>460?x.slice(0,x.lastIndexOf(" ",440))+"…":x);
+  // text that runs into a table ("Set forth below are the details … : Product families Three months Fiscal 2026 Revenue As a % …")
+  // is cut where the table begins; a sentence that is mostly column headings is dropped
+  const tableish=x=>(x.match(/\b(?:Fiscal|Revenue|Operations|Particulars|Amount|Total|Three|Six|Nine|months|period|ended)\b|%|₹|\(in\b/gi)||[]).length>=8||/\b(\w{4,})\b(?:\s+\S+){0,4}\s+\1\b(?:\s+\S+){0,4}\s+\1\b/i.test(x);
+  const sents=txt.split(/(?<=[a-z0-9)%][.])\s+(?=[A-Z])/).map(x=>x.trim().replace(/\s*(?:Set forth below|The following table|The table below|Details of (?:our|the) [^.]{0,80}?(?:are|is) (?:set out|provided|given) below)[\s\S]*$/i,"").trim()).filter(x=>x.length>60&&!tableish(x)&&!bad.test(x.slice(0,300))&&!(draft&&/unless the context (?:otherwise )?requires|^In this chapter|refers? to Our Company|Certificate of Incorporation|Corporate Identification Number/i.test(x))&&/\b(?:we|our|the Company|is|are)\b/i.test(x)).map(x=>x.length>460?x.slice(0,x.lastIndexOf(" ",440))+"…":x);
   // the first sentences make "About the Company"; the ones after them go on the "Business at a Glance" page, so the two never repeat
   let out="",i=0;for(;i<sents.length;i++){const x=sents[i];if(out&&(out+" "+x).length>440)break;out+=(out?" ":"")+x;if(/…$/.test(x)){i++;break}}
   let more="";for(;i<sents.length;i++){const x=sents[i];if((more+" "+x).length>900)break;more+=(more?" ":"")+x}
@@ -3721,7 +3724,8 @@ function headerLabels(rows,ri,nc,maxH){const base=headerLabels0(rows,ri,nc,maxH,
 function headerLabels0(rows,ri,nc,maxH,yearishOK){maxH=maxH||6;
   // walk up past body rows, then collect up to 6 header rows
   const lim=nc[0].x0-15;const labelOnly=r=>numCells(r).length===0&&r.cells.length>0&&r.cells.every(c=>c.x1<=lim)&&r.cells.map(c=>c.s).join(" ").length<90;
-  const fnote=r=>r.cells.length>0&&r.cells.every(c=>/^[\d*#^@†‡]{1,3}$/.test(c.s.trim()));
+  // footnote markers between rows: "*", "#", "(6)" (superscripts PDF text puts on a line of their own)
+  const fnote=r=>r.cells.length>0&&r.cells.every(c=>/^[(\[]?[\d*#^@†‡]{1,3}[)\]]?$/.test(c.s.trim()));
   let k=ri-1;while(k>=0&&(isDataRow(rows[k])||labelOnly(rows[k])||fnote(rows[k]))&&ri-k<80)k--;
   const HW=/P\s*\/\s*E|EPS|RoNW|Name of|Particulars|Face Value|Revenue|NAV|Diluted|Basic|Closing|Fiscal|KPIs?|Unit|ended|price/i;
   const hdr=[];while(k>=0&&hdr.length<maxH){const r=rows[k];if(fnote(r)){k--;continue}if(r.cells.some(c=>c.s.length>58))break;const txt=r.cells.map(c=>c.s).join(" ");
@@ -4117,12 +4121,16 @@ const pgRef=p=>W.capDoc?`p. ${p} of the extract`:pgBtn(p);
 
 /* ================= KPIs and SWOT from the offer document ================= */
 const pkey=n=>(n||"").toLowerCase().replace(/\b(the|limited|ltd|inc|company|co)\b/g,"").replace(/[^a-z]/g,"").slice(0,7);
-function cleanKpiName(n){return n.replace(/\s+/g," ").replace(/([A-Za-z%)\]])\(?\d{1,2}\)?$/,"$1").replace(/\s*\(\d{1,2}\)\s*$/,"").replace(/[\s:–-]+$/,"").trim()}
+function cleanKpiName(n){return n.replace(/\s+/g," ").replace(/^\s*(?:\d{1,2}|[a-z]|[ivx]{1,4})[.)]\s+(?=[A-Za-z])/i,"").replace(/(?:\s*[*#^]*\s*Not annuali[sz]ed\b)+/gi,"").replace(/([A-Za-z%)\]])\(?\d{1,2}\)?$/,"$1").replace(/\s*\(\d{1,2}\)\s*$/,"").replace(/[\s:–-]+$/,"").trim()}
 function extractKPIs(grid,pages,sec,F,peers){
   const s=sec.basis;if(!s||!grid)return null;const end=Math.min(s.end+2,s.start+32,grid.length);
   const own=pkey(F.name.v);const pk=(peers||[]).map(p=>pkey(p.name)).filter(Boolean);
   const series=[],seen=new Set(),stubNames=[];let peerTabs=[],lastYr=null;
+  // the company's own KPI table ends where "Comparison of our KPIs with listed peers" begins: that table repeats the KPIs
+  // company by company (Supreet: Neogen's figures were read as the company's), and is read separately as the peer table
+  let cmpFrom=Infinity;const CMP=/^\s*(?:\(?(?:\d{1,2}|[a-z]|[ivx]{1,4})[.)]\s*)?Comparison of (?:our |the |its )?(?:key performance indicators|KPIs?)\b[^.]{0,60}?(?:peers?|listed|industry|competitors)/i;
   for(let p=s.start;p<=end;p++){const R=grid[p-1]||[];
+    if(cmpFrom===Infinity){const ci=R.findIndex(r=>CMP.test(r.cells.map(c=>c.s).join(" ")));if(ci>=0)cmpFrom=p*1000+ci}
     const dataIdx=R.map((r,i)=>numCells(r).length>=2?i:-1).filter(i=>i>=0);
     // drafts: a "Unit" column ("Million", "%", "Times") whose words sit on the wrapped label lines, not the number line
     let uCols=[];if((F&&F.draft)||R.some(r=>r.cells.some(c=>/^GAAP\b|NON[- ]GAAP/i.test(c.s.trim()))))R.forEach((r,k)=>r.cells.forEach(c=>{if(/^Units?$/i.test(c.s.trim()))uCols.push({k,x0:c.x0,x1:c.x1})}));
@@ -4147,7 +4155,7 @@ function extractKPIs(grid,pages,sec,F,peers){
       // label wrapped onto the next line ("Return On Capital" / "Employed9")
       if(!uCols.length&&!(F&&F.draft&&belowN)){let j=i+1;const fn=r=>r&&r.cells.length&&r.cells.every(c=>/^[(\[]?[\d*#^@†‡]{1,3}[)\]]?$/.test(c.s.trim()));while(j<R.length&&fn(R[j]))j++;
        if(j<R.length&&!numCells(R[j]).length){const nt=R[j].cells.filter(c=>c.x1<nc[0].x0-5).map(c=>c.s).join(" ").trim();if(nt&&nt.length<40&&/^[A-Za-z(][\w()%\/ .,\-–]*$/.test(nt)&&!/^(Notes?|Source|\*)/i.test(nt))name=cleanKpiName(name+" "+nt)}}
-      if(!/[A-Za-z]{2}/.test(name)||name.length>90||/^(weighted average|particulars|notes?|source|total|kpis?$|year|fiscal|period)/i.test(name))return;
+      if(!/[A-Za-z]{2}/.test(name)||name.length>90||/^(weighted average|particulars|notes?|source|total|kpis?$|year|fiscal|period|(?:three|six|nine|twelve) months|as (?:at|of|on)\b)/i.test(name))return;
       const labs=headerLabels(R,i,nc,16);const kinds=labs.map(colKind);const keep=fyKeep(kinds,true);
       const fyIdx=kinds.map((k,j)=>keep[j]?j:-1).filter(j=>j>=0);
       const lj=labs.join(" | ");
@@ -4163,8 +4171,11 @@ function extractKPIs(grid,pages,sec,F,peers){
       // a part-year-only row (six months): its full label is kept for the same KPI in the year-wise table, whose label
       // is often cut short ("Restated profit for the" for "Restated profit for the period/year")
       if(fyIdx.length<2&&kinds.some(k=>k&&k.kind==="stub")){stubNames.push(name);return}
-      // b) year-wise table for the company
+      // b) year-wise table for the company (not rows of the company-by-company comparison with peers, nor columns headed by a peer)
       if(fyIdx.length>=2){if(seen.has(name.toLowerCase()))return;
+        // columns grouped by company (ours, then each peer): only our own block counts; a row whose first block is a peer's is skipped
+        {const isPeer=l=>{const k=pkey(String(l).replace(/\b(?:Consolidated|Standalone)\b|(?:As at and for|Three|Six|Nine)\b[^]*$|Fiscal[^]*$/gi,""));return !!k&&k.length>=5&&pk.some(q=>q&&(q.startsWith(k.slice(0,6))||k.startsWith(q.slice(0,6))))};
+         const pj=labs.findIndex(isPeer);if(pj>=0){const mine=fyIdx.filter(j=>j<pj);if(mine.length<2)return;fyIdx.length=0;fyIdx.push(...mine)}}
         if(pk.some(k=>k&&pkey(name).startsWith(k.slice(0,6))))return;
         let unit="";
         let uc=lc.length>1?lc.slice(1).filter(c=>c.x0>lc[0].x1+8):[];
@@ -4187,6 +4198,7 @@ function extractKPIs(grid,pages,sec,F,peers){
          if(perUnit&&/^\(?\s*(?:₹|Rs\.?|INR)\s*\)?$/i.test(unit))unit="₹";
          else if(/^\(?\s*(?:₹|Rs\.?|INR)\s*(?:\(?in)?\s*$/i.test(unit)||/^(?:million|crore|lakh)\)?$/i.test(unit))unit="₹ "+(um?um[1].toLowerCase():(unitHint.split(" ")[1]||"million"))}
         if(!unit&&unitHint)unit=unitHint;if(/^\(%\)$/.test(unit))unit="%";
+        if(!unit&&/\s%$/.test(name)){unit="%";name=name.replace(/\s%$/,"")}
         if(/\(in$/i.test(unit)){const nt=(R[i+1]?R[i+1].cells.map(c=>c.s).join(" "):"")+" "+(R[i+2]?R[i+2].cells.map(c=>c.s).join(" "):"");const um=nt.match(/million|crore|lakh|billion|thousand/i);unit=unit.replace(/\s*\(in$/i,"")+(um?" "+um[0].toLowerCase():"")}
         const vals={};fyIdx.forEach(j=>{const y="FY"+String(kinds[j].y).slice(2);if(!(y in vals))vals[y]=nc[j]?nc[j].s:""});
         const stubJ=kinds.findIndex(k=>k&&k.kind==="stub");const stub=stubJ>=0&&nc[stubJ]?nc[stubJ].s:"";const stubLab=stubJ>=0?labs[stubJ].replace(/\s+/g," ").trim():"";
@@ -4205,6 +4217,51 @@ function extractKPIs(grid,pages,sec,F,peers){
   return {rows:series.slice(0,40),years:yrs.slice(-3),page:series.length?series[0].page:null,peerTab:peerTabs[0]||null};
 }
 // company-vs-peers KPI tables ("As at and for Fiscal 2026": columns = our company + each listed peer)
+// SEBI's newer layout: one block of columns per company (three months · Fiscal 2026 · 2025 · 2024), the company's name
+// centred over its block, the block repeated for each peer and continued on the next lines or page. Every block is read
+// for its latest full fiscal year. Returns the same shape as extractPeerKpis, or null when the table isn't this layout.
+function extractGroupedPeerKpis(grid,pages,sec,F,peers){
+  const s=sec.basis;if(!s||!grid||!peers||!peers.length)return null;const end=Math.min(s.end+2,s.start+36,grid.length);
+  const pk=n=>pkey(String(n||"").replace(/\((?:Standalone|Consolidated)\)/gi,""));
+  const ids=[{id:"own",k:pk(F.name.v||"")},...peers.map((p2,i)=>({id:i,k:pk(p2.name)}))].filter(x=>x.k&&x.k.length>=4);
+  const who=t=>{const k=pk(t);if(!k||k.length<4)return null;const x=ids.find(c=>k.startsWith(c.k.slice(0,7))||c.k.startsWith(k.slice(0,7)));return x?x.id:null};
+  const mid=c=>(c.x0+c.x1)/2;const rows={};let yrMax=0,pg=null,n=0;
+  for(let p=s.start;p<=end;p++){const R=grid[p-1]||[];let T=null;
+    for(let i=0;i<R.length;i++){const row=R[i];const txt=row.cells.map(c=>c.s).join(" ");
+      // a block header: two or more company names on one line, the periods on the lines below
+      const named=row.cells.map(c=>({c,id:who(c.s)})).filter(x=>x.id!=null&&x.c.s.length>=6);
+      if(named.length>=2&&!numCells(row).length){
+        const per=[],yrs=[];for(let k=i+1;k<=Math.min(R.length-1,i+4);k++){if(numCells(R[k]).filter(c=>!/^(?:19|20)\d{2}$/.test(c.s)).length)break;R[k].cells.forEach(c=>{if(/three|six|nine|months|period|fiscal|FY/i.test(c.s))per.push(c);(c.s.match(/\b20\d{2}\b/g)||[]).length&&yrs.push(c)})}
+        const stubs=per.filter(c=>/three|six|nine|months/i.test(c.s)).sort((a,b)=>a.x0-b.x0);
+        const starts=(stubs.length>=2?stubs.map(c=>c.x0):named.map(x=>x.c.x0).sort((a,b)=>a-b));
+        const blocks=starts.map((x,k)=>({a:x-12,b:k+1<starts.length?starts[k+1]-12:1e9}));
+        blocks.forEach(b=>{const nm=named.find(x=>mid(x.c)>=b.a&&mid(x.c)<b.b);b.id=nm?nm.id:null;
+          // the latest fiscal-year column: the "Fiscal" heading with the highest year in it or just under it
+          const fis=per.filter(c=>/fiscal|FY/i.test(c.s)&&mid(c)>=b.a&&mid(c)<b.b&&!/three|six|nine|months/i.test(c.s));
+          let best=null,by=0;fis.forEach(c=>{let y=+((c.s.match(/20\d{2}/)||[])[0]||0);if(!y){const u=yrs.find(z=>z!==c&&z.x0<=mid(c)+12&&z.x1>=mid(c)-12&&!/three|six|nine|months|june|september|december/i.test(z.s));if(u)y=+(u.s.match(/20\d{2}/)||[])[0]}if(y>by){by=y;best=c}});
+          if(!best&&fis.length){best=fis.sort((a,b)=>a.x0-b.x0)[0]}b.x=best?mid(best):null;b.y=by;if(by>yrMax)yrMax=by});
+        T=blocks.filter(b=>b.id!=null&&b.x!=null).length>=2?blocks:null;continue}
+      if(!T)continue;if(/^(?:Source|Notes?)\b/i.test(txt.trim()))T=null;if(!T)continue;
+      const nc=numCells(row).filter(c=>!/^(?:19|20)\d{2}$/.test(c.s));if(nc.length<2)continue;
+      const lc=row.cells.filter(c=>c.x1<=nc[0].x0+2&&!nc.includes(c));if(!lc.length)continue;
+      let name=lc.map(c=>c.s).join(" ");
+      // the label wrapped onto the next line or two ("Revenue from" / "Operations (1)(a)"), past footnote marks
+      for(let k=i+1;k<=Math.min(R.length-1,i+2);k++){const r2=R[k];if(numCells(r2).filter(c=>!/^\(?\d{1,2}\)?$|^\*$/.test(c.s)).length)break;const t=r2.cells.filter(c=>c.x1<nc[0].x0-4).map(c=>c.s).join(" ").trim();if(!t||/^(?:\s*(?:\(\s*[\da-z]{1,3}\s*\)|[\d*#]{1,3}))+\s*$/i.test(t))continue;if(t.length<40&&!/^(Notes?|Source|\*|Particulars|Unit)\b/i.test(t)&&!r2.cells.some(c=>who(c.s)!=null))name+=" "+t;break}
+      let unit="";name=name.replace(/(?:₹|Rs\.?|INR)\s*(?:in\s*)?(million|crore|lakh|billion)?/gi,(m,u)=>{unit="₹ "+(u||"million").toLowerCase();return " "}).replace(/\b(million|crore|lakh|billion)\b/gi,(m,u)=>{unit="₹ "+u.toLowerCase();return " "});
+      if(/(?:^|\s)%(?=\s|$)/.test(name)){unit=unit||"%";name=name.replace(/(?:^|\s)%(?=\s|$)/g," ")}
+      // a "GAAP / Non-GAAP / Operational" column and unit words (Times, Days, Count) sit between the label and the figures
+      name=name.replace(/\b(?:NON[- ]?GAAP|GAAP|Operational)\b/gi," ").replace(/\bNon-?(?=\s|$)/gi," ").replace(/\s(Times|Days|Count|x)(?=\s|$)/gi,(m,u)=>{unit=unit||u.toLowerCase();return " "});
+      name=cleanKpiName(name.replace(/\(\s*\d{1,2}\s*\)?\s*\(\s*[a-z]\s*\)|\(\s*\d{1,2}\s*\(\s*[a-z]\s*\)\s*\)|\(\s*[a-z]\s*\)|\(\s*\d{1,2}\s*\)/gi," ").replace(/\s+/g," "));
+      if(!/[A-Za-z]{2}/.test(name)||/^(?:fiscal|period|three|six|nine|as (?:at|of)|particulars|unit)\b/i.test(name))continue;
+      const key=name.toLowerCase();const r=rows[key]=rows[key]||{name,unit,vals:{},page:p};if(!r.unit&&unit)r.unit=unit;
+      T.forEach(b=>{if(b.id==null||b.x==null)return;let best=null,bd=1e9;nc.forEach(c=>{const d=Math.abs(mid(c)-b.x);if(mid(c)>=b.a&&mid(c)<b.b&&d<bd){bd=d;best=c}});
+        if(best&&bd<34){const k=b.id==="own"?"own":b.id;if(!(k in r.vals)){r.vals[k]=NILRE.test(best.s)?"":best.s.replace(/[*#]+$/,"");n++}}});
+      pg=pg||p}}
+  const list=Object.values(rows).filter(r=>Object.values(r.vals).filter(v=>v!=="").length>=2);
+  if(list.length<3||n<8)return null;
+  const T={yr:yrMax,page:pg,rows:list,grouped:true};
+  return {tables:{[yrMax]:T},latest:T,prevT:null,page:pg};
+}
 function extractPeerKpis(grid,pages,sec,F,peers){
   const s=sec.basis;if(!s||!grid||!peers||!peers.length)return null;const end=Math.min(s.end+2,s.start+36,grid.length);
   const L=t=>(t||"").toLowerCase().replace(/[^a-z]/g,"");
@@ -4294,7 +4351,8 @@ function extractIndustry(pages,sec,F){
     // sentences, joining lines broken mid-sentence
     const flat=raw.replace(/-\n(?=[a-z])/g,"").replace(/\s*\n\s*/g," ").replace(/\s+/g," ");
     for(let t of flat.split(/(?<=[.!?])\s+(?=[A-Z(])/)){
-      t=t.trim();if(t.length<60||t.length>320)continue;
+      // a page number left at the end of a sentence ("… speciality molecule production. 163")
+      t=t.trim().replace(/(?<=[.!?”"])\s+\d{1,3}$/,"").replace(/\s+\d{1,3}$/,"");if(t.length<60||t.length>320)continue;
       if(/^(?:Source|Note|Notes|Figure|Exhibit|Chart|Table)\b|\bSource\s*:|https?:|www\.|disclaimer|forward[- ]looking|commissioned|we have not independently/i.test(t))continue;
       // chart labels run into a sentence ("7-12% CAGR with … 298-361 FY26-31P increase"): too many numbers for its words
       if((t.match(/\d[\d,.%-]*/g)||[]).length>Math.max(6,t.split(/\s+/).length/4))continue;
@@ -4303,6 +4361,8 @@ function extractIndustry(pages,sec,F){
       const size=/\bmarket\b|\bdemand\b|\bindustry\b|\bsegment\b|\bproduction\b|\bconsumption\b|\bcapacity\b|\bexports?\b/i.test(t);
       // where the company stands: a rank or a market share stated as a fact, not brand-positioning table text
       const us=own&&new RegExp("\\b"+own.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i").test(t)&&/market share|(?:second|third)?[- ]?largest|leading (?:player|manufacturer|company|brand)|\branked?\b|\branks\b|number (?:one|two|1|2)\b/i.test(t)&&/\b(?:is|are|was|were|has|had|holds|held|accounts? for|ranks?|ranked|commands?)\b/i.test(t)&&!/positioning|key variants|consumer segment/i.test(t);
+      // a sub-heading glued in front of the company's name ("Make-to-Order Process Supreet Chemicals is a leading …")
+      if(us){const i2=t.search(new RegExp("\\b"+own.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i"));if(i2>0&&i2<60&&/^(?:[A-Z][\w-]*\s+){1,6}$/.test(t.slice(0,i2)))t=t.slice(i2)}
       if(!(us||cagr&&yr&&size||amt&&yr&&size&&/\b(?:expected|projected|estimated|forecast|reach|grew|grow|valued|stood|was)\b/i.test(t)))continue;
       const key=t.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,50);if(seen.has(key))continue;seen.add(key);
       let sc=(cagr?2:0)+(amt?1:0)+(/\bIndia|Indian\b/i.test(t)?3:0)+(us?4:0)+(/global|world/i.test(t)?0.5:0)-(t.length>240?1:0);
@@ -4873,7 +4933,9 @@ function reportHTML(){
       ${S.C.filter(c=>c.cat==="comp"&&c.g!=="n").length?`<h4 style="margin-top:12px">Versus the Peer Median <span class="vpm-fy">${esc(lastFY())}</span></h4><ul class="vpm">${S.C.filter(c=>c.cat==="comp"&&c.g!=="n").map(c=>`<li><div><b>${esc(c.name.replace(/ vs Peers$/,""))}</b><i class="g${c.g}">${{s:"Ahead",o:"In line",w:"Behind"}[c.g]}</i></div><small>${esc(c.shown.replace(/ median of (\d+)/," peer median (n=$1)"))}</small></li>`).join("")}</ul>`:""}</div></div>
     <div class="two"><div class="box2 qbox"><h4>Questions We’d Ask Management</h4><ol>${(X.questions.length?X.questions:["What will drive growth over the next three years?","How will the IPO proceeds change returns on capital?"]).map(q=>`<li>${esc(q)}</li>`).join("")}</ol></div>
     <div class="box2"><h4>What to Track After Listing</h4><ul class="checks">${X.track.slice(0,7).map(t=>`<li>${esc(t)}</li>`).join("")}</ul></div></div>
-    ${(()=>{const C=capNow();if(!C||!C.waca||!C.waca.length)return "";const P=num(W.offer.price);return `<div class="box2" style="margin-bottom:12px"><h4>What Existing Holders Paid <span class="only">Capital structure</span></h4>${(()=>{
+    ${(()=>{const C=capNow();if(!C||!C.waca||!C.waca.length)return "";
+      // only when existing holders sell in the issue: with no offer for sale, nobody is cashing out, so their cost isn't news
+      const ofsAmt=num(W.offer.ofs),ofsSh=D&&D.F&&D.F.ofsShares&&D.F.ofsShares.v;if(!(fin(ofsAmt)&&ofsAmt>0)&&!(fin(ofsSh)&&ofsSh>0))return "";const P=num(W.offer.price);return `<div class="box2" style="margin-bottom:12px"><h4>What Existing Holders Paid <span class="only">Capital structure</span></h4>${(()=>{
       // every holder the RHP lists: one table up to 8 rows, two side-by-side half tables beyond that (up to 40 holders)
       const all=C.waca.slice(0,40);const two=all.length>8;const fs=two?"font-size:10.5px":"";
       const tb=rows=>`<table class="t3" style="${fs};${two?"flex:1;min-width:0":""}"><tr><th>Holder</th><th>Shares</th><th>Avg cost (₹)</th><th>${two?"Price ÷ cost":"Issue price ÷ cost"}</th></tr>${rows.map(r=>`<tr><td>${esc(r.name.slice(0,two?30:48))}</td><td>${nf(r.shares,0)}</td><td>${r.cost===0?"Nil":nf(r.cost,2)}</td><td>${fin(P)&&r.cost>0?nf(P/r.cost,1)+"x":"—"}</td></tr>`).join("")}</table>`;
