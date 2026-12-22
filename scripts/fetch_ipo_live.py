@@ -124,9 +124,29 @@ def anchors(cli, issues, now):
     json.dump(man, open(mp, "w"), ensure_ascii=False, indent=0)
 
 
+def warm_up(cli):
+    """NSE needs a session cookie first; it sometimes refuses a page for a while (HTTP 403), so try a few pages, never fatal."""
+    for page in (REF, NSE + "/", NSE + "/market-data/new-stock-exchange-listings-today"):
+        try:
+            cli.get(page, referer=NSE + "/", accept="text/html", tries=2)
+            return True
+        except Exception as e:  # noqa: BLE001
+            print(f"NSE refused {page} ({type(e).__name__}); trying another page")
+    return False
+
+
+def stale(hours):
+    """The saved data is older than this many hours (the job then fails, so GitHub tells you)."""
+    try:
+        t = dt.datetime.fromisoformat(json.load(open(OUT))["checked"])
+        return (dt.datetime.now(IST) - t).total_seconds() > hours * 3600
+    except Exception:  # noqa: BLE001
+        return True
+
+
 def main():
     cli = Client()
-    cli.get(REF, referer=NSE + "/", accept="text/html", tries=2)  # session cookie
+    warm_up(cli)
     now = dt.datetime.now(IST)
     issues = []
     for status, path in (("open", "/api/ipo-current-issue"), ("upcoming", "/api/all-upcoming-issues?category=ipo")):
@@ -158,7 +178,10 @@ def main():
             issues.append(it)
             print(sym, it["status"], it.get("band"), it.get("sub"))
     if not issues:
-        print("No issues read; keeping the previous file")
+        # NSE blocks now and then; a missed run is fine. Only a long gap is a real problem worth an email.
+        if stale(26):
+            sys.exit("NSE gave nothing for over a day: check the NSE pages or the script")
+        print("No issues read this time (NSE refused); keeping the previous file")
         return
     anchors(cli, issues, now)
     json.dump({"checked": now.isoformat(timespec="minutes"), "source": "NSE public IPO pages", "issues": issues},
