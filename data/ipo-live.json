@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-22T16:30+05:30",
+"checked": "2026-12-22T23:37+05:30",
 "source": "NSE public IPO pages",
 "issues": [
 {
@@ -16,13 +16,13 @@
 "status": "open",
 "sub": {
 "qib": 226.58,
-"nii": 120.9,
+"nii": 121.03,
 "bnii": 127.28,
-"snii": 108.15,
-"retail": 24.55,
-"total": 102.92
+"snii": 108.53,
+"retail": 25.2,
+"total": 103.27
 },
-"subAt": "2026-12-22T16:30+05:30",
+"subAt": "2026-12-22T23:37+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "ANJALILAB.pdf"
 },
@@ -39,9 +39,9 @@
 },
 "status": "open",
 "sub": {
-"total": 0.95
+"total": 1.29
 },
-"subAt": "2026-12-22T16:30+05:30",
+"subAt": "2026-12-22T23:37+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "NDRINVIT.pdf"
 },
@@ -58,9 +58,9 @@
 },
 "status": "open",
 "sub": {
-"total": 0.96
+"total": 0.97
 },
-"subAt": "2026-12-22T16:30+05:30",
+"subAt": "2026-12-22T23:37+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined"
 },
 {
@@ -77,13 +77,13 @@
 "status": "open",
 "sub": {
 "qib": 0.74,
-"nii": 0.26,
-"bnii": 0.33,
-"snii": 0.11,
-"retail": 0.44,
-"total": 0.49
+"nii": 0.27,
+"bnii": 0.35,
+"snii": 0.12,
+"retail": 0.51,
+"total": 0.53
 },
-"subAt": "2026-12-22T16:30+05:30",
+"subAt": "2026-12-22T23:37+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "KBUILD.pdf"
 },
@@ -101,14 +101,14 @@
 "status": "open",
 "sub": {
 "qib": 0.0,
-"nii": 0.08,
-"bnii": 0.05,
-"snii": 0.14,
-"retail": 0.38,
-"emp": 1.51,
-"total": 0.09
+"nii": 0.1,
+"bnii": 0.07,
+"snii": 0.15,
+"retail": 0.4,
+"emp": 1.54,
+"total": 0.1
 },
-"subAt": "2026-12-22T16:30+05:30",
+"subAt": "2026-12-22T23:37+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "SDE.pdf"
 },
@@ -126,13 +126,13 @@
 "status": "open",
 "sub": {
 "qib": 1.34,
-"nii": 0.61,
-"bnii": 0.72,
-"snii": 0.39,
-"retail": 0.45,
-"total": 0.74
+"nii": 0.64,
+"bnii": 0.75,
+"snii": 0.41,
+"retail": 0.48,
+"total": 0.76
 },
-"subAt": "2026-12-22T16:30+05:30",
+"subAt": "2026-12-22T23:37+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "SUPREET.pdf"
 },
