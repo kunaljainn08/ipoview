@@ -548,7 +548,7 @@ def update_company(cli, sym, meta):
                 fy27 = to.year + (1 if to.month > 3 else 0)
                 bases.setdefault(basis, []).append({"fy": (f"H1FY{str(fy27)[2:]}" if fig["months"] == 6 else f"{fig['months']}mFY{str(fy27)[2:]}"),
                     "periodEnd": fig["periodEnd"], "basis": basis, "months": fig["months"], "filed": e.get("creation_Date") or e.get("broadcast_Date") or "",
-                    "filing": "Integrated filing (part year)", "source": xb, "x": fig["x"], "warn": fig["warn"], "xname": fig["name"]})
+                    "filing": "Integrated filing (part year)", "source": xb, "x": fig["x"], "warn": fig["warn"], "xname": fig["name"], "xv": XV})
             except Exception as ex:  # noqa: BLE001
                 log(f"{sym}: {basis} part-year filing not read ({type(ex).__name__}: {str(ex)[:60]})")
             time.sleep(0.8)
