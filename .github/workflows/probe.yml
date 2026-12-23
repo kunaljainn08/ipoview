@@ -1,17 +1,26 @@
-name: Source check (temporary)
+name: Benchmark data build (temporary, branch only)
 on:
   push:
     branches: [sme-bench]
-    paths: ["scripts/probe.py"]
+    paths: ["scripts/build_bench.py", ".github/workflows/probe.yml"]
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: sme-bench
+  cancel-in-progress: false
 jobs:
-  probe:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python scripts/probe.py
+      - run: python scripts/build_bench.py
+        env:
+          INDUSTRY_BUDGET: "3300"
+      - run: |
+          git config user.name "ipoview-bot"
+          git config user.email "ipoview-bot@users.noreply.github.com"
+          git add data && git commit -qm "Benchmark data (branch)" && git pull -q --rebase && git push
