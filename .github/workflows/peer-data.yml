@@ -24,7 +24,8 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    # at most 35 minutes of company checks, 10 of re-reading, 5 of industry look-ups, and the price files
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,8 +33,14 @@ jobs:
           python-version: "3.12"
       - name: Fetch prices and company figures
         env:
-          FUND_BUDGET: "2400"
+          FUND_BUDGET: "2100"
         run: python scripts/fetch_peer_data.py
+      - name: Build the valuation benchmarks (industry, indices, BSE SME prices, one line per company)
+        # a failure here must not hold back the prices and figures above
+        continue-on-error: true
+        env:
+          INDUSTRY_BUDGET: "300"
+        run: python scripts/build_bench.py
       - name: Commit changes
         run: |
           git config user.name "ipoview-bot"
@@ -52,8 +59,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          read left progress < <(python -c "import json;j=json.load(open('data/fund/index.json'));print(j.get('total',0)-j.get('checked',0), j.get('lastRunChecked',0))")
-          echo "Companies not yet checked: $left; checked in this run: $progress"
-          if [ "$left" -gt 0 ] && [ "$progress" -ge 20 ]; then
+          read left progress old again < <(python -c "import json;j=json.load(open('data/fund/index.json'));print(j.get('total',0)-j.get('checked',0), j.get('lastRunChecked',0), j.get('rereadLeft',0), j.get('rereadDone',0))")
+          echo "Companies not yet checked: $left; checked in this run: $progress; filings to read again: $old"
+          if { [ "$left" -gt 0 ] && [ "$progress" -ge 20 ]; } || { [ "$old" -gt 25 ] && [ "$again" -ge 20 ]; }; then
             gh workflow run peer-data.yml --ref main && echo "Next run started"
           fi
