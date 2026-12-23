@@ -1,5 +1,5 @@
 {
-"updated": "2026-12-23T08:05+05:30",
+"updated": "2026-12-23T17:08+05:30",
 "source": "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=11",
 "items": [
 {
@@ -9,6 +9,15 @@
 "page": "https://www.sebi.gov.in/filings/public-issues/nov-2026/integris-medtech-limited-rhp_98912.html",
 "pdf": null,
 "id": null,
+"kind": "rhp"
+},
+{
+"date": "Nov 28, 2026",
+"title": "Encube Ethicals Limited - RHP Encube Ethicals Limited - Abridged Prospectus",
+"company": "Encube Ethicals Limited",
+"page": "https://www.sebi.gov.in/filings/public-issues/nov-2026/encube-ethicals-limited-rhp_103861.html",
+"pdf": "https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1796012913005.pdf",
+"id": "1796012913005",
 "kind": "rhp"
 },
 {
