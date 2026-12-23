@@ -1,0 +1,34 @@
+name: Benchmark job check (temporary, branch only)
+on:
+  push:
+    branches: [bench-check]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # the whole peer-data job as it will run on main, with short time limits
+      - name: Prices and company figures (2 minutes) and re-reading
+        env:
+          FUND_BUDGET: "120"
+        run: python scripts/fetch_peer_data.py
+      - name: Benchmarks
+        env:
+          INDUSTRY_BUDGET: "60"
+        run: python scripts/build_bench.py
+      - name: Result
+        run: |
+          python - <<'P'
+          import json
+          b=json.load(open('data/bench.json'));print(b['date'],b['n'],len(b['rows']))
+          j=json.load(open('data/fund/index.json'));print({k:j.get(k) for k in('total','checked','lastRunChecked','rereadLeft','rereadDone')});print('\n'.join(j['log'][-14:]))
+          m=json.load(open('data/market.json'));print({k:(v if not isinstance(v,(list,dict)) else len(v)) for k,v in m.items()},m.get('gsec'))
+          P
+          git config user.name "ipoview-bot"; git config user.email "ipoview-bot@users.noreply.github.com"
+          git add data && git commit -qm "check run" && git push
