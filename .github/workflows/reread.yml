@@ -17,15 +17,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: SMEs
-        run: python -c "import sys;sys.path.insert(0,'scripts');import fetch_peer_data as f;print('LEFT',f.reread(f.Client(),2400,True))"
-      - name: Save SMEs
+      # second pass: the main-board companies the first pass didn't reach
+      - name: Remaining companies
+        run: python -c "import sys;sys.path.insert(0,'scripts');import fetch_peer_data as f;print('LEFT',f.reread(f.Client(),4200))"
+      - name: Save
         run: |
           git config user.name "ipoview-bot"
           git config user.email "ipoview-bot@users.noreply.github.com"
-          git add data/fund && git commit -qm "SME filings read again (branch)" && git pull -q --rebase && git push
-      - name: Main board
-        run: python -c "import sys;sys.path.insert(0,'scripts');import fetch_peer_data as f;print('LEFT',f.reread(f.Client(),3000))"
-      - name: Save main board
-        run: |
-          git add data/fund && git commit -qm "Filings read again (branch)" && git pull -q --rebase && git push
+          git add data/fund && git commit -qm "Filings read again, second pass (branch)" && git pull -q --rebase && git push

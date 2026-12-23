@@ -402,7 +402,9 @@ def parse_xbrl(blob, half=False):
             x["te"] = round(x["cap"] + oe / 1e7, 4)
     if bank:
         warn.append("Bank: revenue is total income (interest earned plus other income); EBITDA, ROCE and debt/equity don't apply.")
-    if not (x["fv"] and x["fv"] > 0) and x["cap"] and x["eps"]:
+    # face value left blank, or something else typed there (seen in SME filings: the number of shares)
+    std_fv = (1, 2, 5, 10, 20, 50, 100)
+    if x["fv"] not in std_fv and x["cap"] and x["eps"]:
         po = num(["ProfitOrLossAttributableToOwnersOfParent"], cy)
         if po is None and x["pat"] is not None:
             po = x["pat"] * 1e7
@@ -413,6 +415,8 @@ def parse_xbrl(blob, half=False):
             if fv and sh > 0:
                 warn.append(f"The filing gives face value as {x['fv'] if x['fv'] is not None else 'blank'}; ₹{fv} is worked out from profit ÷ EPS.")
                 x["fv"] = fv
+    if x["fv"] is not None and not 0.5 <= x["fv"] <= 1000:
+        x["fv"] = None
     nat = txt("NatureOfReportStandaloneConsolidated") or txt("WhetherResultsAreStandaloneOrConsolidated") or ""
     return {"name": txt("NameOfTheCompany") or txt("NameOfCompany"), "symbol": txt("Symbol"),
             "basis": "Consolidated" if re.search("consol", nat, re.I) else "Standalone",
