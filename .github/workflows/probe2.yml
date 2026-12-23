@@ -14,4 +14,4 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python scripts/probe2.py "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_NONINDAS_1761553_26112026052452_WEB.xml" "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_NONINDAS_1761549_26112026051854_WEB.xml" "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_NONINDAS_1760020_19112026123919_WEB.xml" "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_INDAS_1764111_08122026045736_WEB.xml"
+      - run: python scripts/probe2.py "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_NONINDAS_1678023_30052026095031_WEB.xml" "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_NONINDAS_1459558_30052025054055_WEB.xml" "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_NONINDAS_1721601_04092026081013_WEB.xml" "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_NONINDAS_1461290_31052025102737_WEB.xml"
