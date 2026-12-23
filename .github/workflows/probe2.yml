@@ -1,0 +1,17 @@
+name: Filing check (temporary, branch only)
+on:
+  push:
+    branches: [sme-bench]
+    paths: ["scripts/probe2.py", ".github/workflows/probe2.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/probe2.py "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_NONINDAS_1761553_26112026052452_WEB.xml" "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_NONINDAS_1761549_26112026051854_WEB.xml" "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_NONINDAS_1760020_19112026123919_WEB.xml" "https://nsearchives.nseindia.in/corporate/xbrl/INTEGRATED_FILING_INDAS_1764111_08122026045736_WEB.xml"
