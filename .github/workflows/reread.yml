@@ -1,0 +1,31 @@
+name: Read filings again (temporary, branch only)
+on:
+  push:
+    branches: [sme-bench]
+    paths: [".github/workflows/reread.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: sme-reread
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: SMEs
+        run: python -c "import sys;sys.path.insert(0,'scripts');import fetch_peer_data as f;print('LEFT',f.reread(f.Client(),2400,True))"
+      - name: Save SMEs
+        run: |
+          git config user.name "ipoview-bot"
+          git config user.email "ipoview-bot@users.noreply.github.com"
+          git add data/fund && git commit -qm "SME filings read again (branch)" && git pull -q --rebase && git push
+      - name: Main board
+        run: python -c "import sys;sys.path.insert(0,'scripts');import fetch_peer_data as f;print('LEFT',f.reread(f.Client(),3000))"
+      - name: Save main board
+        run: |
+          git add data/fund && git commit -qm "Filings read again (branch)" && git pull -q --rebase && git push

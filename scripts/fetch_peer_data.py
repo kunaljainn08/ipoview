@@ -340,12 +340,21 @@ def parse_xbrl(blob, half=False):
     x = {"rev": cr(num([rev_name], cy)), "revP": cr(num([rev_name], py)) if py else None,
          "oi": cr(num(["OtherIncome"], cy)), "fin": cr(num(["FinanceCosts"], cy)),
          "dep": cr(num(["DepreciationDepletionAndAmortisationExpense", "DepreciationAndAmortisationExpense"], cy)),
-         "pbe": cr(num(["ProfitBeforeExceptionalItemsAndTax"], cy)), "pbt": cr(num(["ProfitBeforeTax"], cy)),
+         "pbe": cr(num(["ProfitBeforeExceptionalItemsAndTax", "ProfitBeforeExceptionalAndExtraordinaryItemsAndTax"], cy)), "pbt": cr(num(["ProfitBeforeTax"], cy)),
          "pat": cr(num(["ProfitLossForPeriod", "ProfitLossForThePeriod", "ProfitLossForPeriodFromContinuingOperations"], cy)),
          "mat": cr(num(["CostOfMaterialsConsumed"], cy)), "pur": cr(num(["PurchasesOfStockInTrade"], cy)),
          "inv": cr(num(["ChangesInInventoriesOfFinishedGoodsWorkInProgressAndStockInTrade"], cy)),
          "eps": num(["DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations", "DilutedEarningsLossPerShareFromContinuingOperations", "DilutedEarningsPerShare"], cy),
          "cap": cr(num(["PaidUpValueOfEquityShareCapital"], cy)), "fv": num(["FaceValueOfEquityShareCapital"], cy)}
+    # profit and equity that belong to the company's own shareholders (after minority interest). SMEs file in the older
+    # (non Ind AS) format, where "ProfitLossForThePeriod" is already after minority interest
+    nonind = bool(facts.get("ProfitBeforeExceptionalAndExtraordinaryItemsAndTax") or facts.get("ShareholdersFunds"))
+    if nonind:
+        x["pat"] = cr(num(["ProfitLossForPeriodBeforeMinorityInterest", "ProfitLossForThePeriod"], cy))
+    po = num(["ProfitLossForThePeriod"] if nonind else ["ProfitOrLossAttributableToOwnersOfParent"], cy)
+    x["pato"] = cr(po) if po else None  # some filers leave it at 0: then the total profit is used
+    x["cfo"] = cr(num(["CashFlowsFromUsedInOperatingActivities"], cy))
+    x["capex"] = cr(num(["PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"], cy))
     # excise duty: alcobev (and similar) companies file it as an "other expenses" line described as excise duty, on the
     # DetailsOfOtherExpensesAxis. Revenue from operations includes it, so the page compares these companies net of excise
     def excise(c):
@@ -366,18 +375,24 @@ def parse_xbrl(blob, half=False):
         x["pat"] = cr(num(["ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates", "ProfitLossForThePeriod", "ProfitLossForPeriod"], cy))
         x["eps"] = num(["DilutedEarningsPerShareAfterExtraordinaryItems", "DilutedEarningsPerShareBeforeExtraordinaryItems"], cy)
         x["fin"] = x["dep"] = x["oi"] = None  # interest is a bank's cost of goods: EBITDA, ROCE and debt/equity don't apply
-    x["te"] = cr(num(["Equity", "EquityAttributableToOwnersOfParent", "TotalEquity"], cy, True))
+    x["te"] = cr(num(["Equity", "EquityAttributableToOwnersOfParent", "TotalEquity", "ShareholdersFunds"], cy, True))
+    x["teo"] = cr(num(["EquityAttributableToOwnersOfParent", "ShareholdersFunds"], cy, True)) or None
+    x["scap"] = cr(num(["EquityShareCapital", "ShareCapital"], cy, True))
     if bank and x["te"] is None:
         c0, r0 = num(["Capital"], cy, True), num(["ReservesAndSurplus"], cy, True)
         if c0 is not None and r0 is not None:
             x["te"] = cr(c0 + r0)
-    bn = num(["BorrowingsNoncurrent", "NoncurrentBorrowings"], cy, True)
-    bc = num(["BorrowingsCurrent", "CurrentBorrowings"], cy, True)
+    bn = num(["BorrowingsNoncurrent", "NoncurrentBorrowings", "LongTermBorrowings"], cy, True)
+    bc = num(["BorrowingsCurrent", "CurrentBorrowings", "ShortTermBorrowings"], cy, True)
     x["borr"] = cr((bn or 0) + (bc or 0)) if (bn is not None or bc is not None) else None
     if bank:
         x["borr"] = None
         x["bank"] = True
     x["cash"] = cr(num(["CashAndCashEquivalents"], cy, True))
+    x["cb"] = cr(num(["BankBalanceOtherThanCashAndCashEquivalents"], cy, True))
+    # paid-up capital typed in the wrong unit (seen in SME filings): the balance sheet's share capital is used instead
+    if x["cap"] and x["scap"] and not 0.2 < x["cap"] / x["scap"] < 5:
+        x["cap"] = x["scap"]
     warn = []
     if x["te"] is None:
         oe = num(["OtherEquity"], cy, True)
@@ -406,7 +421,7 @@ def parse_xbrl(blob, half=False):
 
 
 # ---------------------------------------------------------------- companies
-XV = 2
+XV = 3
 
 
 def fsafe(sym):
@@ -485,7 +500,8 @@ def update_company(cli, sym, meta):
         for p in picked:
             fy = fy_label(p["to"])
             o = prev.get((p["basis"], fy))
-            # XV: version of what is read from a filing; files read by an older version are read again (2: excise duty)
+            # XV: version of what is read from a filing; files read by an older version are read again
+            # (2: excise duty; 3: net worth, borrowings and profit before exceptional items of SMEs, owners' share of profit, cash flow)
             if not (o and o.get("source") == p["xbrl"] and o.get("xv", 1) >= XV):
                 tried += 1
                 try:
@@ -552,6 +568,51 @@ def update_company(cli, sym, meta):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     return "ok", out
+
+
+def reread(cli, budget, sme_only=False):
+    """Read again, from their saved addresses, the filings read by an older version of this job: SMEs first.
+    Returns how many companies are still waiting."""
+    files = []
+    for p in sorted(os.listdir(FUND)):
+        if p == "index.json" or not p.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(FUND, p), encoding="utf-8") as f:
+                j = json.load(f)
+        except Exception:  # noqa: BLE001
+            continue
+        if j.get("mk") not in ("sme", "equities") or (sme_only and j.get("mk") != "sme"):
+            continue
+        old = [y for ys in j.get("bases", {}).values() for y in ys if y.get("xv", 1) < XV and str(y.get("source", "")).endswith(".xml")]
+        if old:
+            files.append((0 if j["mk"] == "sme" else 1, p, j, old))
+    files.sort(key=lambda t: t[:2])
+    t0, n, bad, run = time.time(), 0, 0, 0
+    for _, p, j, old in files:
+        if time.time() - t0 > budget or run >= 10:
+            break
+        for y in old:
+            try:
+                fig = parse_xbrl(cli.get(y["source"], referer="https://www.nseindia.com/", tries=2, timeout=30), half=bool(y.get("months")))
+                run = 0
+                if fig["periodEnd"] == y["periodEnd"]:
+                    y.update(x=fig["x"], warn=fig["warn"], xv=XV)
+                else:
+                    y["xv"] = XV
+            except Exception as e:  # noqa: BLE001
+                bad += 1
+                run += 1
+                if isinstance(e, (ValueError, ET.ParseError)):
+                    y["xv"] = XV
+            time.sleep(0.25)
+        with open(os.path.join(FUND, p), "w", encoding="utf-8") as f:
+            json.dump(j, f, ensure_ascii=False, separators=(",", ":"))
+        n += 1
+    left = max(0, len(files) - n)
+    if files:
+        log(f"Filings read again with the newer reader: {n} companies ({bad} files not reachable), {left} companies still to do")
+    return left
 
 
 # exchange-traded and index funds trade like shares but never file company results
