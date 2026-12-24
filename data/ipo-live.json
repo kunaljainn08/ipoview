@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-24T16:42+05:30",
+"checked": "2026-12-24T23:23+05:30",
 "source": "NSE public IPO pages",
 "issues": [
 {
@@ -16,13 +16,13 @@
 "status": "open",
 "sub": {
 "qib": 1.9,
-"nii": 9.97,
+"nii": 10.03,
 "bnii": 7.95,
-"snii": 14.02,
-"retail": 7.3,
-"total": 6.33
+"snii": 14.2,
+"retail": 7.65,
+"total": 6.52
 },
-"subAt": "2026-12-24T16:42+05:30",
+"subAt": "2026-12-24T23:23+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "KBUILD.pdf"
 },
@@ -40,14 +40,14 @@
 "status": "open",
 "sub": {
 "qib": 1.4,
-"nii": 1.71,
+"nii": 1.73,
 "bnii": 1.35,
-"snii": 2.44,
-"retail": 2.73,
-"emp": 3.64,
-"total": 1.72
+"snii": 2.49,
+"retail": 2.81,
+"emp": 3.67,
+"total": 1.74
 },
-"subAt": "2026-12-24T16:42+05:30",
+"subAt": "2026-12-24T23:23+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "SDE.pdf"
 },
@@ -65,13 +65,13 @@
 "status": "open",
 "sub": {
 "qib": 27.38,
-"nii": 118.22,
+"nii": 118.52,
 "bnii": 141.46,
-"snii": 71.76,
-"retail": 18.04,
-"total": 42.18
+"snii": 72.63,
+"retail": 18.94,
+"total": 42.69
 },
-"subAt": "2026-12-24T16:42+05:30",
+"subAt": "2026-12-24T23:23+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "SUPREET.pdf"
 },
@@ -86,7 +86,8 @@
 "lo": 100.0,
 "hi": 106.0
 },
-"status": "upcoming"
+"status": "upcoming",
+"anchor": "OSWALCABLE.pdf"
 },
 {
 "sym": "SFIL",
@@ -112,7 +113,8 @@
 "lo": 252.0,
 "hi": 265.0
 },
-"status": "upcoming"
+"status": "upcoming",
+"anchor": "TRANSLINE.pdf"
 },
 {
 "sym": "CONCEPTIA",
