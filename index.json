@@ -1,0 +1,86 @@
+{
+"APPLCONTNR": {
+"file": "APPLCONTNR.pdf",
+"name": "APPL Containers Limited",
+"src": "https://nsearchives.nseindia.com/content/ipo/ANCHOR_APPLCONTNR.zip",
+"fetched": "2026-12-20T13:03+05:30",
+"bytes": 1312107
+},
+"CARLINDIA": {
+"file": "CARLINDIA.pdf",
+"name": "Carlsberg India Limited",
+"src": "https://nsearchives.nseindia.com/content/ipo/ANCHOR_CARLINDIA.zip",
+"fetched": "2026-12-20T13:03+05:30",
+"bytes": 304168
+},
+"HOTELPOLO": {
+"file": "HOTELPOLO.pdf",
+"name": "Hotel Polo Towers Limited",
+"src": "https://nsearchives.nseindia.com/content/ipo/ANCHOR_HOTELPOLO.zip",
+"fetched": "2026-12-20T13:03+05:30",
+"bytes": 1002652
+},
+"UJINPHARMA": {
+"file": "UJINPHARMA.pdf",
+"name": "Ujin Pharma Limited",
+"src": "https://nsearchives.nseindia.com/content/ipo/ANCHOR_UJINPHARMA.zip",
+"fetched": "2026-12-20T13:03+05:30",
+"bytes": 841641
+},
+"ANJALILAB": {
+"file": "ANJALILAB.pdf",
+"name": "Anjali Labtech Limited",
+"src": "https://nsearchives.nseindia.com/content/ipo/ANCHOR_ANJALILAB.zip",
+"fetched": "2026-12-20T13:03+05:30",
+"bytes": 1858303
+},
+"NDRINVIT": {
+"file": "NDRINVIT.pdf",
+"name": "NDR InvIT Trust",
+"src": "https://nsearchives.nseindia.com/content/ipo/ANCHOR_NDRINVIT.zip",
+"fetched": "2026-12-20T13:03+05:30",
+"bytes": 281692
+},
+"KBUILD": {
+"file": "KBUILD.pdf",
+"name": "Krishna Buildspace Limited",
+"src": "https://nsearchives.nseindia.com/content/ipo/ANCHOR_KBUILD.zip",
+"fetched": "2026-12-22T02:20+05:30",
+"bytes": 390970
+},
+"SDE": {
+"file": "SDE.pdf",
+"name": "Sagar Defence Engineering Limited",
+"src": "https://nsearchives.nseindia.com/content/ipo/ANCHOR_SDE.zip",
+"fetched": "2026-12-22T02:20+05:30",
+"bytes": 2727878
+},
+"SUPREET": {
+"file": "SUPREET.pdf",
+"name": "Supreet Chemicals Limited",
+"src": "https://nsearchives.nseindia.com/content/ipo/ANCHOR_SUPREET.zip",
+"fetched": "2026-12-22T02:20+05:30",
+"bytes": 224418
+},
+"CONCEPTIA": {
+"file": "CONCEPTIA.pdf",
+"name": "Conceptia Technologies Limited",
+"src": "https://nsearchives.nseindia.com/content/ipo/ANCHOR_CONCEPTIA.zip",
+"fetched": "2026-12-24T16:42+05:30",
+"bytes": 354088
+},
+"OSWALCABLE": {
+"file": "OSWALCABLE.pdf",
+"name": "Oswal Cables Limited",
+"src": "https://nsearchives.nseindia.com/content/ipo/ANCHOR_OSWALCABLE.zip",
+"fetched": "2026-12-24T23:23+05:30",
+"bytes": 153793
+},
+"TRANSLINE": {
+"file": "TRANSLINE.pdf",
+"name": "Transline Technologies Limited",
+"src": "https://nsearchives.nseindia.com/content/ipo/ANCHOR_TRANSLINE.zip",
+"fetched": "2026-12-24T23:23+05:30",
+"bytes": 2054948
+}
+}
