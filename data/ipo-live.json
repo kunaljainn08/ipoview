@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-23T23:33+05:30",
+"checked": "2026-12-24T16:42+05:30",
 "source": "NSE public IPO pages",
 "issues": [
 {
@@ -15,14 +15,14 @@
 },
 "status": "open",
 "sub": {
-"qib": 1.0,
-"nii": 0.61,
-"bnii": 0.56,
-"snii": 0.7,
-"retail": 1.18,
-"total": 1.01
+"qib": 1.9,
+"nii": 9.97,
+"bnii": 7.95,
+"snii": 14.02,
+"retail": 7.3,
+"total": 6.33
 },
-"subAt": "2026-12-23T23:33+05:30",
+"subAt": "2026-12-24T16:42+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "KBUILD.pdf"
 },
@@ -39,15 +39,15 @@
 },
 "status": "open",
 "sub": {
-"qib": 0.0,
-"nii": 0.29,
-"bnii": 0.24,
-"snii": 0.41,
-"retail": 0.94,
-"emp": 2.16,
-"total": 0.25
+"qib": 1.4,
+"nii": 1.71,
+"bnii": 1.35,
+"snii": 2.44,
+"retail": 2.73,
+"emp": 3.64,
+"total": 1.72
 },
-"subAt": "2026-12-23T23:33+05:30",
+"subAt": "2026-12-24T16:42+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "SDE.pdf"
 },
@@ -64,34 +64,16 @@
 },
 "status": "open",
 "sub": {
-"qib": 1.92,
-"nii": 4.39,
-"bnii": 5.23,
-"snii": 2.7,
-"retail": 1.91,
-"total": 2.44
+"qib": 27.38,
+"nii": 118.22,
+"bnii": 141.46,
+"snii": 71.76,
+"retail": 18.04,
+"total": 42.18
 },
-"subAt": "2026-12-23T23:33+05:30",
+"subAt": "2026-12-24T16:42+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "anchor": "SUPREET.pdf"
-},
-{
-"sym": "ECOFUEL",
-"name": "Eco Fuel Systems (India) Limited",
-"series": "SME",
-"type": "Fresh Issue",
-"open": "2026-12-21",
-"close": "2026-12-23",
-"band": {
-"lo": 102.0,
-"hi": 108.0
-},
-"status": "open",
-"sub": {
-"total": 3.75
-},
-"subAt": "2026-12-23T23:33+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined"
 },
 {
 "sym": "OSWALCABLE",
@@ -143,7 +125,8 @@
 "lo": 77.0,
 "hi": 81.0
 },
-"status": "upcoming"
+"status": "upcoming",
+"anchor": "CONCEPTIA.pdf"
 }
 ]
 }
