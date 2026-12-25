@@ -3,23 +3,17 @@ on:
   push:
     branches: [ipo-probe]
     paths: [".github/workflows/perf.yml"]
+permissions:
+  contents: write
+  actions: read
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        k: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
-      - run: python -u perf/rhps.py ${{ matrix.k }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rhp${{ matrix.k }}
-          path: perf/rhp${{ matrix.k }}.json.gz
+      - run: gh run download 51771796144 -D perf/parts && ls -la perf/parts/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          git config user.name "ipoview-bot"; git config user.email "ipoview-bot@users.noreply.github.com"
+          git add perf && git commit -qm "RHP sections (branch)" && git push
