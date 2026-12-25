@@ -1,0 +1,14 @@
+NSE's list of past issues: not available (HTTPError)
+Corporate actions equities 2026-12-20 to 2026-12-24: not available (HTTPError)
+Corporate actions sme 2026-12-20 to 2026-12-24: not available (HTTPError)
+IPO record: 398 companies (0 new), 0 returns filled in, 6 with a split, bonus or rights issue
+Results filed 2026-12-23 to 2026-12-26 (equities): not available (HTTPError)
+UJINPHARMA: results list not available (HTTPError)
+HOTELPOLO: results list not available (HTTPError)
+HARITIND: results list not available (HTTPError)
+CARLINDIA: results list not available (HTTPError)
+APPLCONTNR: results list not available (HTTPError)
+SVATANTRA: results list not available (HTTPError)
+SILLVERTON: results list not available (HTTPError)
+DASRA: results list not available (HTTPError)
+Results since listing: 0 companies read, 0 filings; 0 have results, 398 still to do
