@@ -16,7 +16,7 @@ Nothing is estimated. A figure that isn't in a filing stays blank.
 import datetime as dt, glob, io, json, os, re, sys, time, urllib.parse, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fetch_peer_data import Client, read_csv, weekdays_back, is_fund, fsafe, parse_date, DATA, FUND, IST  # noqa: E402
+from fetch_peer_data import Client, read_csv, weekdays_back, is_fund, fsafe, parse_date, file_day, DATA, FUND, IST  # noqa: E402
 
 NSE = "https://www.nseindia.com/"
 ARC = "https://nsearchives.nseindia.com/"
@@ -203,18 +203,18 @@ def index_file(cli, d):
         pe, pb, dy = fnum(r.get("P/E")), fnum(r.get("P/B")), fnum(r.get("Div Yield"))
         if r.get("Index Name") and (pe or pb):
             out[r["Index Name"]] = [pe, pb, dy]
-    return out
+    return out, file_day(rows, d)
 
 
 def market(cli, months=60):
     st = load("market.json", {})
     for d in weekdays_back(8):
         try:
-            idx = index_file(cli, d)
+            idx, day = index_file(cli, d)
         except Exception:  # noqa: BLE001
             continue
         if idx:
-            st.update(date=d.isoformat(), idx=idx, source=f"{ARC}content/indices/ind_close_all_{d.strftime('%d%m%Y')}.csv")
+            st.update(date=day.isoformat(), idx=idx, source=f"{ARC}content/indices/ind_close_all_{d.strftime('%d%m%Y')}.csv")
             log(f"Index valuations {d}: {len(idx)} indices")
             break
     # month-end history of the main indices, once each
@@ -233,7 +233,7 @@ def market(cli, months=60):
             if d.weekday() > 4:
                 continue
             try:
-                idx = index_file(cli, d)
+                idx, _ = index_file(cli, d)
             except Exception:  # noqa: BLE001
                 time.sleep(0.3)
                 continue
@@ -283,7 +283,7 @@ def bse_sme(cli, first_days=30):
         except Exception as e:  # noqa: BLE001
             log(f"BSE price file {d}: not available ({type(e).__name__})")
             continue
-        n = 0
+        n, day = 0, file_day(rows, d).isoformat()
         for r in rows:
             if r.get("SctySrs") not in ("M", "MT", "MS") or r.get("FinInstrmTp") != "STK":
                 continue
@@ -292,13 +292,13 @@ def bse_sme(cli, first_days=30):
             if not c or not code:
                 continue
             old = co.get(code)
-            if old and old[3] >= d.isoformat():
+            if old and old[3] >= day:
                 continue
-            co[code] = [re.sub(r"\s+", " ", r.get("FinInstrmNm", "")).strip(), r.get("ISIN", ""), c, d.isoformat(), r.get("TckrSymb", "")]
+            co[code] = [re.sub(r"\s+", " ", r.get("FinInstrmNm", "")).strip(), r.get("ISIN", ""), c, day, r.get("TckrSymb", "")]
             n += 1
         if n:
             days += 1
-            st["date"] = max(st.get("date", ""), d.isoformat())
+            st["date"] = max(st.get("date", ""), day)
         time.sleep(0.5)
     st["source"] = "BSE daily equity price file (groups M, MT and MS)"
     st["cols"] = ["name", "isin", "close", "date", "symbol"]

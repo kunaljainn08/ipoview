@@ -80,6 +80,17 @@ def first_csv_in_zip(blob):
 
 
 # ---------------------------------------------------------------- prices
+def file_day(rows, d):
+    """The trading day written inside a price file. On a holiday the exchange can serve the previous day's prices under the
+    holiday's address (NSE did on 25 Dec 2026), so the address is never taken for the date."""
+    for r in rows[:20]:
+        for k in ("TradDt", "BizDt", "DATE1", "Index Date"):
+            t = parse_date(r.get(k))
+            if t:
+                return t
+    return d
+
+
 def fetch_bse_manual(cli, manual):
     """Closing prices for the BSE-only companies in data/manual.json, from the latest BSE bhavcopy (matched by ISIN or scrip code)."""
     want = {}
@@ -102,7 +113,7 @@ def fetch_bse_manual(cli, manual):
             for sym, (isin, code) in want.items():
                 if (isin and r.get("ISIN") == isin) or (code and str(r.get("FinInstrmId", "")) == code):
                     try:
-                        out[sym] = {"c": float(r["ClsPric"]), "d": d.isoformat()}
+                        out[sym] = {"c": float(r["ClsPric"]), "d": file_day(rows, d).isoformat()}
                     except (KeyError, ValueError):
                         pass
         if out:
@@ -118,9 +129,10 @@ def fetch_prices(cli, since=None):
             break
         ymd = d.strftime("%Y%m%d")
         url = f"https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{ymd}_F_0000.csv.zip"
-        out = {}
+        out, day = {}, d
         try:
             rows = read_csv(first_csv_in_zip(cli.get(url, referer="https://www.nseindia.com/")))
+            day = file_day(rows, d)
             for r in rows:
                 if r.get("SctySrs") not in ("EQ", "BE", "BZ", "SM", "ST"):
                     continue
@@ -140,7 +152,9 @@ def fetch_prices(cli, since=None):
                         prev = json.load(f).get("prices", {})
                 except Exception:  # noqa: BLE001
                     pass
-                for r in read_csv(cli.get(url2, referer="https://www.nseindia.com/").decode("utf-8", "replace")):
+                rows = read_csv(cli.get(url2, referer="https://www.nseindia.com/").decode("utf-8", "replace"))
+                day = file_day(rows, d)
+                for r in rows:
                     if r.get("SERIES") not in ("EQ", "BE", "BZ", "SM", "ST"):
                         continue
                     try:
@@ -154,9 +168,11 @@ def fetch_prices(cli, since=None):
                 log(f"NSE security-wise bhavcopy {ymd}: not available ({type(e).__name__})")
         if not out:
             continue
-        if out:
-            log(f"NSE bhavcopy {ymd}: {len(out)} prices")
-            return {"exchange": "NSE", "date": d.isoformat(), "source": url, "prices": out}
+        if since and day <= since:
+            log(f"NSE bhavcopy {ymd}: a holiday, the file repeats the prices of {day}")
+            continue
+        log(f"NSE bhavcopy {ymd}: {len(out)} prices of {day}")
+        return {"exchange": "NSE", "date": day.isoformat(), "source": url, "prices": out}
     for d in weekdays_back(8):
         if since and d <= since:
             break
@@ -174,9 +190,10 @@ def fetch_prices(cli, since=None):
                 out[key] = {"c": float(r["ClsPric"]), "isin": r.get("ISIN", ""), "n": r.get("FinInstrmNm", ""), "code": r.get("FinInstrmId", "")}
             except (KeyError, ValueError):
                 continue
-        if out:
-            log(f"BSE bhavcopy {ymd}: {len(out)} prices")
-            return {"exchange": "BSE", "date": d.isoformat(), "source": url, "prices": out}
+        day = file_day(rows, d)
+        if out and not (since and day <= since):
+            log(f"BSE bhavcopy {ymd}: {len(out)} prices of {day}")
+            return {"exchange": "BSE", "date": day.isoformat(), "source": url, "prices": out}
     return None
 
 
@@ -681,21 +698,46 @@ def fetch_sebi_rhps(cli, max_pages=4, max_details=40):
     known = {i["page"]: i for i in store.get("items", [])}
     rows = []
     try:
-        rows += sebi_rows(cli.get(SEBI + "/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=11",
-                                  referer=SEBI + "/", accept="text/html").decode("utf-8", "replace"))
-        for n in range(1, max_pages):
+        # SEBI's page loads its list with a call of its own; the first page of the plain address comes back empty
+        for n in range(max_pages):
             data = urllib.parse.urlencode({"nextValue": str(n), "next": "n", "search": "", "fromDate": "", "toDate": "",
                                            "fromYear": "", "toYear": "", "deptId": "", "sid": "3", "ssid": "15", "smid": "11",
                                            "ssidhidden": "15", "intmid": "-1", "sText": "Public Issues",
-                                           "ssText": "Red Herring Documents filed with ROC", "smText": "", "doDirect": "1"}).encode()
+                                           "ssText": "Red Herring Documents filed with ROC", "smText": "", "doDirect": "-1"}).encode()
             req = urllib.request.Request(SEBI + "/sebiweb/ajax/home/getnewslistinfo.jsp", data=data, headers={
                 "User-Agent": UA, "Referer": SEBI + "/", "Content-Type": "application/x-www-form-urlencoded",
                 "X-Requested-With": "XMLHttpRequest"})
             with urllib.request.urlopen(req, timeout=40) as r:
-                rows += sebi_rows(r.read().decode("utf-8", "replace"))
+                got = sebi_rows(r.read().decode("utf-8", "replace"))
+            rows += got
+            if got and all(x["page"] in known for x in got):
+                break
             time.sleep(1)
+        if not rows:
+            log("SEBI listing came back empty; RHP list kept from earlier runs")
     except Exception as e:  # noqa: BLE001
         log(f"SEBI listing not reachable ({type(e).__name__}); RHP list kept from earlier runs")
+
+    def pdf_of(page):
+        """The document's own address, from its page on SEBI's site."""
+        d = cli.get(page, referer=SEBI + "/", accept="text/html").decode("utf-8", "replace")
+        d = urllib.parse.unquote(d)
+        m = re.search(r"(https://www\.sebi\.gov\.in/sebi_data/attachdocs/[^\"'\s>&]+?\.pdf)", d) or re.search(
+            r"[\"'=](/?sebi_data/attachdocs/[^\"'\s>&]+?\.pdf)", d)
+        return None if not m else m.group(1) if m.group(1).startswith("http") else SEBI + "/" + m.group(1).lstrip("/")
+
+    # documents whose address wasn't found before are asked again
+    for i in [i for i in known.values() if not i.get("pdf") and i.get("tries", 0) < 6][:8]:
+        try:
+            i["pdf"] = pdf_of(i["page"])
+        except Exception:  # noqa: BLE001
+            pass
+        if i["pdf"]:
+            i["id"] = os.path.basename(i["pdf"]).rsplit(".", 1)[0]
+            i.pop("tries", None)
+        else:
+            i["tries"] = i.get("tries", 0) + 1
+        time.sleep(0.8)
     new = 0
     for r in rows:
         if r["page"] in known:
@@ -710,10 +752,7 @@ def fetch_sebi_rhps(cli, max_pages=4, max_details=40):
             item["pdf"] = r["page"]
         elif new < max_details:
             try:
-                d = cli.get(r["page"], referer=SEBI + "/", accept="text/html").decode("utf-8", "replace")
-                m = re.search(r"(https://www\.sebi\.gov\.in/sebi_data/attachdocs/[^\"'\s>]+?\.pdf)", d)
-                if m:
-                    item["pdf"] = m.group(1)
+                item["pdf"] = pdf_of(r["page"])
                 time.sleep(0.8)
             except Exception:  # noqa: BLE001
                 pass
