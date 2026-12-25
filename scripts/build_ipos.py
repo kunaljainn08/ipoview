@@ -402,7 +402,7 @@ def parse_period(blob, end):
         if c:
             facts.setdefault(_local(el.tag), []).append((c, (el.text or "").strip()))
     # the shortest stretch that ends on the filing's date and carries a profit line
-    names = ("ProfitBeforeTax", "ProfitLossForPeriod", "ProfitLossForThePeriod", "ProfitLossFromOrdinaryActivitiesBeforeTax")
+    names = ("ProfitBeforeTax", "ProfitLossForPeriod", "ProfitLossForThePeriod", "ProfitLossFromOrdinaryActivitiesBeforeTax", "ProfitLossBeforeTax")
     per = {c["id"]: c for n in names for c, v in facts.get(n, []) if c["s"] and c["e"] == end and not c["dim"] and v}
     if not per:
         raise ValueError("no figures for the period")
@@ -427,13 +427,17 @@ def parse_period(blob, end):
     bank = rev is None and num("InterestEarned") is not None
     if bank:
         rev = num("Income", "InterestEarned")
+    if rev is None:      # insurers: insurance revenue, or premiums net of reinsurance
+        rev = num("InsuranceRevenue", "NetPremiumIncome")
     ed = excise()
     if rev and ed and 0 < ed < rev:
         rev -= ed
-    pbt = num("ProfitBeforeTax", "ProfitLossFromOrdinaryActivitiesBeforeTax")
-    pbe = num("ProfitBeforeExceptionalItemsAndTax", "ProfitBeforeExceptionalAndExtraordinaryItemsAndTax", "ProfitBeforeExtraordinaryItemsAndTax")
+    pbt = num("ProfitBeforeTax", "ProfitLossFromOrdinaryActivitiesBeforeTax", "ProfitLossBeforeTax")
+    pbe = num("ProfitBeforeExceptionalItemsAndTax", "ProfitBeforeExceptionalAndExtraordinaryItemsAndTax", "ProfitBeforeExtraordinaryItemsAndTax",
+              "ProfitLossBeforeExceptionalItemsAndTax")
     pat = num("ProfitLossForPeriod", "ProfitLossForPeriodBeforeMinorityInterest", "ProfitLossForThePeriod",
-              "ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates")
+              "ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates", "ProfitLossAfterTaxAndExtraordinaryItems",
+              "ProfitLossAfterTaxBeforeExtraordinaryItems")
     fin, dep, oi = num("FinanceCosts"), num("DepreciationDepletionAndAmortisationExpense", "DepreciationAndAmortisationExpense"), num("OtherIncome")
     ebitda = None if bank or pbe is None or fin is None or dep is None or rev is None else pbe + fin + dep - (oi or 0)
     cr = lambda v: None if v is None else round(v / 1e7, 2)  # noqa: E731
@@ -523,6 +527,8 @@ def results(cli, rows, bench, budget, today):
             if not q or q["filed"] != when:
                 try:
                     x = parse_period(cli.get(p["xbrl"], referer=NSE, tries=2), p["end"])
+                    if "NBFC" in p["xbrl"].upper():      # interest is a lender's main cost: EBITDA says nothing about it
+                        x["ebitda"] = None
                     a = annual.get(s)
                     # a filing typed in the wrong unit: a quarter can't be fifty times the year, or a five-hundredth of it
                     if a and a > 5 and x["rev"] and not 0.002 < abs(x["rev"]) * 12 / max(x["m"], 1) / a < 50:
@@ -541,6 +547,8 @@ def results(cli, rows, bench, budget, today):
             if i:
                 q["url"] = None
         co[s] = {"b": b, "ck": today.isoformat(), "q": [[q.get(c) for c in QCOLS] for q in out]}
+        if per and not out:      # filed, but in a layout this job can't read
+            co[s]["x"] = 1
         n += 1
     for s, v in co.items():
         v.pop("fy", None)
