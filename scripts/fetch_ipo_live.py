@@ -137,6 +137,10 @@ def carry(cli, old, have, read, now):
 
 def close_out(cli, it, h, now):
     """The final bid figures of an issue that has closed, asked for until NSE gives them (three times for an old one)."""
+    # SME issues: NSE gives no figures by category, and an earlier version of this job saved them as zeros
+    if it.get("sub") and not any(it["sub"].values()):
+        for k in ("sub", "subAt", "subSrc"):
+            it.pop(k, None)
     if not it.get("final") and (h <= 240 or it.get("tries", 0) < 3):
         if read_bids(cli, it, now) and h >= FINAL:
             it["final"] = True

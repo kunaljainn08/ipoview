@@ -722,8 +722,8 @@ def fetch_sebi_rhps(cli, max_pages=4, max_details=40):
         """The document's own address, from its page on SEBI's site."""
         d = cli.get(page, referer=SEBI + "/", accept="text/html").decode("utf-8", "replace")
         d = urllib.parse.unquote(d)
-        m = re.search(r"(https://www\.sebi\.gov\.in/sebi_data/attachdocs/[^\"'\s>&]+?\.pdf)", d) or re.search(
-            r"[\"'=](/?sebi_data/attachdocs/[^\"'\s>&]+?\.pdf)", d)
+        m = re.search(r"(https://www\.sebi\.gov\.in/sebi_data/attachdocs/[^\"'\s>&]+?\.pdf)", d, re.I) or re.search(
+            r"[\"'=](/?sebi_data/attachdocs/[^\"'\s>&]+?\.pdf)", d, re.I)
         return None if not m else m.group(1) if m.group(1).startswith("http") else SEBI + "/" + m.group(1).lstrip("/")
 
     # documents whose address wasn't found before are asked again

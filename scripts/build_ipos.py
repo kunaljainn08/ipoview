@@ -54,8 +54,29 @@ def day(s):
     return parse_date(str(s or "").strip().title())
 
 
-def nget(cli, path, tries=2):
-    j = json.loads(cli.get(NSE + path, referer=NSE, accept="application/json", tries=tries).decode("utf-8", "replace"))
+def session(cli):
+    """NSE's pages answer only with the cookies its site hands out, even when the page that sets them refuses to open."""
+    for page in ("", "market-data/new-stock-exchange-listings-today"):
+        try:
+            cli.get(NSE + page, referer=NSE, accept="text/html", tries=1)
+            break
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def nraw(cli, path):
+    for k in range(3):
+        try:
+            return json.loads(cli.get(NSE + path, referer=NSE, accept="application/json", tries=1).decode("utf-8", "replace"))
+        except Exception:  # noqa: BLE001 - the cookies run out now and then: ask for new ones
+            if k == 2:
+                raise
+            time.sleep(1 + 2 * k)
+            session(cli)
+
+
+def nget(cli, path):
+    j = nraw(cli, path)
     return j if isinstance(j, list) else (j.get("data") or [])
 
 
@@ -188,6 +209,8 @@ def new_listings(cli, days, rows, since):
         if not hit:
             continue
         d, sym, x = hit
+        if d.isoformat() < START:
+            continue
         px = c["px"] if c["px"] else x["pc"]
         if not px or not x["o"] or not x["c"] or sym in have:
             continue
@@ -245,12 +268,12 @@ def corporate_actions(cli, days, rows, ca, frm, to):
                     _, p = days.before(ex)
                     prev = ((p or {}).get(r["sym"]) or {}).get("c")
                 k = round(factor(sub, prev, fnum(x.get("faceVal"))), 4)
-                L = ca.setdefault(r["sym"], [])
-                if abs(k - 1) < 0.0005 or any(abs((day(e[0]) - ex).days) <= 3 for e in L):
-                    if not L:
-                        ca.pop(r["sym"])
+                # a bonus and a split can share one day, each on a line of its own; the same action listed twice counts once
+                what = "".join(c for c, w in (("B", r"bonus"), ("S", r"split|division|consolidation"), ("R", r"right")) if re.search(w, sub, re.I))
+                if abs(k - 1) < 0.0005 or any(e[2] == what and abs((day(e[0]) - ex).days) <= 3 for e in ca.get(r["sym"], [])):
                     continue
-                L.append([ex.isoformat(), k])
+                L = ca.setdefault(r["sym"], [])
+                L.append([ex.isoformat(), k, what])
                 L.sort()
                 n += 1
                 log(f"{r['sym']}: {sub.strip()} on {ex}: earlier prices divided by {k:g}")
@@ -262,7 +285,7 @@ def corporate_actions(cli, days, rows, ca, frm, to):
 def fac(ca, sym, d):
     """The share count factor in force on a day (ISO date)."""
     k = 1.0
-    for ex, f in ca.get(sym, []):
+    for ex, f, _ in ca.get(sym, []):
         if ex <= d:
             k *= f
     return k
@@ -454,8 +477,7 @@ def filed_since(cli, frm, to):
     for idx in ("equities", "sme"):
         for page in range(1, 9):
             try:
-                j = json.loads(cli.get(f"{NSE}api/integrated-filing-results?index={idx}&from_date={frm:%d-%m-%Y}&to_date={to:%d-%m-%Y}&size=1000&page={page}&type={TYPE}",
-                                       referer=NSE, accept="application/json", tries=2).decode("utf-8", "replace"))
+                j = nraw(cli, f"api/integrated-filing-results?index={idx}&from_date={frm:%d-%m-%Y}&to_date={to:%d-%m-%Y}&size=1000&page={page}&type={TYPE}")
             except Exception as e:  # noqa: BLE001
                 log(f"Results filed {frm} to {to} ({idx}): not available ({type(e).__name__})")
                 return None
@@ -472,6 +494,9 @@ def results(cli, rows, bench, budget, today):
     st = load("qtr.json", {})
     co, C = st.setdefault("co", {}), {c: i for i, c in enumerate(bench.get("cols") or [])}
     annual = {b[0]: b[C["rev"]] for b in bench.get("rows") or []} if C else {}
+    # the last full year on file, for a first result that has no filing of a year ago to stand beside
+    year = {b[0]: [b[C["fy"]], b[C["rev"]], b[C["ebitda"]], b[C["patT"]] if b[C["patT"]] is not None else b[C["pat"]]]
+            for b in bench.get("rows") or [] if re.match(r"FY\d\d$", b[C["fy"]] or "") and not (b[C["flags"]] or 0) & (2 | 16)} if C else {}
     by = {r["sym"]: r for r in rows}
     for s in [s for s in co if s not in by]:
         co.pop(s)
@@ -517,6 +542,10 @@ def results(cli, rows, bench, budget, today):
                 q["url"] = None
         co[s] = {"b": b, "ck": today.isoformat(), "q": [[q.get(c) for c in QCOLS] for q in out]}
         n += 1
+    for s, v in co.items():
+        v.pop("fy", None)
+        if s in year and year[s][1] is not None:
+            v["fy"] = year[s]
     if filed is not None:
         st["to"] = today.isoformat()
     left = sum(1 for s in by if s not in co)
@@ -529,6 +558,7 @@ def results(cli, rows, bench, budget, today):
 
 def main():
     cli = Client()
+    session(cli)
     st = load("ipos.json", {"cols": COLS, "rows": [], "inds": []})
     prices, bench = load("prices.json", {}), load("bench.json", {})
     upto = day(prices.get("date"))
