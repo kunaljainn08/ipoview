@@ -1,0 +1,8 @@
+NSE market-cap file 2026-12-25: not available (HTTPError)
+NSE market caps 2026-12-24: 3254 companies (591 SME)
+Index valuations 2026-12-24: 147 indices
+Government bond: 6.94% GS 2036 at 7.2472% (December 23, 2026)
+BSE SME: 560 companies with prices (0 price files read)
+Industries: 0 read this run, 1 not reachable, 0 still to ask; 3231 companies classified
+Benchmark file: 2972 companies, 590 SME (559 with figures), 2952 with an industry, 18 set aside by the checks
+LEFT 0

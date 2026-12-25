@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-26T03:14+05:30",
+"checked": "2026-12-26T03:45+05:30",
 "source": "NSE public IPO pages",
 "past": "2026-12-26",
 "issues": [
@@ -567,7 +567,7 @@
 "hi": 106.0
 },
 "status": "closed",
-"tries": 2,
+"tries": 3,
 "lot": 1200
 },
 {
@@ -658,7 +658,7 @@
 "hi": 70.0
 },
 "status": "closed",
-"tries": 2,
+"tries": 3,
 "lot": 2000
 },
 {
@@ -673,7 +673,7 @@
 "hi": 81.0
 },
 "status": "closed",
-"tries": 2,
+"tries": 3,
 "lot": 1600
 },
 {
@@ -764,7 +764,7 @@
 "hi": 114.0
 },
 "status": "closed",
-"tries": 2,
+"tries": 3,
 "lot": 1200
 },
 {
@@ -881,7 +881,7 @@
 "hi": 180.0
 },
 "status": "closed",
-"tries": 2,
+"tries": 3,
 "lot": 800
 },
 {
@@ -896,7 +896,7 @@
 "hi": 99.0
 },
 "status": "closed",
-"tries": 2,
+"tries": 3,
 "lot": 1200
 },
 {
@@ -936,7 +936,7 @@
 "hi": 142.0
 },
 "status": "closed",
-"tries": 2,
+"tries": 3,
 "lot": 1000
 },
 {
@@ -978,7 +978,7 @@
 "hi": 245.0
 },
 "status": "closed",
-"tries": 2,
+"tries": 3,
 "lot": 600
 },
 {

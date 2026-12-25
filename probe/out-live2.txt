@@ -1,0 +1,16 @@
+OSWALCABLE upcoming {'lo': 100.0, 'hi': 106.0} None
+SFIL upcoming {'lo': 52.0, 'hi': 57.0} None
+TRANSLINE upcoming {'lo': 252.0, 'hi': 265.0} None
+CONCEPTIA upcoming {'lo': 77.0, 'hi': 81.0} None
+ECOFUEL closed {'lo': 102.0, 'hi': 108.0} {'total': 3.75} 
+HARITIND closed {'lo': 114.0, 'hi': 120.0} None 
+ADD closed {'lo': 112.0, 'hi': 118.0} None 
+DASRA closed {'lo': 184.0, 'hi': 194.0} None 
+ACOL closed {'lo': 101.0, 'hi': 106.0} None 
+SFABTECH closed {'lo': 66.0, 'hi': 70.0} None 
+YOGIRAJ closed {'lo': 81.0, 'hi': 81.0} None 
+SBTAPES closed {'lo': 114.0, 'hi': 114.0} None 
+AJPACK closed {'lo': 175.0, 'hi': 180.0} None 
+AIRPRO closed {'lo': 99.0, 'hi': 99.0} None 
+SHREESIDHI closed {'lo': 130.0, 'hi': 142.0} None 
+WATRANA closed {'lo': 232.0, 'hi': 245.0} None 

@@ -1,0 +1,14 @@
+NSE bhavcopy 20261225: not available (HTTPError)
+NSE bhavcopy 20261225: a holiday, the file repeats the prices of 2026-12-24
+BSE bhavcopy 20261225: not available (AttributeError)
+No newer price file than 2026-12-24; data/prices.json kept
+SEBI: 0 new RHP filings listed (59 in total)
+Industry list: 751 companies (Nifty Total Market)
+NSE home page not reachable (HTTPError); asking the listings directly
+SMT: no year-end filing on NSE; using the H1FY27 figures (margins and balance sheet only)
+SRIT: no year-end filing on NSE; using the H1FY27 figures (margins and balance sheet only)
+SSRETAIL: no year-end filing on NSE; using the H1FY27 figures (margins and balance sheet only)
+STEAMHOUSE: no year-end filing on NSE; using the H1FY27 figures (margins and balance sheet only)
+SUDARSHAN: no year-end filing on NSE; using the H1FY27 figures (margins and balance sheet only)
+SUNSHINE: no year-end filing on NSE; using the H1FY27 figures (margins and balance sheet only)
+Companies this run: 74 checked (65 with figures, 9 without year-end XBRL), 0 not reachable. In total 2956 companies have figures; 3255 of 3106 checked at least once.
