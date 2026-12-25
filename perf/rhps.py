@@ -19,9 +19,11 @@ def one(s):
                 open(t+'/a.pdf','wb').write(b);subprocess.run(['pdftotext','-layout',t+'/a.pdf',t+'/a.txt'],timeout=150)
                 P=open(t+'/a.txt',encoding='utf-8',errors='replace').read().split('\f')
         except Exception as x:e.append('bad '+type(x).__name__);continue
-        i0=next((i for i,p in enumerate(P) if i>20 and KEY.search('\n'.join([l for l in p.split('\n') if l.strip()][:6])) and len(re.findall(r'\.{8,}',p))<5),None)
-        if i0 is None:i0=next((i for i,p in enumerate(P) if i>20 and re.search(r'P\s*/\s*E\)?\s+ratio',p,re.I)),None)
-        keep=sorted(set(range(0,3))|(set(range(max(0,i0-1),min(len(P),i0+14))) if i0 is not None else set()))
+        H=[r'P\s*/\s*E',r'\bEPS\b|Earnings?\s+Per\s+(?:Equity\s+)?Share',r'RoNW|Return\s+on\s+Net\s*-?\s*worth',r'Net\s+Asset\s+Value|\bNAV\b',r'\bhighest\b',r'\blowest\b',r'\bpeer',r'\bweight',r'price\s+band|offer\s+price|issue\s+price']
+        sc=[sum(bool(re.search(h,p,re.I)) for h in H) if i>25 else 0 for i,p in enumerate(P)]
+        i0=next((i for i in range(len(P)) if sc[i]>=5 and re.search(H[0],P[i],re.I) and sc[i]+(sc[i+1] if i+1<len(P) else 0)>=9),None)
+        if i0 is None and max(sc)>=5:i0=sc.index(max(sc))
+        keep=sorted(set(range(0,3))|(set(range(max(0,i0-2),min(len(P),i0+7))) if i0 is not None else set()))
         return s,{'u':pat,'n':len(P),'i0':i0,'p':{str(i+1):re.sub(r'[ ]{3,}','   ',P[i]) for i in keep if i<len(P)}}
     return s,{'e':e}
 out={}
