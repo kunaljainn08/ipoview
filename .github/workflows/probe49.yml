@@ -7,23 +7,14 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [live, verify, record]
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: |
-          case ${{ matrix.part }} in
-            live) (python scripts/fetch_ipo_live.py; python probe/rhps.py) 2>&1 | tee probe/out-live.txt ;;
-            verify) python probe/verify.py 2>&1 | tee probe/out-verify.txt ;;
-            record) QTR_BUDGET=3600 python scripts/build_ipos.py 2>&1 | tee probe/out-record.txt ;;
-          esac
+      - run: python probe/ins.py 2>&1 | tee probe/out-ins.txt
       - run: |
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git add data probe; git commit -q -m "probe output ${{ matrix.part }}" || true
-          for i in 1 2 3 4 5 6; do git pull -q --rebase origin v49-probe && git push -q && break; sleep 5; done
+          git add probe; git commit -q -m "probe output ins" || true
+          for i in 1 2 3; do git pull -q --rebase origin v49-probe && git push -q && break; sleep 5; done
