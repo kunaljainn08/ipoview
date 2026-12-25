@@ -1,6 +1,7 @@
 {
-"checked": "2026-12-25T23:23+05:30",
+"checked": "2026-12-26T03:05+05:30",
 "source": "NSE public IPO pages",
+"past": "2026-12-26",
 "issues": [
 {
 "sym": "OSWALCABLE",
@@ -14,7 +15,7 @@
 "hi": 106.0
 },
 "status": "upcoming",
-"anchor": "OSWALCABLE.pdf"
+"lot": 141
 },
 {
 "sym": "SFIL",
@@ -27,7 +28,8 @@
 "lo": 52.0,
 "hi": 57.0
 },
-"status": "upcoming"
+"status": "upcoming",
+"lot": 260
 },
 {
 "sym": "TRANSLINE",
@@ -41,7 +43,7 @@
 "hi": 265.0
 },
 "status": "upcoming",
-"anchor": "TRANSLINE.pdf"
+"lot": 56
 },
 {
 "sym": "CONCEPTIA",
@@ -55,7 +57,7 @@
 "hi": 81.0
 },
 "status": "upcoming",
-"anchor": "CONCEPTIA.pdf"
+"lot": 1600
 },
 {
 "sym": "KBUILD",
@@ -77,9 +79,11 @@
 "retail": 7.65,
 "total": 6.52
 },
-"subAt": "2026-12-24T23:23+05:30",
+"subAt": "2026-12-26T03:05+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "KBUILD.pdf"
+"anchor": "KBUILD.pdf",
+"final": true,
+"lot": 110
 },
 {
 "sym": "SDE",
@@ -102,9 +106,11 @@
 "emp": 3.67,
 "total": 1.74
 },
-"subAt": "2026-12-24T23:23+05:30",
+"subAt": "2026-12-26T03:05+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "SDE.pdf"
+"anchor": "SDE.pdf",
+"final": true,
+"lot": 153
 },
 {
 "sym": "SUPREET",
@@ -126,9 +132,11 @@
 "retail": 18.94,
 "total": 42.69
 },
-"subAt": "2026-12-24T23:23+05:30",
+"subAt": "2026-12-26T03:05+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "SUPREET.pdf"
+"anchor": "SUPREET.pdf",
+"final": true,
+"lot": 105
 },
 {
 "sym": "ECOFUEL",
@@ -146,7 +154,8 @@
 "total": 3.75
 },
 "subAt": "2026-12-23T23:33+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined"
+"subSrc": "NSE, bids on NSE and BSE combined",
+"lot": 1200
 },
 {
 "sym": "ANJALILAB",
@@ -168,9 +177,11 @@
 "retail": 25.2,
 "total": 103.27
 },
-"subAt": "2026-12-22T23:37+05:30",
+"subAt": "2026-12-26T03:05+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "ANJALILAB.pdf"
+"anchor": "ANJALILAB.pdf",
+"final": true,
+"lot": 27
 },
 {
 "sym": "NDRINVIT",
@@ -187,9 +198,11 @@
 "sub": {
 "total": 1.29
 },
-"subAt": "2026-12-22T23:37+05:30",
+"subAt": "2026-12-26T03:05+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "NDRINVIT.pdf"
+"anchor": "NDRINVIT.pdf",
+"final": true,
+"lot": 103
 },
 {
 "sym": "APPLCONTNR",
@@ -204,16 +217,18 @@
 },
 "status": "closed",
 "sub": {
-"qib": 10.71,
-"nii": 0.71,
-"bnii": 0.54,
-"snii": 1.05,
-"retail": 1.03,
-"total": 3.73
+"qib": 12.43,
+"nii": 11.86,
+"bnii": 12.17,
+"snii": 11.23,
+"retail": 4.91,
+"total": 8.55
 },
-"subAt": "2026-12-20T13:03+05:30",
+"subAt": "2026-12-26T03:05+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "APPLCONTNR.pdf"
+"anchor": "APPLCONTNR.pdf",
+"final": true,
+"lot": 18
 },
 {
 "sym": "CARLINDIA",
@@ -228,16 +243,18 @@
 },
 "status": "closed",
 "sub": {
-"qib": 0.28,
-"nii": 5.44,
-"bnii": 5.11,
-"snii": 6.1,
-"retail": 2.15,
-"total": 2.32
+"qib": 178.0,
+"nii": 46.58,
+"bnii": 53.71,
+"snii": 32.31,
+"retail": 7.84,
+"total": 64.76
 },
-"subAt": "2026-12-20T13:03+05:30",
+"subAt": "2026-12-26T03:05+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "CARLINDIA.pdf"
+"anchor": "CARLINDIA.pdf",
+"final": true,
+"lot": 35
 },
 {
 "sym": "HOTELPOLO",
@@ -252,16 +269,18 @@
 },
 "status": "closed",
 "sub": {
-"qib": 0.0,
-"nii": 0.24,
-"bnii": 0.34,
-"snii": 0.03,
-"retail": 0.07,
-"total": 0.09
+"qib": 2.14,
+"nii": 1.48,
+"bnii": 2.11,
+"snii": 0.22,
+"retail": 0.35,
+"total": 1.09
 },
-"subAt": "2026-12-20T13:03+05:30",
+"subAt": "2026-12-26T03:05+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "HOTELPOLO.pdf"
+"anchor": "HOTELPOLO.pdf",
+"final": true,
+"lot": 55
 },
 {
 "sym": "UJINPHARMA",
@@ -276,16 +295,18 @@
 },
 "status": "closed",
 "sub": {
-"qib": 2.76,
-"nii": 1.85,
-"bnii": 2.43,
-"snii": 0.69,
-"retail": 0.46,
-"total": 1.41
+"qib": 14.38,
+"nii": 16.35,
+"bnii": 16.92,
+"snii": 15.22,
+"retail": 4.16,
+"total": 9.69
 },
-"subAt": "2026-12-20T13:03+05:30",
+"subAt": "2026-12-26T03:05+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
-"anchor": "UJINPHARMA.pdf"
+"anchor": "UJINPHARMA.pdf",
+"final": true,
+"lot": 90
 },
 {
 "sym": "HARITIND",
@@ -307,7 +328,693 @@
 "total": 0.0
 },
 "subAt": "2026-12-20T13:03+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined"
+"subSrc": "NSE, bids on NSE and BSE combined",
+"lot": 1200
+},
+{
+"sym": "SVATANTRA",
+"name": "Svatantra Microfin Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-16",
+"close": "2026-12-18",
+"band": {
+"lo": 104.0,
+"hi": 110.0
+},
+"status": "closed",
+"sub": {
+"qib": 5.06,
+"nii": 1.59,
+"bnii": 1.52,
+"snii": 1.73,
+"retail": 1.07,
+"emp": 1.26,
+"total": 2.31
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 136
+},
+{
+"sym": "SILLVERTON",
+"name": "Sillverton Industries Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-16",
+"close": "2026-12-18",
+"band": {
+"lo": 68.0,
+"hi": 72.0
+},
+"status": "closed",
+"sub": {
+"qib": 3.23,
+"nii": 16.18,
+"bnii": 17.55,
+"snii": 13.45,
+"retail": 6.09,
+"total": 7.48
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 208
+},
+{
+"sym": "ADD",
+"name": "Alps Digital Devices Limited",
+"series": "SME",
+"type": "Fresh Issue",
+"open": "2026-12-15",
+"close": "2026-12-17",
+"band": {
+"lo": 112.0,
+"hi": 118.0
+},
+"status": "closed",
+"lot": 1200
+},
+{
+"sym": "DASRA",
+"name": "Dasra Healthcare Limited",
+"series": "SME",
+"type": "Fresh Issue",
+"open": "2026-12-15",
+"close": "2026-12-17",
+"band": {
+"lo": 184.0,
+"hi": 194.0
+},
+"status": "closed",
+"lot": 600
+},
+{
+"sym": "ATOMBERG",
+"name": "Atomberg Technologies Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-11",
+"close": "2026-12-15",
+"band": {
+"lo": 120.0,
+"hi": 127.0
+},
+"status": "closed",
+"sub": {
+"qib": 143.61,
+"nii": 146.41,
+"bnii": 160.68,
+"snii": 117.88,
+"retail": 82.16,
+"emp": 22.68,
+"total": 132.55
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 118
+},
+{
+"sym": "PRISMOYO",
+"name": "Oravel Stays Limited",
+"series": "EQ",
+"type": "Fresh Issue",
+"open": "2026-12-11",
+"close": "2026-12-15",
+"band": {
+"lo": 12.0,
+"hi": 13.0
+},
+"status": "closed",
+"sub": {
+"qib": 1.58,
+"nii": 1.46,
+"bnii": 1.25,
+"snii": 1.88,
+"retail": 2.64,
+"emp": 13.11,
+"total": 1.74
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 1153
+},
+{
+"sym": "FIBE",
+"name": "Social Worth Technologies Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-10",
+"close": "2026-12-14",
+"band": {
+"lo": 170.0,
+"hi": 179.0
+},
+"status": "closed",
+"sub": {
+"qib": 7.37,
+"nii": 2.09,
+"bnii": 2.55,
+"snii": 1.19,
+"retail": 0.58,
+"emp": 1.84,
+"total": 2.79
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 83
+},
+{
+"sym": "LALBABA",
+"name": "Lalbaba Engineering Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-10",
+"close": "2026-12-14",
+"band": {
+"lo": 400.0,
+"hi": 422.0
+},
+"status": "closed",
+"sub": {
+"qib": 141.11,
+"nii": 67.08,
+"bnii": 73.58,
+"snii": 54.07,
+"retail": 16.04,
+"total": 62.71
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 35
+},
+{
+"sym": "VERITASFIN",
+"name": "Veritas Finance Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-09",
+"close": "2026-12-11",
+"band": {
+"lo": 333.0,
+"hi": 351.0
+},
+"status": "closed",
+"sub": {
+"qib": 3.07,
+"nii": 0.53,
+"bnii": 0.67,
+"snii": 0.26,
+"retail": 0.16,
+"total": 1.06
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 42
+},
+{
+"sym": "INCRDFIN",
+"name": "InCred Holdings Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-09",
+"close": "2026-12-11",
+"band": {
+"lo": 123.0,
+"hi": 130.0
+},
+"status": "closed",
+"sub": {
+"qib": 13.05,
+"nii": 1.77,
+"bnii": 1.84,
+"snii": 1.64,
+"retail": 0.88,
+"emp": 0.98,
+"total": 4.41
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 115
+},
+{
+"sym": "ACOL",
+"name": "Aditya Creative Ornaments Limited",
+"series": "SME",
+"type": "Fresh Issue",
+"open": "2026-12-09",
+"close": "2026-12-11",
+"band": {
+"lo": 101.0,
+"hi": 106.0
+},
+"status": "closed",
+"tries": 1,
+"lot": 1200
+},
+{
+"sym": "MEHTAHITEC",
+"name": "Mehta Hitech Industries Limited",
+"series": "EQ",
+"type": "Fresh Issue",
+"open": "2026-12-08",
+"close": "2026-12-10",
+"band": {
+"lo": 225.0,
+"hi": 240.0
+},
+"status": "closed",
+"sub": {
+"qib": 65.14,
+"nii": 227.9,
+"bnii": 270.35,
+"snii": 142.98,
+"retail": 35.21,
+"emp": 5.4,
+"total": 82.93
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 60
+},
+{
+"sym": "MILEGEARS",
+"name": "Milestone Gears Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-08",
+"close": "2026-12-10",
+"band": {
+"lo": 211.0,
+"hi": 222.0
+},
+"status": "closed",
+"sub": {
+"qib": 2.72,
+"nii": 0.29,
+"bnii": 0.21,
+"snii": 0.45,
+"retail": 0.33,
+"total": 1.01
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 67
+},
+{
+"sym": "GUJVICTORY",
+"name": "Gujarat Victory Forgings Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-07",
+"close": "2026-12-09",
+"band": {
+"lo": 142.0,
+"hi": 152.0
+},
+"status": "closed",
+"sub": {
+"qib": 1.45,
+"nii": 5.9,
+"bnii": 6.41,
+"snii": 4.89,
+"retail": 2.61,
+"total": 2.98
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 98
+},
+{
+"sym": "SFABTECH",
+"name": "Shreyas Fabtech Limited",
+"series": "SME",
+"type": "Fresh Issue",
+"open": "2026-12-07",
+"close": "2026-12-09",
+"band": {
+"lo": 66.0,
+"hi": 70.0
+},
+"status": "closed",
+"tries": 1,
+"lot": 2000
+},
+{
+"sym": "YOGIRAJ",
+"name": "Yogiraj Powertech Limited",
+"series": "SME",
+"type": "Fresh Issue",
+"open": "2026-12-07",
+"close": "2026-12-09",
+"band": {
+"lo": 81.0,
+"hi": 81.0
+},
+"status": "closed",
+"tries": 1,
+"lot": 1600
+},
+{
+"sym": "TMCINDIA",
+"name": "TMC Transformers (India) Limited",
+"series": "EQ",
+"type": "Fresh Issue",
+"open": "2026-12-04",
+"close": "2026-12-08",
+"band": {
+"lo": 611.0,
+"hi": 642.0
+},
+"status": "closed",
+"sub": {
+"qib": 1.88,
+"nii": 5.07,
+"bnii": 5.29,
+"snii": 4.63,
+"retail": 5.05,
+"emp": 2.37,
+"total": 3.32
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 23
+},
+{
+"sym": "TRAVELPLUS",
+"name": "Travelstack Tech Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-04",
+"close": "2026-12-08",
+"band": {
+"lo": 166.0,
+"hi": 175.0
+},
+"status": "closed",
+"sub": {
+"qib": 1.42,
+"nii": 0.12,
+"bnii": 0.09,
+"snii": 0.17,
+"retail": 0.82,
+"total": 0.96
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 85
+},
+{
+"sym": "INTEGRIS",
+"name": "Integris Medtech Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-04",
+"close": "2026-12-08",
+"band": {
+"lo": 450.0,
+"hi": 473.0
+},
+"status": "closed",
+"sub": {
+"qib": 1.53,
+"nii": 2.78,
+"bnii": 2.65,
+"snii": 3.04,
+"retail": 1.95,
+"total": 1.95
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 31
+},
+{
+"sym": "SBTAPES",
+"name": "Shree Balajee Tapes and Packaging Limited",
+"series": "SME",
+"type": "Fresh Issue",
+"open": "2026-12-04",
+"close": "2026-12-08",
+"band": {
+"lo": 114.0,
+"hi": 114.0
+},
+"status": "closed",
+"tries": 1,
+"lot": 1200
+},
+{
+"sym": "ENCUBE",
+"name": "Encube Ethicals Limited",
+"series": "EQ",
+"type": "Offer for Sale",
+"open": "2026-12-03",
+"close": "2026-12-07",
+"band": {
+"lo": 625.0,
+"hi": 657.0
+},
+"status": "closed",
+"sub": {
+"qib": 226.36,
+"nii": 63.06,
+"bnii": 73.84,
+"snii": 41.48,
+"retail": 7.98,
+"emp": 5.92,
+"total": 81.84
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 22
+},
+{
+"sym": "MONOMARK",
+"name": "Monomark Engineering (India) Limited",
+"series": "EQ",
+"type": "Fresh Issue",
+"open": "2026-12-02",
+"close": "2026-12-04",
+"band": {
+"lo": 60.0,
+"hi": 65.0
+},
+"status": "closed",
+"sub": {
+"qib": 133.27,
+"nii": 270.71,
+"bnii": 274.43,
+"snii": 263.26,
+"retail": 87.35,
+"total": 139.82
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 225
+},
+{
+"sym": "SWARA",
+"name": "Swara Baby Products Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-02",
+"close": "2026-12-04",
+"band": {
+"lo": 105.0,
+"hi": 111.0
+},
+"status": "closed",
+"sub": {
+"qib": 1.6,
+"nii": 0.31,
+"bnii": 0.32,
+"snii": 0.29,
+"retail": 0.28,
+"emp": 1.77,
+"total": 0.66
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 135
+},
+{
+"sym": "MATANGI",
+"name": "Matangi Rubber Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-01",
+"close": "2026-12-03",
+"band": {
+"lo": 163.0,
+"hi": 172.0
+},
+"status": "closed",
+"sub": {
+"qib": 166.19,
+"nii": 527.15,
+"bnii": 597.39,
+"snii": 386.69,
+"retail": 115.63,
+"total": 218.26
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 87
+},
+{
+"sym": "AJPACK",
+"name": "A J Packaging Limited",
+"series": "SME",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-12-01",
+"close": "2026-12-03",
+"band": {
+"lo": 175.0,
+"hi": 180.0
+},
+"status": "closed",
+"tries": 1,
+"lot": 800
+},
+{
+"sym": "AIRPRO",
+"name": "Airpro Technology India Limited",
+"series": "SME",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-11-27",
+"close": "2026-12-01",
+"band": {
+"lo": 99.0,
+"hi": 99.0
+},
+"status": "closed",
+"tries": 1,
+"lot": 1200
+},
+{
+"sym": "FOODLINK",
+"name": "Foodlink F&B Holdings (India) Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-11-26",
+"close": "2026-11-30",
+"band": {
+"lo": 181.0,
+"hi": 191.0
+},
+"status": "closed",
+"sub": {
+"qib": 1.78,
+"nii": 2.89,
+"bnii": 2.73,
+"snii": 3.22,
+"retail": 7.1,
+"total": 3.08
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 78
+},
+{
+"sym": "SHREESIDHI",
+"name": "Shree Siddhivinayak Greentech Industries Limited",
+"series": "SME",
+"type": "Fresh Issue",
+"open": "2026-11-25",
+"close": "2026-11-27",
+"band": {
+"lo": 130.0,
+"hi": 142.0
+},
+"status": "closed",
+"tries": 1,
+"lot": 1000
+},
+{
+"sym": "MAHACOAL",
+"name": "Mahanadi Coalfields Limited",
+"series": "EQ",
+"type": "Offer for Sale",
+"open": "2026-11-19",
+"close": "2026-11-23",
+"band": {
+"lo": 129.0,
+"hi": 136.0
+},
+"status": "closed",
+"sub": {
+"qib": 4.95,
+"nii": 0.66,
+"bnii": 0.62,
+"snii": 0.75,
+"retail": 0.46,
+"emp": 0.22,
+"sh": 0.56,
+"total": 1.52
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 110
+},
+{
+"sym": "WATRANA",
+"name": "Watrana Rentals Limited",
+"series": "SME",
+"type": "Fresh Issue",
+"open": "2026-11-19",
+"close": "2026-11-23",
+"band": {
+"lo": 232.0,
+"hi": 245.0
+},
+"status": "closed",
+"tries": 1,
+"lot": 600
+},
+{
+"sym": "CRYSTALCP",
+"name": "Crystal Crop Protection Limited",
+"series": "EQ",
+"type": "Offer for Sale + Fresh Issue",
+"open": "2026-11-18",
+"close": "2026-11-20",
+"band": {
+"lo": 259.0,
+"hi": 272.0
+},
+"status": "closed",
+"sub": {
+"qib": 15.47,
+"nii": 37.7,
+"bnii": 43.49,
+"snii": 26.11,
+"retail": 9.28,
+"emp": 8.22,
+"total": 17.07
+},
+"subAt": "2026-12-26T03:05+05:30",
+"subSrc": "NSE, bids on NSE and BSE combined",
+"final": true,
+"lot": 55
 }
 ]
 }
