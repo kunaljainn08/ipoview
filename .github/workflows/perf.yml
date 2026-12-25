@@ -1,0 +1,20 @@
+name: IPO performance data (temporary, branch only)
+on:
+  push:
+    branches: [ipo-perf]
+    paths: [".github/workflows/perf.yml"]
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -u perf/collect.py
+      - run: |
+          git config user.name "ipoview-bot"; git config user.email "ipoview-bot@users.noreply.github.com"
+          git add perf && git commit -qm "raw data (branch)" && git push
