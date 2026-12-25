@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-26T03:05+05:30",
+"checked": "2026-12-26T03:14+05:30",
 "source": "NSE public IPO pages",
 "past": "2026-12-26",
 "issues": [
@@ -320,15 +320,6 @@
 "hi": 120.0
 },
 "status": "closed",
-"sub": {
-"qib": 0.0,
-"nii": 0.0,
-"bnii": 0.0,
-"snii": 0.0,
-"total": 0.0
-},
-"subAt": "2026-12-20T13:03+05:30",
-"subSrc": "NSE, bids on NSE and BSE combined",
 "lot": 1200
 },
 {
@@ -576,7 +567,7 @@
 "hi": 106.0
 },
 "status": "closed",
-"tries": 1,
+"tries": 2,
 "lot": 1200
 },
 {
@@ -667,7 +658,7 @@
 "hi": 70.0
 },
 "status": "closed",
-"tries": 1,
+"tries": 2,
 "lot": 2000
 },
 {
@@ -682,7 +673,7 @@
 "hi": 81.0
 },
 "status": "closed",
-"tries": 1,
+"tries": 2,
 "lot": 1600
 },
 {
@@ -773,7 +764,7 @@
 "hi": 114.0
 },
 "status": "closed",
-"tries": 1,
+"tries": 2,
 "lot": 1200
 },
 {
@@ -890,7 +881,7 @@
 "hi": 180.0
 },
 "status": "closed",
-"tries": 1,
+"tries": 2,
 "lot": 800
 },
 {
@@ -905,7 +896,7 @@
 "hi": 99.0
 },
 "status": "closed",
-"tries": 1,
+"tries": 2,
 "lot": 1200
 },
 {
@@ -945,7 +936,7 @@
 "hi": 142.0
 },
 "status": "closed",
-"tries": 1,
+"tries": 2,
 "lot": 1000
 },
 {
@@ -987,7 +978,7 @@
 "hi": 245.0
 },
 "status": "closed",
-"tries": 1,
+"tries": 2,
 "lot": 600
 },
 {

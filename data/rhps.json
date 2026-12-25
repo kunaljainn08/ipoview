@@ -1,5 +1,5 @@
 {
-"updated": "2026-12-26T03:10+05:30",
+"updated": "2026-12-26T03:14+05:30",
 "source": "https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=11",
 "items": [
 {
@@ -16,8 +16,8 @@
 "title": "Oswal Cables Limited- RHP Oswal Cables Limited - Red Abridged Prospectus",
 "company": "Oswal Cables Limited",
 "page": "https://www.sebi.gov.in/filings/public-issues/dec-2026/oswal-cables-limited-rhp_106412.html",
-"pdf": null,
-"id": null,
+"pdf": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797933083646.PDF",
+"id": "1797933083646",
 "kind": "rhp"
 },
 {
@@ -52,8 +52,8 @@
 "title": "Anjali LabTech Limited - RHP Anjali LabTech Limited - Abridged Prospectus",
 "company": "Anjali LabTech Limited",
 "page": "https://www.sebi.gov.in/filings/public-issues/dec-2026/anjali-labtech-limited-rhp_106285.html",
-"pdf": null,
-"id": null,
+"pdf": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797332001156.PDF",
+"id": "1797332001156",
 "kind": "rhp"
 },
 {
@@ -160,8 +160,8 @@
 "title": "Oravel Stays Limited - RHP Oravel Stays Limited - Abridged Prospectus",
 "company": "Oravel Stays Limited",
 "page": "https://www.sebi.gov.in/filings/public-issues/dec-2026/oravel-stays-limited-rhp_106105.html",
-"pdf": null,
-"id": null,
+"pdf": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796628228140.PDF",
+"id": "1796628228140",
 "kind": "rhp"
 },
 {
@@ -223,10 +223,9 @@
 "title": "Integris Medtech Limited - RHP Integris Medtech Limited - Abridged Prospectus",
 "company": "Integris Medtech Limited",
 "page": "https://www.sebi.gov.in/filings/public-issues/nov-2026/integris-medtech-limited-rhp_98912.html",
-"pdf": null,
-"id": null,
-"kind": "rhp",
-"tries": 1
+"pdf": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796106339237.PDF",
+"id": "1796106339237",
+"kind": "rhp"
 },
 {
 "date": "Nov 28, 2026",
@@ -305,20 +304,18 @@
 "title": "SFC Environmental Technologies Ltd.- RHP SFC Environmental Technologies Ltd. - Abridged Prospectus",
 "company": "SFC Environmental Technologies Ltd.",
 "page": "https://www.sebi.gov.in/filings/public-issues/oct-2026/sfc-environmental-technologies-ltd-rhp_105380.html",
-"pdf": null,
-"id": null,
-"kind": "rhp",
-"tries": 1
+"pdf": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792670149542.PDF",
+"id": "1792670149542",
+"kind": "rhp"
 },
 {
 "date": "Oct 21, 2026",
 "title": "BOMBAY COATED AND SPECIAL STEELS LIMITED- RHP BOMBAY COATED AND SPECIAL STEELS LIMITED - Abridged Prospectus",
 "company": "BOMBAY COATED AND SPECIAL STEELS LIMITED",
 "page": "https://www.sebi.gov.in/filings/public-issues/oct-2026/bombay-coated-and-special-steels-limited-rhp_105447.html",
-"pdf": null,
-"id": null,
-"kind": "rhp",
-"tries": 1
+"pdf": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1793079406414.PDF",
+"id": "1793079406414",
+"kind": "rhp"
 },
 {
 "date": "Oct 19, 2026",
@@ -343,10 +340,9 @@
 "title": "Paras Healthcare Limited – RHP Paras Healthcare Limited - Abridged Prospectus",
 "company": "Paras Healthcare Limited",
 "page": "https://www.sebi.gov.in/filings/public-issues/oct-2026/paras-healthcare-limited-rhp_105284.html",
-"pdf": null,
-"id": null,
-"kind": "rhp",
-"tries": 1
+"pdf": "https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792057816601.PDF",
+"id": "1792057816601",
+"kind": "rhp"
 },
 {
 "date": "Oct 15, 2026",

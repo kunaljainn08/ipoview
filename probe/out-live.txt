@@ -2,64 +2,32 @@ OSWALCABLE upcoming {'lo': 100.0, 'hi': 106.0} None
 SFIL upcoming {'lo': 52.0, 'hi': 57.0} None
 TRANSLINE upcoming {'lo': 252.0, 'hi': 265.0} None
 CONCEPTIA upcoming {'lo': 77.0, 'hi': 81.0} None
-KBUILD closed {'lo': 129.0, 'hi': 136.0} {'qib': 1.9, 'nii': 10.03, 'bnii': 7.95, 'snii': 14.2, 'retail': 7.65, 'total': 6.52} final
-SDE closed {'lo': 93.0, 'hi': 98.0} {'qib': 1.4, 'nii': 1.73, 'bnii': 1.35, 'snii': 2.49, 'retail': 2.81, 'emp': 3.67, 'total': 1.74} final
-SUPREET closed {'lo': 134.0, 'hi': 142.0} {'qib': 27.38, 'nii': 118.52, 'bnii': 141.46, 'snii': 72.63, 'retail': 18.94, 'total': 42.69} final
 ECOFUEL closed {'lo': 102.0, 'hi': 108.0} {'total': 3.75} 
-ANJALILAB closed {'lo': 512.0, 'hi': 539.0} {'qib': 226.58, 'nii': 121.03, 'bnii': 127.28, 'snii': 108.53, 'retail': 25.2, 'total': 103.27} final
-NDRINVIT closed {'lo': 144.0, 'hi': 145.0} {'total': 1.29} final
-APPLCONTNR closed {'lo': 774.0, 'hi': 819.0} {'qib': 12.43, 'nii': 11.86, 'bnii': 12.17, 'snii': 11.23, 'retail': 4.91, 'total': 8.55} final
-CARLINDIA closed {'lo': 404.0, 'hi': 425.0} {'qib': 178.0, 'nii': 46.58, 'bnii': 53.71, 'snii': 32.31, 'retail': 7.84, 'total': 64.76} final
-HOTELPOLO closed {'lo': 255.0, 'hi': 268.0} {'qib': 2.14, 'nii': 1.48, 'bnii': 2.11, 'snii': 0.22, 'retail': 0.35, 'total': 1.09} final
-UJINPHARMA closed {'lo': 145.0, 'hi': 153.0} {'qib': 14.38, 'nii': 16.35, 'bnii': 16.92, 'snii': 15.22, 'retail': 4.16, 'total': 9.69} final
-HARITIND closed {'lo': 114.0, 'hi': 120.0} {'qib': 0.0, 'nii': 0.0, 'bnii': 0.0, 'snii': 0.0, 'total': 0.0} 
-SVATANTRA closed {'lo': 104.0, 'hi': 110.0} {'qib': 5.06, 'nii': 1.59, 'bnii': 1.52, 'snii': 1.73, 'retail': 1.07, 'emp': 1.26, 'total': 2.31} final
-SILLVERTON closed {'lo': 68.0, 'hi': 72.0} {'qib': 3.23, 'nii': 16.18, 'bnii': 17.55, 'snii': 13.45, 'retail': 6.09, 'total': 7.48} final
+HARITIND closed {'lo': 114.0, 'hi': 120.0} None 
 ADD closed {'lo': 112.0, 'hi': 118.0} None 
 DASRA closed {'lo': 184.0, 'hi': 194.0} None 
-ATOMBERG closed {'lo': 120.0, 'hi': 127.0} {'qib': 143.61, 'nii': 146.41, 'bnii': 160.68, 'snii': 117.88, 'retail': 82.16, 'emp': 22.68, 'total': 132.55} final
-PRISMOYO closed {'lo': 12.0, 'hi': 13.0} {'qib': 1.58, 'nii': 1.46, 'bnii': 1.25, 'snii': 1.88, 'retail': 2.64, 'emp': 13.11, 'total': 1.74} final
-FIBE closed {'lo': 170.0, 'hi': 179.0} {'qib': 7.37, 'nii': 2.09, 'bnii': 2.55, 'snii': 1.19, 'retail': 0.58, 'emp': 1.84, 'total': 2.79} final
-LALBABA closed {'lo': 400.0, 'hi': 422.0} {'qib': 141.11, 'nii': 67.08, 'bnii': 73.58, 'snii': 54.07, 'retail': 16.04, 'total': 62.71} final
-VERITASFIN closed {'lo': 333.0, 'hi': 351.0} {'qib': 3.07, 'nii': 0.53, 'bnii': 0.67, 'snii': 0.26, 'retail': 0.16, 'total': 1.06} final
-INCRDFIN closed {'lo': 123.0, 'hi': 130.0} {'qib': 13.05, 'nii': 1.77, 'bnii': 1.84, 'snii': 1.64, 'retail': 0.88, 'emp': 0.98, 'total': 4.41} final
 ACOL closed {'lo': 101.0, 'hi': 106.0} None 
-MEHTAHITEC closed {'lo': 225.0, 'hi': 240.0} {'qib': 65.14, 'nii': 227.9, 'bnii': 270.35, 'snii': 142.98, 'retail': 35.21, 'emp': 5.4, 'total': 82.93} final
-MILEGEARS closed {'lo': 211.0, 'hi': 222.0} {'qib': 2.72, 'nii': 0.29, 'bnii': 0.21, 'snii': 0.45, 'retail': 0.33, 'total': 1.01} final
-GUJVICTORY closed {'lo': 142.0, 'hi': 152.0} {'qib': 1.45, 'nii': 5.9, 'bnii': 6.41, 'snii': 4.89, 'retail': 2.61, 'total': 2.98} final
 SFABTECH closed {'lo': 66.0, 'hi': 70.0} None 
 YOGIRAJ closed {'lo': 81.0, 'hi': 81.0} None 
-TMCINDIA closed {'lo': 611.0, 'hi': 642.0} {'qib': 1.88, 'nii': 5.07, 'bnii': 5.29, 'snii': 4.63, 'retail': 5.05, 'emp': 2.37, 'total': 3.32} final
-TRAVELPLUS closed {'lo': 166.0, 'hi': 175.0} {'qib': 1.42, 'nii': 0.12, 'bnii': 0.09, 'snii': 0.17, 'retail': 0.82, 'total': 0.96} final
-INTEGRIS closed {'lo': 450.0, 'hi': 473.0} {'qib': 1.53, 'nii': 2.78, 'bnii': 2.65, 'snii': 3.04, 'retail': 1.95, 'total': 1.95} final
 SBTAPES closed {'lo': 114.0, 'hi': 114.0} None 
-ENCUBE closed {'lo': 625.0, 'hi': 657.0} {'qib': 226.36, 'nii': 63.06, 'bnii': 73.84, 'snii': 41.48, 'retail': 7.98, 'emp': 5.92, 'total': 81.84} final
-MONOMARK closed {'lo': 60.0, 'hi': 65.0} {'qib': 133.27, 'nii': 270.71, 'bnii': 274.43, 'snii': 263.26, 'retail': 87.35, 'total': 139.82} final
-SWARA closed {'lo': 105.0, 'hi': 111.0} {'qib': 1.6, 'nii': 0.31, 'bnii': 0.32, 'snii': 0.29, 'retail': 0.28, 'emp': 1.77, 'total': 0.66} final
-MATANGI closed {'lo': 163.0, 'hi': 172.0} {'qib': 166.19, 'nii': 527.15, 'bnii': 597.39, 'snii': 386.69, 'retail': 115.63, 'total': 218.26} final
 AJPACK closed {'lo': 175.0, 'hi': 180.0} None 
 AIRPRO closed {'lo': 99.0, 'hi': 99.0} None 
-FOODLINK closed {'lo': 181.0, 'hi': 191.0} {'qib': 1.78, 'nii': 2.89, 'bnii': 2.73, 'snii': 3.22, 'retail': 7.1, 'total': 3.08} final
 SHREESIDHI closed {'lo': 130.0, 'hi': 142.0} None 
-MAHACOAL closed {'lo': 129.0, 'hi': 136.0} {'qib': 4.95, 'nii': 0.66, 'bnii': 0.62, 'snii': 0.75, 'retail': 0.46, 'emp': 0.22, 'sh': 0.56, 'total': 1.52} final
 WATRANA closed {'lo': 232.0, 'hi': 245.0} None 
-CRYSTALCP closed {'lo': 259.0, 'hi': 272.0} {'qib': 15.47, 'nii': 37.7, 'bnii': 43.49, 'snii': 26.11, 'retail': 9.28, 'emp': 8.22, 'total': 17.07} final
-SEBI: 24 new RHP filings listed (59 in total)
-59 without pdf [('Dec 21, 2026', 'Oswal Cables Limited', 'https://www.sebi.gov.in/filings/public-issues/dec-2026/oswal-cables-limited-rhp_106412.html'), ('Dec 15, 2026', 'Anjali LabTech Limited', 'https://www.sebi.gov.in/filings/public-issues/dec-2026/anjali-labtech-limited-rhp_106285.html'), ('Dec 06, 2026', 'Oravel Stays Limited', 'https://www.sebi.gov.in/filings/public-issues/dec-2026/oravel-stays-limited-rhp_106105.html'), ('Nov 28, 2026', 'Integris Medtech Limited', 'https://www.sebi.gov.in/filings/public-issues/nov-2026/integris-medtech-limited-rhp_98912.html'), ('Oct 22, 2026', 'SFC Environmental Technologies Ltd.', 'https://www.sebi.gov.in/filings/public-issues/oct-2026/sfc-environmental-technologies-ltd-rhp_105380.html'), ('Oct 21, 2026', 'BOMBAY COATED AND SPECIAL STEELS LIMITED', 'https://www.sebi.gov.in/filings/public-issues/oct-2026/bombay-coated-and-special-steels-limited-rhp_105447.html'), ('Oct 15, 2026', 'Paras Healthcare Limited', 'https://www.sebi.gov.in/filings/public-issues/oct-2026/paras-healthcare-limited-rhp_105284.html')]
+SEBI: 0 new RHP filings listed (59 in total)
+59 without pdf []
 Dec 23, 2026 Shriram Food Industry Limited rhp https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1798007452585.pdf
-Dec 21, 2026 Oswal Cables Limited rhp None
+Dec 21, 2026 Oswal Cables Limited rhp https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797933083646.PDF
 Dec 16, 2026 Sagar Defence Engineering Limite rhp https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797484057446.pdf
 Dec 16, 2026 Krishna Buildspace Limited rhp https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797404463504.pdf
 Dec 16, 2026 Supreet Chemicals Limited rhp https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797404225618.pdf
-Dec 15, 2026 Anjali LabTech Limited rhp None
+Dec 15, 2026 Anjali LabTech Limited rhp https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797332001156.PDF
 Dec 14, 2026 Carlsberg India Limited rhp https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797245667057.pdf
 Dec 14, 2026 Hotel Polo Towers Limited rhp https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797232909370.pdf
 Dec 11, 2026 UJIN PHARMA LIMITED rhp https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797245465831.pdf
 Dec 11, 2026 Atomberg Technologies Limited addendum https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797222052386.pdf
 Dec 11, 2026 Sillverton Industries Limited rhp https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796988474377.pdf
 Dec 11, 2026 APPL Containers Limited rhp https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796980920845.pdf
-https://www.sebi.gov.in/filings/public-issues/dec-2026/oswal-cables-limited-rhp_106412.html 9102 ['iframe src=\'../../../web/?file=https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797933083646.PDF\' width=\'100%\' style=\'max-height:90%; height:600px;\' title="Oswal Cables Limited- RHP  <br'] ['<iframe src=\'../../../web/?file=https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797933083646.PDF\' width=\'100%\' style=\'max-height:90%; height:600px;\' title="Oswal Cables Limited- RHP  <br>']
-https://www.sebi.gov.in/filings/public-issues/dec-2026/anjali-labtech-limited-rhp_106285.html 8997 ['iframe src=\'../../../web/?file=https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797332001156.PDF\' width=\'100%\' style=\'max-height:90%; height:600px;\' title="Anjali LabTech Limited - RHP <br'] ['<iframe src=\'../../../web/?file=https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797332001156.PDF\' width=\'100%\' style=\'max-height:90%; height:600px;\' title="Anjali LabTech Limited - RHP <br>']
 NSE bhavcopy 20261225: not available (HTTPError)
 NSE bhavcopy 20261225: a holiday, the file repeats the prices of 2026-12-24
 BSE bhavcopy 20261225: not available (AttributeError)
