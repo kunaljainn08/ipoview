@@ -21,7 +21,7 @@ START = "2025-04-01"
 SHARES = ("EQ", "BE", "BZ", "SM", "ST", "SZ")
 COLS = ["sym", "name", "board", "listed", "issue", "open", "close", "adj", "ind", "pe", "ipe", "isin", "m1", "m3", "m6", "y1", "sh", "last"]
 SPANS = (("m1", 30), ("m3", 91), ("m6", 182), ("y1", 365))
-QCOLS = ["end", "m", "rev", "ebitda", "pbt", "pbe", "pat", "filed", "revP", "patP", "url"]
+QCOLS = ["end", "m", "rev", "ebitda", "pbt", "pbe", "pat", "filed", "revP", "patP", "url", "oi"]
 KEEP_Q = 6      # results kept per company: enough to hold the same quarter of the year before
 
 
@@ -439,9 +439,10 @@ def parse_period(blob, end):
               "ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates", "ProfitLossAfterTaxAndExtraordinaryItems",
               "ProfitLossAfterTaxBeforeExtraordinaryItems")
     fin, dep, oi = num("FinanceCosts"), num("DepreciationDepletionAndAmortisationExpense", "DepreciationAndAmortisationExpense"), num("OtherIncome")
+    # EBITDA is without other income, which is kept beside it: some RHPs count it in, and the two have to be compared alike
     ebitda = None if bank or pbe is None or fin is None or dep is None or rev is None else pbe + fin + dep - (oi or 0)
     cr = lambda v: None if v is None else round(v / 1e7, 2)  # noqa: E731
-    return {"m": round((c["e"] - c["s"]).days / 30.4), "rev": cr(rev), "ebitda": cr(ebitda), "pbt": cr(pbt), "pbe": cr(pbe), "pat": cr(pat)}
+    return {"m": round((c["e"] - c["s"]).days / 30.4), "rev": cr(rev), "ebitda": cr(ebitda), "pbt": cr(pbt), "pbe": cr(pbe), "pat": cr(pat), "oi": cr(oi)}
 
 
 def pick_periods(entries):
@@ -524,7 +525,7 @@ def results(cli, rows, bench, budget, today):
         for p in per[:KEEP_Q]:
             e, when = p["end"].isoformat(), p["when"].date().isoformat()
             q = old.get(e)
-            if not q or q["filed"] != when:
+            if not q or q["filed"] != when or "oi" not in q:
                 try:
                     x = parse_period(cli.get(p["xbrl"], referer=NSE, tries=2), p["end"])
                     if "NBFC" in p["xbrl"].upper():      # interest is a lender's main cost: EBITDA says nothing about it

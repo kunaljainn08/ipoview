@@ -7,15 +7,20 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python probe/bse_try.py 2>&1 | tee probe/out-try.txt
+      - env:
+          IPOS_BUDGET: "600"
+          QTR_BUDGET: "2400"
+        run: python scripts/build_ipos.py 2>&1 | tee probe/out-ipos.txt
       - if: always()
         run: |
+          cp data/ipos.json data/qtr.json probe/
+          git checkout -q -- data; git clean -fdq data
           git config user.name probe; git config user.email probe@users.noreply.github.com
-          git checkout -q -- data; git add probe; git commit -q -m "probe output try" || true
+          git add probe; git commit -q -m "probe output oi" || true
           for i in 1 2 3; do git pull -q --rebase origin v49-probe && git push -q && break; sleep 5; done
