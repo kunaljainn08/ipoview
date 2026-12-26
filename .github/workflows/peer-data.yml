@@ -24,8 +24,9 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    # at most 35 minutes of company checks, 10 of re-reading, 5 of industry look-ups, and the price files
-    timeout-minutes: 75
+    # at most 35 minutes of company checks, 10 of re-reading, 5 of industry look-ups, 17 of new listings and their results,
+    # and the price files
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,6 +42,12 @@ jobs:
         env:
           INDUSTRY_BUDGET: "300"
         run: python scripts/build_bench.py
+      - name: IPO record (new listings, returns since listing, splits) and the results each has filed
+        continue-on-error: true
+        env:
+          IPOS_BUDGET: "420"
+          QTR_BUDGET: "600"
+        run: python scripts/build_ipos.py
       - name: Commit changes
         run: |
           git config user.name "ipoview-bot"

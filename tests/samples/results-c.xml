@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xbrli:xbrl xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:in-bse-fin="http://www.bseindia.com/xbrl/fin/2020-03-31/in-bse-fin" xmlns:xbrldi="http://xbrl.org/2006/xbrldi" xmlns:iso4217="http://www.xbrl.org/2003/iso4217">
+<xbrli:context id="OneD"><xbrli:entity><xbrli:identifier scheme="http://www.bseindia.com">500000</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>2026-01-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="FourD"><xbrli:entity><xbrli:identifier scheme="http://www.bseindia.com">500000</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="FiveD"><xbrli:entity><xbrli:identifier scheme="http://www.bseindia.com">500000</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:startDate>2024-04-01</xbrli:startDate><xbrli:endDate>2025-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:context id="OneI"><xbrli:entity><xbrli:identifier scheme="http://www.bseindia.com">500000</xbrli:identifier></xbrli:entity><xbrli:period><xbrli:instant>2026-03-31</xbrli:instant></xbrli:period></xbrli:context>
+<xbrli:context id="SegD"><xbrli:entity><xbrli:identifier scheme="http://www.bseindia.com">500000</xbrli:identifier><xbrli:segment><xbrldi:explicitMember dimension="in-bse-fin:SegmentsAxis">in-bse-fin:Seg1</xbrldi:explicitMember></xbrli:segment></xbrli:entity><xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2026-03-31</xbrli:endDate></xbrli:period></xbrli:context>
+<xbrli:unit id="INR"><xbrli:measure>iso4217:INR</xbrli:measure></xbrli:unit>
+<in-bse-fin:NameOfTheCompany contextRef="OneD">EXAMPLE HOME PRODUCTS LIMITED</in-bse-fin:NameOfTheCompany>
+<in-bse-fin:Symbol contextRef="OneD">EXHOME</in-bse-fin:Symbol>
+<in-bse-fin:NatureOfReportStandaloneConsolidated contextRef="OneD">Consolidated</in-bse-fin:NatureOfReportStandaloneConsolidated>
+<in-bse-fin:RevenueFromOperations contextRef="OneD" unitRef="INR" decimals="-5">8120000000</in-bse-fin:RevenueFromOperations>
+<in-bse-fin:RevenueFromOperations contextRef="FourD" unitRef="INR" decimals="-5">31250000000</in-bse-fin:RevenueFromOperations>
+<in-bse-fin:RevenueFromOperations contextRef="FiveD" unitRef="INR" decimals="-5">28400000000</in-bse-fin:RevenueFromOperations>
+<in-bse-fin:RevenueFromOperations contextRef="SegD" unitRef="INR" decimals="-5">20000000000</in-bse-fin:RevenueFromOperations>
+<in-bse-fin:OtherIncome contextRef="FourD" unitRef="INR" decimals="-5">350000000</in-bse-fin:OtherIncome>
+<in-bse-fin:FinanceCosts contextRef="FourD" unitRef="INR" decimals="-5">210000000</in-bse-fin:FinanceCosts>
+<in-bse-fin:DepreciationDepletionAndAmortisationExpense contextRef="FourD" unitRef="INR" decimals="-5">640000000</in-bse-fin:DepreciationDepletionAndAmortisationExpense>
+<in-bse-fin:ProfitBeforeExceptionalItemsAndTax contextRef="FourD" unitRef="INR" decimals="-5">2980000000</in-bse-fin:ProfitBeforeExceptionalItemsAndTax>
+<in-bse-fin:ProfitBeforeTax contextRef="FourD" unitRef="INR" decimals="-5">2980000000</in-bse-fin:ProfitBeforeTax>
+<in-bse-fin:ProfitLossForPeriod contextRef="FourD" unitRef="INR" decimals="-5">2230000000</in-bse-fin:ProfitLossForPeriod>
+<in-bse-fin:DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations contextRef="FourD" unitRef="INRPerShare" decimals="2">35.68</in-bse-fin:DilutedEarningsLossPerShareFromContinuingAndDiscontinuedOperations>
+<in-bse-fin:PaidUpValueOfEquityShareCapital contextRef="FourD" unitRef="INR" decimals="-5">625000000</in-bse-fin:PaidUpValueOfEquityShareCapital>
+<in-bse-fin:FaceValueOfEquityShareCapital contextRef="FourD" unitRef="INR" decimals="0">10</in-bse-fin:FaceValueOfEquityShareCapital>
+<in-bse-fin:OtherEquity contextRef="OneI" unitRef="INR" decimals="-5">14800000000</in-bse-fin:OtherEquity>
+<in-bse-fin:BorrowingsNoncurrent contextRef="OneI" unitRef="INR" decimals="-5">900000000</in-bse-fin:BorrowingsNoncurrent>
+<in-bse-fin:BorrowingsCurrent contextRef="OneI" unitRef="INR" decimals="-5">1300000000</in-bse-fin:BorrowingsCurrent>
+</xbrli:xbrl>
