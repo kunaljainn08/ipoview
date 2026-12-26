@@ -265,15 +265,23 @@ def market(cli, months=60):
 
 
 # ---------------------------------------------------------------- BSE SME: names and closing prices
+def bse_new(series, code, isin):
+    """A share BSE listed after April 2025: scrip codes run in order, and 5443xx was the last block before it."""
+    return series in ("A", "B", "T", "X", "XT") and code.isdigit() and 544370 <= int(code) < 700000 and isin.startswith("INE")
+
+
 def bse_sme(cli, first_days=30):
-    """BSE's daily price file lists only companies that traded that day, so each company's latest close is kept with its date."""
+    """BSE's daily price file lists only companies that traded that day, so each company's latest close is kept with its date.
+    Kept too: companies newly listed on BSE's main board alone (NSE itself is one), the first day of every new listing ("first": day,
+    open, close) and the day a price moved by more than the daily limit allows, which means a split or a bonus ("act")."""
     st = load("bse-sme.json", {"co": {}})
-    co = st.setdefault("co", {})
+    co, main, first, act = (st.setdefault(k, {}) for k in ("co", "main", "first", "act"))
+    on_nse = {v.get("isin") for v in (load("prices.json", {}).get("prices") or {}).values()}
     have = st.get("date", "")
     days = 0
-    for d in weekdays_back(first_days if not co else 6):
+    for d in sorted(weekdays_back(first_days if not co else 6)):        # oldest first, so that a first day is the first day
         if have and d.isoformat() <= have:
-            break
+            continue
         url = f"{BSE}download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_{d.strftime('%Y%m%d')}_F_0000.CSV"
         try:
             blob = cli.get(url, referer=BSE, tries=1)
@@ -285,25 +293,31 @@ def bse_sme(cli, first_days=30):
             continue
         n, day = 0, file_day(rows, d).isoformat()
         for r in rows:
-            if r.get("SctySrs") not in ("M", "MT", "MS") or r.get("FinInstrmTp") != "STK":
+            ser, code, isin = r.get("SctySrs"), r.get("FinInstrmId") or "", r.get("ISIN", "")
+            sme, c = ser in ("M", "MT", "MS"), fnum(r.get("ClsPric"))
+            if r.get("FinInstrmTp") != "STK" or not c or not code or not (sme or code in main or bse_new(ser, code, isin) and isin not in on_nse):
                 continue
-            c = fnum(r.get("ClsPric"))
-            code = r.get("FinInstrmId")
-            if not c or not code:
-                continue
-            old = co.get(code)
+            box = co if sme or code in co else main
+            old = box.get(code)
             if old and old[3] >= day:
                 continue
-            co[code] = [re.sub(r"\s+", " ", r.get("FinInstrmNm", "")).strip(), r.get("ISIN", ""), c, day, r.get("TckrSymb", "")]
+            pc = fnum(r.get("PrvsClsgPric"))                                # 0 on the first day, so a missed file can't pass for one
+            if not old and not pc and bse_new("B", code, isin):
+                first[code] = [day, fnum(r.get("OpnPric")), c]
+            if old and pc and not 0.78 < c / pc < 1.28:
+                act[code] = day
+            box[code] = [re.sub(r"\s+", " ", r.get("FinInstrmNm", "")).strip(), isin, c, day, r.get("TckrSymb", "")]
             n += 1
         if n:
             days += 1
             st["date"] = max(st.get("date", ""), day)
         time.sleep(0.5)
-    st["source"] = "BSE daily equity price file (groups M, MT and MS)"
+    for code in [k for k, v in main.items() if v[1] in on_nse]:      # listed on both: NSE's file has it
+        main.pop(code), first.pop(code, None), act.pop(code, None)
+    st["source"] = "BSE daily equity price file (groups M, MT and MS, and new main-board listings that are not on NSE)"
     st["cols"] = ["name", "isin", "close", "date", "symbol"]
     save("bse-sme.json", st)
-    log(f"BSE SME: {len(co)} companies with prices ({days} price files read)")
+    log(f"BSE SME: {len(co)} companies with prices ({days} price files read); on BSE's main board alone: {len(main)}")
     return st
 
 

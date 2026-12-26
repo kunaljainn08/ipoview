@@ -15,7 +15,7 @@ IPOView peer data fetcher (runs on GitHub Actions; standard library only).
 Nothing is estimated: figures are read exactly as filed. If a download fails,
 the previous figures are kept and the failure is logged.
 """
-import csv, datetime as dt, gzip, http.cookiejar, io, json, os, re, sys, time, urllib.parse, urllib.request, zipfile
+import csv, datetime as dt, gzip, html, http.cookiejar, io, json, os, re, sys, time, urllib.parse, urllib.request, zipfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DATA = os.path.join(ROOT, "data")
@@ -674,15 +674,15 @@ def universe(cli, prices):
 SEBI = "https://www.sebi.gov.in"
 
 
-def sebi_rows(html):
+def sebi_rows(doc):
     rows = []
-    for r in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S):
+    for r in re.findall(r"<tr[^>]*>(.*?)</tr>", doc, re.S):
         tds = re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)
         href = re.search(r'href=["\'](https://www\.sebi\.gov\.in/[^"\']+)["\']', r)
         if len(tds) < 2 or not href:
             continue
         date = re.sub(r"<[^>]+>", "", tds[0]).strip()
-        title = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", tds[1])).strip()
+        title = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", tds[1]))).strip()   # "F&amp;B", "Investor&#39;s"
         rows.append({"date": date, "title": title, "page": href.group(1)})
     return rows
 
