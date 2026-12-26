@@ -22,4 +22,21 @@ published, every RHP in the set is read again and every figure must match its ke
 | encube | Encube Ethicals | pure offer for sale, six-month stub columns |
 | tmc | TMC Transformers | peer table with wrapped basis column |
 
+`facts.json` holds what else was checked by hand for 19 offer documents (Carlsberg India and Supreet Chemicals in full): bidding, allotment
+and listing dates against NSE's own list, the size of the issue, promoters before and after it, the newest months, one-time items, customers,
+suppliers, exports and capacity by period, contingent liabilities and the serious warnings. `check_facts.py` loads each RHP in the page and
+compares. It then reads the finished PDF note of each company and fails on empty or broken values, words split by the PDF, a sentence
+printed twice and, for a share that has listed, any page that still values it at the issue price or talks about bidding. `note` and
+`never` in `facts.json` are words a note must, or must not, print: each stands for a mistake that was once made. Last, every IPO in
+`data/ipos.json` has to find its own share by name, and nothing at all when it is taken out as if it had not listed yet; the made-up
+results and price files in `samples/` have to be read as a visitor uploads them; a result filed after listing has to be marked on the
+RHP's own definition of EBITDA; and no two functions may share a name:
+
+    python3 tests/check_facts.py FOLDER_WITH_RHP_PDFS [names]
+
+`test_jobs.py` checks the data jobs without the internet: NSE's and BSE's price files, results filed as XBRL, splits, bonus and rights
+issues, SEBI's list of RHPs, live subscription and the BSE listings:
+
+    python3 tests/test_jobs.py
+
 The RHP PDFs themselves are not stored here (they are large); they are on SEBI's website.

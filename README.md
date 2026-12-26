@@ -6,20 +6,16 @@ IPOView helps you read an Indian IPO offer document (RHP, DRHP or prospectus) in
 
 ## What it does
 
-- **One-step report:** upload the RHP or DRHP (and, optionally, the anchor allocation file). IPOView reads the issue details, the restated financials (converted from ₹ million or ₹ lakh to ₹ crore), the pre-issue share count, promoter holding, listed peers, risk factors and red flags, then opens a ready 6-page IPO note in the Report tab with a checklist of anything that still needs your input.
+Upload the RHP or DRHP. IPOView reads it, fills every tab, and builds the IPO note as a PDF. Each figure links to the page it came from.
 
-- **Overview:** detects the company name, document type, listing, fresh issue, offer for sale, price band, lot size, bid open/close and anchor dates, face value, lead managers, registrar, promoters and use of proceeds, each linked to its page.
-- **Sections & search:** maps the standard SEBI ICDR sections with page ranges and lets you search the whole document.
-- **Risk factors:** lists the numbered risk factors, groups them by theme, and lets you star the ones that matter.
-- **Red flags:** scans for terms such as pledged shares, qualified audit opinions, regulatory actions and loan defaults, and separates real mentions from routine “none” disclosures.
-- **Workbench:** you enter the restated financials, offer details and listed peers; it calculates growth, margins, ROE, ROCE, leverage, cash conversion, receivable days and valuation (P/E, EV/EBITDA, P/B, market cap/sales, premium to peers).
-- **Competitive:** compares the IPO with its listed peers on revenue, growth, margins, ROE, ROCE, leverage, P/E, EV/EBITDA and market cap, plus custom KPIs. Peers from the RHP’s basis for offer price table are imported automatically where possible. Includes a radar chart, rankings and award stickers.
-- **Market Pulse:** enter the grey market premium (GMP), lot size and subscription (or paste an IPO page to auto-fill). Shows a GMP thermometer, estimated listing price, gain per lot and retail allotment odds, with quick links to IPO Premium, Investorgain and Chittorgarh.
-- **Anchor Book:** upload the anchor allocation document (PDF, CSV or Excel) or paste the table. IPOView lists every anchor investor, classifies them (domestic mutual funds, insurers, sovereigns and pension funds, FPIs, AIFs), and shows the long-only share, top-5 concentration, marquee names, the 30-day and 90-day lock-in unlock dates, and an anchor-quality score that feeds the listing-day rating.
-- **Rating & Crux:** two scores out of 10, one for listing day (driven by GMP, subscription and valuation) and one for the long term (driven by financials, competitive position, valuation and governance), each with its own verdict and a plain-English crux. You can adjust either score and add your own calls and note.
-- **Report Studio:** the report picks up the company’s brand colours and logo from the RHP cover automatically (or from an uploaded logo), with an editable “About the company” paragraph and assumptions.
-- **IPO note (PDF):** a 6-page, broker-style IPO note in the company’s colours: header with key data points, issue details sidebar, T+3 timeline, issue composition, shareholding, two verdicts and the crux; rationale and concerns with financial charts; valuation at both ends of the band with peer-implied value and the growth already priced in; and a “Beyond the Broker Note” page with report-card grades, 3-year return scenarios, listing-day scenarios, allotment maths, the post-IPO balance sheet and quality of earnings; competitive edge, questions for management and what to track; risks, financial summary, analyst’s note and the disclaimer at the end.
-- **CSV download** of the listed companies behind the valuation benchmarks (Benchmarks tab).
+- **Overview, sections, risk factors:** issue details, dates, price, use of the money, promoters, and a search over the whole document.
+- **Warnings:** cases, penalties, accidents and auditor remarks the RHP reports, the serious ones first, each with its page.
+- **Workbench, Peers, Benchmarks:** restated figures in ₹ crore, the peers the RHP names, and every NSE-listed company in the same business.
+- **Long-Term Case:** the newest months beside the same months a year ago, profit without one-time items, returns before and after the IPO money, customers and capacity by period, the profit growth a price needs, a checklist marked pass, watch or fail, what the next results must show, and the lock-in dates.
+- **Tracker:** a watchlist kept in the browser (price against issue, coming dates, each new result marked against its tests), and how every IPO listed on NSE since April 2025 has done.
+- **Market Pulse and Anchor Book:** subscription and the anchor letter come from NSE by themselves; the unlisted price is typed in.
+- **Scores:** one for listing day, one for the long term, each with its reasons.
+- **IPO note (PDF):** a one-page summary first, then the long-term case, the numbers, what has gone wrong, the case for and against, the business, its industry, valuation, and the sources. A lender gets bad loans and capital in place of EBITDA; a draft gets a watch-list in place of the price pages.
 
 ## Peer data from NSE (automatic, for any IPO)
 
@@ -32,6 +28,13 @@ The Competitive tab fills the peer comparison from results filed with NSE, so pe
 
 Figures are read exactly as filed; nothing is estimated. If NSE doesn't answer, the previous figures are kept and the job tries again on its next run (or run it from the Actions tab).
 
+## IPO record, results since listing, live issues
+
+- `data/ipos.json` (`scripts/build_ipos.py`, after the benchmark job): every IPO listed on NSE since April 2025 with its issue price, first day's open and close, return after 1, 3, 6 and 12 months, later splits, bonus and rights issues, industry and P/E at the issue price. New listings are added from NSE's list of past issues and its daily price file, whose "previous close" on the first day is the issue price.
+- `data/qtr.json` (same script): the results each of those companies has filed since listing, quarterly or, for SMEs, half-yearly.
+- `data/ipo-live.json` (`.github/workflows/ipo-live.yml`, every 30 minutes in market hours): open and upcoming issues with subscription, and issues that closed in the last 45 days with their final subscription, price band and lot size.
+- `data/rhps.json`: red herring prospectuses as SEBI lists them.
+
 ## Valuation benchmarks
 
 The Benchmarks tab, the report's Valuation Benchmarks page and the "P/E vs Industry Median" score compare the IPO with every NSE-listed company in the same business, main board and NSE Emerge (SME), not only the peers the RHP names. `scripts/build_bench.py` runs after the peer-data job and writes:
@@ -39,13 +42,17 @@ The Benchmarks tab, the report's Valuation Benchmarks page and the "P/E vs Indus
 - `data/bench.json`: one line per company with its market cap, revenue, EBITDA, profit, net worth, borrowings and cash, from the latest full-year results filed with NSE.
 - `data/industry.json`: NSE's four-level industry classification and listing date of every company, asked for in turns.
 - `data/market.json`: P/E and P/B of every NSE index (NIFTY SME EMERGE included), month-end history, and the 10-year government bond yield from RBI's home page.
-- `data/bse-sme.json`: BSE SME companies with their last price only, from BSE's daily price file. BSE's results service refuses automatic reading, so their figures come in when a results PDF or XBRL is uploaded, or when added by hand in `data/manual.json`.
+- `data/bse-sme.json`: companies listed on BSE alone (its SMEs, and main-board listings since April 2025 that NSE doesn't have, NSE itself among them), with their last price, from BSE's daily price file. For listings since April 2025 it also keeps the first day's open and close, and the day a split or bonus moved the price. BSE's file gives no issue price. BSE's results service refuses automatic reading, so their figures come in when a results PDF or XBRL is uploaded, or when added by hand in `data/manual.json`.
 
 The comparison group is the same basic industry on the same board, widened (SMEs and main board together, then the industry, then the sector) until at least eight companies have a P/E. Left out of the multiples: loss-makers and one-off profits (no P/E), revenue under ₹5 crore, no trade in 30 days, filings whose own numbers disagree, and P/B and EV of companies that issued shares in a listing after their last balance sheet. P/E is price ÷ reported EPS, or market cap ÷ profit when the number of shares has changed; EV includes other owners' share of subsidiaries.
 
 ## Limits
 
-GMP is unofficial and unregulated, and is entered by hand because a static website cannot pull live data from other sites. 
+The unlisted price (GMP) is unofficial and unregulated, and is entered by hand.
 Automatic extraction uses pattern matching, so detected values depend on each PDF’s layout and should always be checked against the page shown. Scanned PDFs cannot be read. For learning and discussion only; not investment advice.
+
+Once an IPO has listed, IPOView values it at the last closing price (NSE's, or BSE's for a share listed only there) and shows the issue price beside it. For documents from before April 2025 it stays with the issue price, because later splits and bonus issues of those shares aren't tracked.
+
+Before a change is published, `tests/check_facts.py` reads every RHP of the test set again and compares it with facts checked by hand, and `tests/test_jobs.py` checks the data jobs (see `tests/README.md`).
 
 Built by [Kunal Jain](https://www.linkedin.com/in/kunaljainkj/), CA Finalist. Also see [CapView](https://kunaljainn08.github.io/cap-table-test/), a cap table and fundraise simulator.

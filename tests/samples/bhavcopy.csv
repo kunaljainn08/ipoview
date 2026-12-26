@@ -1,0 +1,3 @@
+TradDt,BizDt,Sgmt,Src,FinInstrmTp,FinInstrmId,ISIN,TckrSymb,SctySrs,XpryDt,FininstrmActlXpryDt,StrkPric,OptnTp,FinInstrmNm,OpnPric,HghPric,LwPric,ClsPric,LastPric,PrvsClsgPric
+2026-12-11,2026-12-11,CM,NSE,STK,1,INE1,SAMPLEAPP,EQ,,,,,SAMPLE APPLIANCES LTD,600,620,598,612.40,612.4,600
+2026-12-11,2026-12-11,CM,NSE,STK,2,INE2,DEMOFANS,EQ,,,,,DEMO FANS LTD,300,310,298,305.10,305.1,300
