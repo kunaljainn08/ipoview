@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-26T03:45+05:30",
+"checked": "2026-12-26T11:54+05:30",
 "source": "NSE public IPO pages",
 "past": "2026-12-26",
 "issues": [
@@ -15,7 +15,8 @@
 "hi": 106.0
 },
 "status": "upcoming",
-"lot": 141
+"lot": 141,
+"anchor": "OSWALCABLE.pdf"
 },
 {
 "sym": "SFIL",
@@ -43,7 +44,8 @@
 "hi": 265.0
 },
 "status": "upcoming",
-"lot": 56
+"lot": 56,
+"anchor": "TRANSLINE.pdf"
 },
 {
 "sym": "CONCEPTIA",
@@ -57,7 +59,8 @@
 "hi": 81.0
 },
 "status": "upcoming",
-"lot": 1600
+"lot": 1600,
+"anchor": "CONCEPTIA.pdf"
 },
 {
 "sym": "KBUILD",
