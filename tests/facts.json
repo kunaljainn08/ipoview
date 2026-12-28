@@ -40,5 +40,10 @@
  "sill": {"file": "sill_rhp.pdf", "dates": ["2026-12-16", "2026-12-18", "2026-12-21", "2026-12-23"], "fresh": 255.8, "per": {"cust10": [56.16, 42.93, 40.30, 40.22], "supp10": [41.61, 45.70, 44.73, 41.16]},
   "never": ["The industry witnessed a decent volume growth", "4,000- 4."]},
  "sitaram": {"file": "sitaram.pdf", "promoters": [84.99, 100], "who": ["Sitaram India Limited"],
-  "never": ["from the RHP", "−544"]}
+  "never": ["from the RHP", "−544"]},
+ "conceptia": {
+  "file": "conceptia.pdf", "company": "Conceptia Technologies Limited", "price": 81, "shares": 0.96416,
+  "promoters": [52.5, 54.5], "after": {"promoters": [38.33, 39.79]},
+  "note": ["ASM Technologies 529 83.0 76.4 19.1 15.9 11.5"], "never": ["ASM Technologies 537"]
+ }
 }

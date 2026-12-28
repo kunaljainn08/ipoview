@@ -265,17 +265,20 @@ def market(cli, months=60):
 
 
 # ---------------------------------------------------------------- BSE SME: names and closing prices
+BSE_MAIN = ("A", "B", "T", "X", "XT")
+
+
 def bse_new(series, code, isin):
     """A share BSE listed after April 2025: scrip codes run in order, and 5443xx was the last block before it."""
-    return series in ("A", "B", "T", "X", "XT") and code.isdigit() and 544370 <= int(code) < 700000 and isin.startswith("INE")
+    return series in BSE_MAIN and code.isdigit() and 544370 <= int(code) < 700000 and isin.startswith("INE")
 
 
 def bse_sme(cli, first_days=30):
     """BSE's daily price file lists only companies that traded that day, so each company's latest close is kept with its date.
     Kept too: companies newly listed on BSE's main board alone (NSE itself is one), the first day of every new listing ("first": day,
-    open, close) and the day a price moved by more than the daily limit allows, which means a split or a bonus ("act")."""
+    open, close), older main-board companies that are not on NSE ("old", so that a peer like ASM Technologies has a price), and the day a price moved by more than the daily limit allows, which means a split or a bonus ("act")."""
     st = load("bse-sme.json", {"co": {}})
-    co, main, first, act = (st.setdefault(k, {}) for k in ("co", "main", "first", "act"))
+    co, main, first, act, older = (st.setdefault(k, {}) for k in ("co", "main", "first", "act", "old"))
     on_nse = {v.get("isin") for v in (load("prices.json", {}).get("prices") or {}).values()}
     have = st.get("date", "")
     days = 0
@@ -295,16 +298,16 @@ def bse_sme(cli, first_days=30):
         for r in rows:
             ser, code, isin = r.get("SctySrs"), r.get("FinInstrmId") or "", r.get("ISIN", "")
             sme, c = ser in ("M", "MT", "MS"), fnum(r.get("ClsPric"))
-            if r.get("FinInstrmTp") != "STK" or not c or not code or not (sme or code in main or bse_new(ser, code, isin) and isin not in on_nse):
+            if r.get("FinInstrmTp") != "STK" or not c or not code or not (sme or code in main or ser in BSE_MAIN and isin.startswith("INE") and isin not in on_nse):
                 continue
-            box = co if sme or code in co else main
+            box = co if sme or code in co else main if code in main or bse_new(ser, code, isin) else older
             old = box.get(code)
             if old and old[3] >= day:
                 continue
             pc = fnum(r.get("PrvsClsgPric"))                                # 0 on the first day, so a missed file can't pass for one
             if not old and not pc and bse_new("B", code, isin):
                 first[code] = [day, fnum(r.get("OpnPric")), c]
-            if old and pc and not 0.78 < c / pc < 1.28:
+            if old and box is not older and pc and not 0.78 < c / pc < 1.28:
                 act[code] = day
             box[code] = [re.sub(r"\s+", " ", r.get("FinInstrmNm", "")).strip(), isin, c, day, r.get("TckrSymb", "")]
             n += 1
@@ -314,10 +317,12 @@ def bse_sme(cli, first_days=30):
         time.sleep(0.5)
     for code in [k for k, v in main.items() if v[1] in on_nse]:      # listed on both: NSE's file has it
         main.pop(code), first.pop(code, None), act.pop(code, None)
-    st["source"] = "BSE daily equity price file (groups M, MT and MS, and new main-board listings that are not on NSE)"
+    for code in [k for k, v in older.items() if v[1] in on_nse]:
+        older.pop(code)
+    st["source"] = "BSE daily equity price file (groups M, MT and MS, and main-board companies that are not on NSE)"
     st["cols"] = ["name", "isin", "close", "date", "symbol"]
     save("bse-sme.json", st)
-    log(f"BSE SME: {len(co)} companies with prices ({days} price files read); on BSE's main board alone: {len(main)}")
+    log(f"BSE SME: {len(co)} companies with prices ({days} price files read); on BSE's main board alone: {len(main) + len(older)}")
     return st
 
 
@@ -460,8 +465,9 @@ def company_row(sym, j, cap, ind, lv, day):
 
 def bse_rows(ind, day):
     """BSE SME companies whose results were added by hand (data/manual.json): the share count is the filing's own paid-up
-    capital ÷ face value, the price is BSE's. "basic" in manual.json, when given, is their basic industry."""
-    man, bse = (load("manual.json", {}).get("companies") or {}), (load("bse-sme.json", {}).get("co") or {})
+    capital ÷ face value, or "shares" in manual.json when new shares came later; "board": "main" for a main-board company; the price is BSE's. "basic" in manual.json, when given, is their basic industry."""
+    man, bse = (load("manual.json", {}).get("companies") or {}), load("bse-sme.json", {})
+    bse = {**(bse.get("co") or {}), **(bse.get("old") or {}), **(bse.get("main") or {})}
     names = {l[3]: i for i, l in enumerate(ind.get("lv") or [])}
     out = []
     for sym, m in sorted(man.items()):
@@ -478,7 +484,7 @@ def bse_rows(ind, day):
         if not c or not x.get("cap") or not x.get("fv"):
             continue
         e = [names.get(m.get("basic"), -1), "", None]
-        r = company_row(sym, j, {"s": "BSE", "n": j.get("name") or sym, "c": c, "sh": x["cap"] / x["fv"] * 1e7, "d": d}, {sym: e}, ind.get("lv") or [], day)
+        r = company_row(sym, j, {"s": "EQ" if m.get("board") == "main" else "BSE", "n": j.get("name") or sym, "c": c, "sh": (m.get("shares") or x["cap"] / x["fv"]) * 1e7, "d": d}, {sym: e}, ind.get("lv") or [], day)
         r[1] = re.sub(r"\s*\(BSE SME\)\s*$", "", r[1])
         out.append(r)
     return out
