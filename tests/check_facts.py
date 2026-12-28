@@ -34,6 +34,7 @@ FIGS = r"""(()=>{const X=ctx(),Z=deep(X.A,X.S,X.R,X.M,X.CD),b=Z.bands.hi||{},h=h
 return JSON.stringify({shares:q(num(W.offer.shares)),mcap:q(b.mc),pe:q(b.pe),pre:q(num(W.offer.promPre)),post:q(num(W.offer.promPost)),group:h?[q(h.pre),q(h.post)]:null,fresh:q(num(W.offer.fresh)),repay:q(num(W.debtRepay)),
 uses:(D.uses&&D.uses.objects||[]).map(o=>[o.label,o.amt??null]),scores:[q(X.R.st.value),q(X.R.lt.value)]})})()"""
 PROOF = r"""(()=>JSON.stringify({ok:!!(D.shares&&D.shares.ok),by:D.shares&&D.shares.by?D.shares.by.length:0,not:D.shares&&D.shares.not||[],costs:(D.fin&&D.fin.costs||[]).length,lines:D.fin&&D.fin.proven||[],
+lay:[...document.querySelectorAll("#rptPrev .rep2>.rp:not(.p1)")].flatMap((p,i,A)=>{const lim=p.querySelector(":scope>.r-foot").offsetTop-10,K=[...p.children].filter(c=>!c.matches(".r-top,.r-h,.r-foot,.wm,style")),b=Math.max(0,...K.map(c=>c.offsetTop+c.offsetHeight)),o=[];if(b>lim+2)o.push(`page ${i+2} runs into its foot`);if(i<A.length-1&&b<lim*0.6)o.push(`page ${i+2} is ${Math.round(b/lim*100)}% full`);const t=p.querySelector(":scope>table[data-split]");if(t&&t.previousElementSibling&&A[i-1]&&(()=>{const z=[...A[i-1].querySelectorAll(":scope>table")].pop();return z&&z.tBodies[0].rows.length+t.tBodies[0].rows.length<=9})())o.push(`a table of nine rows or fewer is cut between pages ${i+1} and ${i+2}`);return o}),
 gp:(D.fin&&D.fin.rows||[]).map(r=>r.gp??null),nd:!!(D.fin&&D.fin.noDirect),must:mustFix().map(m=>m.t),digits:(e=>e?getComputedStyle(e).fontVariantNumeric:"")(document.querySelector("#rptPrev .rep2 td"))}))()"""
 # the separate "Capital Structure" file from NSE is a chapter of the RHP. It is put through the page's own upload, first the document's own
 # chapter, then a made-up company's, then one with nothing but a lock-in sentence (whose count was once taken for the whole company's)
@@ -56,6 +57,9 @@ def page_source():
     h = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
     end = "renderAll();\n})();"
     assert h.count(end) == 1, "index.html no longer ends the way this test expects"
+    # an open page compares its own build with data/version.json to tell the visitor that the site has been updated
+    build = re.search(r'<meta name="ipoview-build" content="([^"]+)">', h).group(1)
+    assert json.load(open(os.path.join(ROOT, "data", "version.json")))["build"] == build, "data/version.json and index.html name different builds"
     # two functions with one name: the later one silently takes the place of the first
     names = [a or b for a, b in re.findall(r"^(?:async )?function (\w+)|^(?:const|let|var) (\w+)\s*=", h, re.M)]
     twice = sorted({n for n in names if names.count(n) > 1})
@@ -175,6 +179,7 @@ def prove(p, key):
         bad.append(f"gross profit is missing for a year: {p['gp']}")
     if p["must"]:
         bad += [f"the page wants this settled: {m}" for m in p["must"]]
+    bad += [f"layout: {x}" for x in p.get("lay", [])]
     if p["digits"] not in ("normal", ""):
         bad.append(f"figures are set with “{p['digits']}”, which leaves gaps in the PDF")
     return bad
