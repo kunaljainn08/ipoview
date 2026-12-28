@@ -1,7 +1,0 @@
-IPO record: 398 companies (0 new), 0 returns filled in, 7 with a split, bonus or rights issue
-CANHLIFE: results for 2026-09-30 not read (ValueError: no figures for the period)
-CANHLIFE: results for 2026-06-30 not read (ValueError: no figures for the period)
-CANHLIFE: results for 2026-03-31 not read (ValueError: no figures for the period)
-CANHLIFE: results for 2025-12-31 not read (ValueError: no figures for the period)
-CANHLIFE: results for 2025-09-30 not read (ValueError: no figures for the period)
-Results since listing: 398 companies read, 1113 filings; 369 have results, 0 still to do
