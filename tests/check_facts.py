@@ -20,13 +20,34 @@ ROOT = os.path.dirname(HERE)
 READ = r"""(()=>{const F=D.F,I=x=>{const d=parseDate(x);return d?[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"):null};
 const w=D.when||{},h=holding(),P=D.part,U=D.per&&D.per.util;const cols=k=>D.per&&D.per[k]?D.per[k].order.map(l=>D.per[k].vals[l]):null;
 const S=F.split||{};return JSON.stringify({company:W.company,dates:[I(F.open.v),I(F.close.v),I(w.allot),I(w.list)],fv:F.fv.v,listing:String(F.listing.v||"").replace(/ \(.*/,""),
-years:Object.fromEntries(["rev","fin","dep","pat","cfo","cfi","cff","nw","debt","capex"].map(k=>[k,(D.fin&&D.fin.rows||[]).map(r=>r[k])])),
+years:Object.fromEntries(["rev","gp","fin","dep","pat","cfo","cfi","cff","nw","debt","capex","rec","invb","pay","unb"].map(k=>[k,(D.fin&&D.fin.rows||[]).map(r=>r[k])])),
 part:P?{lab:P.lab,...P.cur}:null,prev:P&&P.prev?{lab:P.plab,...P.prev}:null,one:Object.fromEntries((D.one&&D.one.rows||[]).map(o=>[o.lab,o.e])),
 fresh:num(W.offer.fresh),ofs:num(W.offer.ofs),ofsOnly:!!F.ofsOnly,ofsShares:F.ofsShares.v,freshShares:F.freshShares.v,shares:num(W.offer.shares),
 promoters:h?[h.own?h.own[0]:h.pre,h.pre]:null,per:Object.fromEntries(["cust10","cust5","supp10","exp","util"].map(k=>[k,cols(k)])),
 utilYearly:U&&U.scale?(Object.values(U.scale)[0]||{}).yr:null,contingent:D.cont?D.cont.amt:null,cases:(D.cases||[]).map(c=>[c.sev,c.label]),
 who:F.promoters.v||"",managers:F.brlms.v,uses:(D.uses&&D.uses.objects||[]).map(o=>o.label).join(" | "),lender:isLender(),
-reserved:{emp:S.emp?S.emp.cr:null,par:S.par?S.par.cr:null}})})()"""
+reserved:{emp:S.emp?S.emp.cr:null,par:S.par?S.par.cr:null},money:(D.uses&&D.uses.objects||[]).map(o=>[o.label,o.amt??null,o.need??null]),repay:num(W.debtRepay),
+holders:[...(D.cap&&D.cap.holders||[]),...(D.cap&&D.cap.promoters||[])].map(h=>[h.name,h.shares]),
+kpis:(D.kpi&&D.kpi.rows||[]).filter(r=>!kpiDup(r)).map(r=>[r.name,r.unit||"",Object.keys(r.vals).sort().map(k=>r.vals[k])])})})()"""
+# what a report rests on: the figures that must not move when a file is added, and the points the page itself wants settled
+FIGS = r"""(()=>{const X=ctx(),Z=deep(X.A,X.S,X.R,X.M,X.CD),b=Z.bands.hi||{},h=holding(),q=x=>x==null||!isFinite(x)?null:+(+x).toFixed(4);
+return JSON.stringify({shares:q(num(W.offer.shares)),mcap:q(b.mc),pe:q(b.pe),pre:q(num(W.offer.promPre)),post:q(num(W.offer.promPost)),group:h?[q(h.pre),q(h.post)]:null,fresh:q(num(W.offer.fresh)),repay:q(num(W.debtRepay)),
+uses:(D.uses&&D.uses.objects||[]).map(o=>[o.label,o.amt??null]),scores:[q(X.R.st.value),q(X.R.lt.value)]})})()"""
+PROOF = r"""(()=>JSON.stringify({ok:!!(D.shares&&D.shares.ok),by:D.shares&&D.shares.by?D.shares.by.length:0,not:D.shares&&D.shares.not||[],costs:(D.fin&&D.fin.costs||[]).length,lines:D.fin&&D.fin.proven||[],
+gp:(D.fin&&D.fin.rows||[]).map(r=>r.gp??null),nd:!!(D.fin&&D.fin.noDirect),must:mustFix().map(m=>m.t),digits:(e=>e?getComputedStyle(e).fontVariantNumeric:"")(document.querySelector("#rptPrev .rep2 td"))}))()"""
+# the separate "Capital Structure" file from NSE is a chapter of the RHP. It is put through the page's own upload, first the document's own
+# chapter, then a made-up company's, then one with nothing but a lock-in sentence (whose count was once taken for the whole company's)
+CHAPTER = r"""(async kind=>{const s=D.sec.capital;const O=["CAPITAL STRUCTURE\nThe share capital of Sample Appliances Limited, as at the date of this Red Herring Prospectus, is set out below:\nA. Authorised share capital\n60,00,000 Equity Shares of face value of \u20b9 10 each   600.00   -\nB. Issued, subscribed and paid-up share capital before the Issue\n45,29,000 Equity Shares of face value of \u20b9 10 each   452.90   -\nC. Present Issue\n20,00,000 Equity Shares of face value of \u20b9 10 each   200.00   [\u25cf]\nD. Issued, subscribed and paid-up share capital after the Issue\n65,29,000 Equity Shares of face value of \u20b9 10 each   652.90   [\u25cf]"],
+L=["CAPITAL STRUCTURE\nDetails of Promoters\u2019 contribution locked in for three years\n19,28,320 Equity Shares held by our Promoters, constituting 20.00% of the post-Issue paid-up equity share capital of our Company, before the Issue, shall be locked in for a period of three years."];
+const P=kind==="own"?D.pages.slice(s.start-1,s.end):kind==="other"?O:L,keep=[window.pdfjsLib,pageLines];
+window.pdfjsLib={GlobalWorkerOptions:{},getDocument:()=>({promise:Promise.resolve({numPages:P.length,getPage:async i=>({getTextContent:async()=>({items:[],t:P[i-1]}),cleanup(){}})})})};pageLines=tc=>tc.t;
+try{await loadCap(new File(["%PDF-1.4"],kind+" chapter.pdf",{type:"application/pdf"}))}finally{window.pdfjsLib=keep[0];pageLines=keep[1]}
+const N=D.capNote;return JSON.stringify(N?{bad:!!N.bad,same:!!N.same,t:N.t}:null)})"""
+# an anchor letter for a made-up company, then the same letter with this company's name on it
+LETTER = r"""(async own=>{const co=own?W.company:"Sample Appliances Limited",P=own&&fin(num(W.offer.price))?num(W.offer.price):200,q=qibCr(),n=Math.max(300,Math.floor((q||60)*0.5*1e7/P/3)),f=x=>Math.round(x).toLocaleString("en-IN");
+const row=(i,a)=>`${i} ${a} ${f(n)} 33.33% ${P} ${f(n*P)}.00`;const T=["Date: December 9, 2026",co,`Sub: Initial public offering of equity shares of ${co} (the \u201cIssue\u201d)`,`The IPO Committee has finalized allocation of ${f(n*3)} Equity Shares, to Anchor Investors at Anchor Investor Allocation Price of \u20b9 ${P} per Equity Share in the following manner:`,"Sr. No. Name of Anchor Investor No. of Equity Shares Allocated % of Anchor Investor Portion Bid Price Total Amount Allocated",row(1,"HDFC MUTUAL FUND - HDFC FLEXI CAP FUND"),row(2,"SBI LIFE INSURANCE COMPANY LIMITED"),row(3,"GOLDMAN SACHS FUNDS - INDIA EQUITY PORTFOLIO"),`Total ${f(n*3)} 100.00% ${f(n*3*P)}.00`].join("\n");
+const keep=[readAnchorFile,anchorAiCheck];readAnchorFile=async()=>({text:T,grid:[],ocr:false});anchorAiCheck=async()=>null;try{await loadAnchor(new File(["x"],own?"own letter.pdf":"other letter.pdf"))}finally{readAnchorFile=keep[0];anchorAiCheck=keep[1]}
+const A=anchorStats();return JSON.stringify({rows:W.anchor&&W.anchor.rows?W.anchor.rows.length:0,used:A?A.n:0,said:checklistItems().some(c=>/anchor letter .* left out/.test(c.t)),must:mustFix().map(m=>m.t)})})"""
 AFTER = r"""(()=>{const h=holding(),N=nwAfter(),y=W.years[W.years.length-1];return JSON.stringify({promoters:h?[h.own?h.own[1]:h.post,h.post]:null,roe:N?num(y.pat)/N.total*100:null})})()"""
 
 
@@ -77,7 +98,7 @@ def compare(key, got, after):
             bad.append(f"{name}: read {a}, should be {b}")
 
     for k, v in key.items():
-        if k in ("file", "price", "note", "never"):
+        if k in ("file", "price", "note", "never", "typed", "clash"):
             continue
         g = got.get(k)
         if k == "dates" and g != v:
@@ -112,15 +133,59 @@ def compare(key, got, after):
             if not v and got["who"]:
                 bad.append(f"promoters: read {got['who']}, the company has none")
             bad += [f"promoter not named: {x} (read {got['who']})" for x in v if x not in got["who"]]
+        elif k == "money":
+            have = got["money"]
+            for label, amt, need in v:
+                m = next((x for x in have if label.lower() in x[0].lower()), None)
+                if not m:
+                    bad.append(f"use of money not found: {label}")
+                elif any((a is None) != (b is None) or (b is not None and not near(a, b)) for a, b in zip(m[1:], (amt, need))):
+                    bad.append(f"use of money “{label}”: read {m[1:]}, should be {[amt, need]}")
+            if len(have) != len(v):
+                bad.append(f"use of money: {len(have)} objects read, should be {len(v)}")
+        elif k == "repay":
+            num("debt repaid from the issue", g, v)
+        elif k == "holders":
+            bad += [f"shareholder not found: {x} (read {[z[0] for z in got['holders']][:8]})" for x in v if x not in got["holders"]]
+        elif k == "kpis":
+            for x in v:                                     # a name, or [name, values from the oldest year to the newest]
+                n, vals = (x, None) if isinstance(x, str) else x
+                m = next((q for q in got["kpis"] if n.lower() in q[0].lower()), None)
+                if not m:
+                    bad.append(f"KPI not found: {n}")
+                elif vals and m[2] != vals:
+                    bad.append(f"KPI “{n}”: read {m[2]}, should be {vals}")
         elif k == "uses":
             bad += [f"use of money not found: {x}" for x in v if x not in got["uses"]]
     return bad
 
 
-NEVER = [(r"\bundefined\b|\bNaN\b|\bnull\b|\[object |Infinity", "an empty value is printed"),
+def prove(p, key):
+    """What must hold for every document, whatever it is: nothing is printed that the document's own totals don't confirm."""
+    bad = []
+    if not p["ok"] or p["by"] < 2:
+        bad.append(f"the share count is confirmed in {p['by']} place(s) only")
+    if p["not"]:
+        bad.append(f"the share count is contradicted: {p['not']}")
+    if not p["costs"]:
+        bad.append("no profit and loss statement whose expense lines add up to total expenses")
+    if not {"fin", "dep"} & set(p["lines"]):
+        bad.append("neither finance costs nor depreciation come from a statement that adds up")
+    if not p["nd"] and any(x is None for x in p["gp"]):
+        bad.append(f"gross profit is missing for a year: {p['gp']}")
+    if p["must"]:
+        bad += [f"the page wants this settled: {m}" for m in p["must"]]
+    if p["digits"] not in ("normal", ""):
+        bad.append(f"figures are set with “{p['digits']}”, which leaves gaps in the PDF")
+    return bad
+
+
+NEVER = [(r"(?:Equity|Turnover(?: Ratio)?|Current Ratio|Days|EPS) ₹ cr\b", "a ratio in rupees"), (r"\bUp\s?to\s+Up\s?to\b", "a table heading in a name"), (r"\b(?:from|of|with|and|by|the|which|that)\.\s+p\.\s*\d", "a sentence cut short"),
+         (r"\d  +%|₹ +\d+ +\.", "a gap inside a figure"), (r"\d\.\d{1,2}\s*%\s*\((?:1[0-9]{2}|[2-9][0-9]{2})\.\d%\)", "a share above 100%"),
+         (r"\bundefined\b|\bNaN\b|\bnull\b|\[object |Infinity", "an empty value is printed"),
          (r"[a-z]- (?!and\b|or\b|to\b)[a-z]", "a word split at the end of a printed line"),
          (r"\ba (?:8\d?(?:\.\d+)?|11|18)%", "“a 18%” instead of “an 18%”"),
-         (r"\b0\.0 times\b", "“0.0 times”"), (r"\(\s*\)|,,|;;|\s,\s", "stray punctuation")]
+         (r"\b0\.0 times\b", "“0.0 times”"), (r"external sector|merchandise exports", "a line about the whole economy, not the trade"), (r"\(\s*\)|,,|;;|\s,\s", "stray punctuation")]
 LISTED = [(r"upper band", "still speaks of the upper band"), (r"Minimum application|Allotment Maths|Min\. investment", "still tells how to apply"),
           (r"Institutions are bidding|Heavily oversubscribed|Strong HNI demand", "still argues from the bidding")]
 
@@ -215,6 +280,10 @@ def main():
                     pg.evaluate("s=>window.__ev(s)", f'W.offer.price="{key["price"]}";deriveOffer()')
                 after = json.loads(pg.evaluate("s=>window.__ev(s)", AFTER))
             bad = compare(key, got, after)
+            for k, v in key.get("typed", {}).items():
+                pg.evaluate("s=>window.__ev(s)", f"{k}={json.dumps(str(v))}")
+            if "typed" in key:
+                pg.evaluate("s=>window.__ev(s)", "deriveOffer();renderAll()")
             pg.wait_for_timeout(1500)                       # peers, prices and benchmarks arrive after the document
             pg.evaluate("s=>window.__ev(s)", 'openTab("report")')
             pg.wait_for_timeout(1500)
@@ -224,6 +293,34 @@ def main():
             words = re.sub(r"\s+", " ", " ".join(pages)).lower()
             bad += [f"note: missing “{x}”" for x in key.get("note", []) if x.lower() not in words]
             bad += [f"note: still says “{x}”" for x in key.get("never", []) if x.lower() in words]
+            bad += prove(json.loads(pg.evaluate("s=>window.__ev(s)", PROOF)), key)
+            # the way it is used: the capital structure file is uploaded beside the RHP
+            if not json.loads(pg.evaluate("s=>window.__ev(s)", "JSON.stringify(!!(W.offer.price))")):
+                pg.evaluate("s=>window.__ev(s)", 'W.offer.price="100";deriveOffer()')
+            before = json.loads(pg.evaluate("s=>window.__ev(s)", FIGS))
+            for kind in ("own", "other", "lock-in"):
+                n = json.loads(pg.evaluate("s=>window.__ev(s)", CHAPTER + f'("{kind}")') or "null")
+                now = json.loads(pg.evaluate("s=>window.__ev(s)", FIGS))
+                moved = {k: [before[k], now[k]] for k in before if before[k] != now[k]}
+                if moved:
+                    bad.append(f"with the {kind} capital structure file the report changes: {moved}")
+                if kind == "own" and n and n["bad"]:
+                    bad.append(f"its own capital structure chapter is refused: {n['t']}")
+                if kind == "other" and not (n and n["bad"]):
+                    bad.append(f"another company's capital structure file is not refused: {n}")
+            pg.evaluate("s=>window.__ev(s)", "W.anchor={rows:[],file:''}")
+            before = json.loads(pg.evaluate("s=>window.__ev(s)", FIGS))
+            n = json.loads(pg.evaluate("s=>window.__ev(s)", LETTER + "(false)"))
+            now = json.loads(pg.evaluate("s=>window.__ev(s)", FIGS))
+            if n["rows"] < 3 or n["used"] or not n["said"] or before != now:
+                bad.append(f"another company's anchor letter is not left out: {n}, {[k for k in before if before[k] != now[k]]}")
+            n = json.loads(pg.evaluate("s=>window.__ev(s)", LETTER + "(true)"))
+            if n["used"] != 3 or n["rows"] != 3 or any("anchor" in m for m in n["must"]):
+                bad.append(f"its own anchor letter is not taken as it is: {n}")
+            for words_, want in key.get("clash", []):
+                t = pg.evaluate("s=>window.__ev(s)", f"W.view.thesis={json.dumps(words_)};JSON.stringify(noteClash())")
+                if len(json.loads(t)) != want:
+                    bad.append(f"the analyst's words “{words_[:60]}…”: {len(json.loads(t))} points raised, should be {want}")
             if names is None:
                 names, wrong = json.loads(pg.evaluate("s=>window.__ev(s)", NAMES))
                 print(f"names      {'OK, ' + str(names) + ' listings' if not wrong else str(len(wrong)) + ' wrong: ' + '; '.join(wrong[:12])}", flush=True)
