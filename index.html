@@ -755,6 +755,7 @@ button.link:hover{color:var(--ink)}
 .rep2 .bstrip{grid-template-columns:104px minmax(0,1fr) 142px;gap:12px;padding:2px 0;border-top:1px solid #EEF2F1}.rep2 .bstrip .bl b{font-size:12.5px}.rep2 .bstrip .bl span,.rep2 .bstrip .br span:not(.btag){font-size:11px;color:#5A6B68}.rep2 .btag{font-size:10.5px;padding:1px 8px}.rep2 .btag.cheap{background:#E3F1E8;color:#1E6B3A}.rep2 .btag.line{background:#EEF2F1;color:#5A6B68}.rep2 .btag.dear{background:#FBE3DF;color:#B4321F}
 .rep2 .bt{font-size:11.5px}.rep2 .bt th,.rep2 .bt td{padding:3px 5px;border-bottom:1px solid #EEF2F1}.rep2 .bt th{font-size:10.5px;color:#5A6B68}.rep2 .bt td span:not(.btag){font-size:10px;color:#6B7A78}.rep2 .bt tr.me td{background:var(--t1)}.rep2 .bt.rep th{white-space:normal;line-height:1.2}.rep2 .bt.rep td:not(:first-child){white-space:nowrap}.rep2 .bt.rep td:first-child{width:42%;white-space:normal}.rep2 .bt.rep td:first-child span{display:inline;margin-left:5px}.rep2 .box2 .bt td span:not(.btag){display:inline;margin-left:4px}.rep2 .bt.wth td:not(:first-child){white-space:nowrap}.rep2 .bn{font-size:11px;line-height:1.4;color:#5A6B68;margin:5px 0 0}.rep2 .bn b{color:#16202A}.rep2 .bsum p{font-size:12.5px;margin:0}
 .err{color:var(--bad);padding:12px}
+.aibox{border:1px solid #DCE5E3;border-left:4px solid #0E5A5F;border-radius:12px;padding:12px 16px;margin:12px 0;font-size:14px}.ail{list-style:none;margin:6px 0 0;padding:0}.ail>li{padding:2px 0 2px 22px;position:relative}.ail>li::before{position:absolute;left:0;font-weight:700}.ail>li.ok::before{content:"✓";color:#1E7A4C}.ail>li.warn::before{content:"!";left:4px;color:#9A5B00}.ail>li.bad::before{content:"✕";color:#B4321F}.ail ul{margin:4px 0;padding-left:16px}.aip{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:8px}.aip input{display:block;margin-top:3px;min-width:230px}
 </style>
 </head>
 <body>
@@ -776,7 +777,7 @@ button.link:hover{color:var(--ink)}
     <p class="ticker" aria-live="off"><span class="dot"></span>Currently: <span id="tick">reading risk factor #87 of 112 so you don’t have to</span></p>
     <ul>
       <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Every finding links to its page in the document, so you can check it.</span></li>
-      <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The PDF is read inside your browser. Nothing is uploaded anywhere.</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The PDF is read inside your browser. The file isn’t uploaded; the optional AI tools send only the pages or figures they check.</span></li>
       <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Download the report as a designed PDF.</span></li>
     </ul>
     <div class="hviz" aria-hidden="true">
@@ -1721,6 +1722,7 @@ async function loadFile(file){
   safe(()=>renderAll());liveAuto();
   siteData().then(()=>loadIpos()).then(()=>fillListed()).then(()=>listedNow()?loadQtr().then(()=>{if(resultsNow(analyse()))safeR(renderAll)}):null).then(()=>autoRhpPeers()).catch(e=>console.warn(e)).then(()=>benchAuto()).catch(e=>console.warn(e));
   autoRhpUrl(file.name);
+  AIS.words=null;setTimeout(()=>safeV(()=>{if(aiGet())aiRun()}),400);
   openTab("report");
   document.getElementById("analyser").scrollIntoView({behavior:"smooth"});
 }
@@ -6191,6 +6193,8 @@ function mustFix(){const out=[];if(!D)return out;const add=(t,p,act,actT)=>out.p
     if(fin(q)&&q>0&&tot>q*0.6*1.05)add(`The anchor book comes to ${cr(tot)}; anchor investors can get at most 60% of the institutional part, about ${cr(q*0.6)}`,null,"ancGo","Open the anchor book")}}
   kpiClash().forEach(c=>add(c.t,c.p));
   noteClash().forEach(t=>add(t,null));
+  // what the second reader and the second sum found (shown on the page, never printed in the note)
+  aiDiffs().forEach(x=>out.push({t:`${aiWhere(x.r,x.k)}: the report has ${aiShow(x.r,x.x)}, the AI reads ${aiRaw(x)} on the page`,p:x.r.p,must:true,ai:true}));
   return out}
 // what was proven, in the reader's words
 function proofs(){const o=[];if(!D)return o;const S=D.shares,FN=D.fin;const pp=a=>{const p=[...new Set(a.filter(Boolean))].slice(0,4);return p.length?` (p. ${p.join(", ")})`:""};
@@ -6269,7 +6273,10 @@ function stampWatermark(pdf,color){try{const ang=32,rad=ang*Math.PI/180,cx=397,c
 async function downloadPdf(btn){
   const JP=window.jspdf&&window.jspdf.jsPDF;
   if(!window.html2canvas||!JP){alert("The PDF maker needs an internet connection. Reload the page and try again.");return}
-  {const M=safeV(()=>mustFix(),[])||[];if(M.length&&!confirm(`Before you share this report:\n\n${M.map(m=>"• "+m.t+(m.p?` (p. ${m.p})`:"")).join("\n\n")}\n\nDownload it anyway? The points above will be printed on its Sources page.`)){openTab("report");const b=$("mustBox");if(b)b.scrollIntoView({behavior:"smooth",block:"center"});return}}
+  if(D&&aiGet()){if(AIS.run&&!confirm("The AI check of this report is still running.\n\nOK: download without waiting.\nCancel: wait for it."))return;if(!AIS.run){await aiWords(true)}
+    const w=AIS.words,L=safeV(()=>aiList(),[]),k=L.filter(x=>x.st==="wait"||x.st==="again").length,q=[...(w&&w.t===aiNote()?w.bad.map(b=>`The AI doubts these words: “${b[0]}” (${b[1]})`):[]),...(k&&!AIS.run?[`${k} of ${L.length} figures have not been checked by AI`]:[]),...(safeV(()=>calcCheck(),[])||[]).filter(x=>!x.ok).map(b=>`${b.l}: printed ${nf(b.shown,2)}, worked out again ${nf(b.calc,2)}`)];
+    if(q.length&&!confirm("Before you share this report:\n\n"+q.slice(0,8).map(x=>"• "+x).join("\n\n")+"\n\nDownload it anyway?")){openTab("report");return}}
+  {const M=safeV(()=>mustFix(),[])||[];if(M.length&&!confirm(`Before you share this report:\n\n${M.map(m=>"• "+m.t+(m.p?` (p. ${m.p})`:"")).join("\n\n")}\n\nDownload it anyway?${M.some(m=>!m.ai)?" The points about the report itself will be printed on its Sources page.":""}`)){openTab("report");const b=$("mustBox");if(b)b.scrollIntoView({behavior:"smooth",block:"center"});return}}
   {const b=await newerBuild();if(b&&confirm("IPOView has been updated since you opened this page, so this report comes from the older version.\n\nOK: refresh now (load the RHP again afterwards).\nCancel: download the older version’s report.")){goNew(b);return}}
   const label=btn?btn.textContent:"";const say=t=>{if(btn)btn.textContent=t};if(btn)btn.disabled=true;say("Preparing your report…");
   const box=document.createElement("div");box.className="report r2wrap";box.innerHTML=minus(reportHTML());
@@ -6719,7 +6726,7 @@ function sourcesHTML(){
     if(D.peerImport&&!D.peerImport.rows.length&&D.peerImport.none)rows.push(["Peers",`None: the RHP states there are no listed peers (p. ${D.peerImport.page})`]);
   }else rows.push(["Data","Figures entered by the analyst"+(W.sample?" (sample numbers)":"")]);
   if(W.capDoc&&!(D&&D.capNote&&D.capNote.bad))rows.push(["Capital structure file",D&&D.capNote?esc(D.capNote.t)+".":`${esc(W.capDoc.file)} (uploaded extract)`]);
-  {const M=safeV(()=>mustFix(),[])||[];if(M.length)rows.push(["<b>Not settled</b>",M.map(m=>esc(m.t.replace(/^Your own note/,"The analyst’s note").replace(/^You typed/,"The analyst typed"))+(m.p?` (p. ${m.p})`:"")).join("; ")+"."])}
+  {const M=(safeV(()=>mustFix(),[])||[]).filter(m=>!m.ai);if(M.length)rows.push(["<b>Not settled</b>",M.map(m=>esc(m.t.replace(/^Your own note/,"The analyst’s note").replace(/^You typed/,"The analyst typed"))+(m.p?` (p. ${m.p})`:"")).join("; ")+"."])}
   {const R=W.results||[];if(R.length){const sh=n=>String(n||"").replace(/\s+(Limited|Ltd\.?)$/i,"");const typed=R.filter(r=>Object.keys(r.man||{}).some(k=>fin(num(r.man[k])))),sa=R.filter(r=>/stand/i.test((resCur(r)||{}).basis||"")),pdf=R.filter(r=>r.kind!=="xbrl"),fy=[...new Set(R.map(r=>(resCur(r)||{}).fy).filter(Boolean))],pd=[...new Set(R.map(r=>r.priceDate).filter(Boolean))];
     rows.push(["Peer financials",`${R.length} ${R.length===1?"company":"companies"}: ${esc(fy.join(", "))} results filed with NSE/BSE${sa.length&&sa.length<R.length?`, consolidated except ${esc(sa.map(r=>sh(r.name)).join(", "))}`:sa.length?", standalone":", consolidated"}${pdf.length?`; ${esc(pdf.map(r=>sh(r.name)).join(", "))} read from the results PDF`:""}${pd.length?`; prices of ${esc(pd.join(", "))}`:""}${typed.length?`; balance-sheet figures typed by the analyst for ${esc(typed.map(r=>sh(r.name)).join(", "))}`:""}`])}}
   {const X=BENCH?benchCtx():null;if(X&&!X.none)rows.push(["Industry benchmarks",`${X.G.rows.length} ${esc(bGrp(X.G))} (${X.G.picked?"business chosen by the analyst":X.G.auto&&X.G.auto.src==="peers"?"business taken from the listed peers in the RHP":"business read from the RHP’s own description"}): ${esc(X.fy)} results filed with NSE, NSE closes of ${esc(fmtPD(X.date))}; the method is under the benchmark table.${X.gs?` Bond yield: RBI, ${esc(fmtPD(X.gs.date))}.`:""}`])}
@@ -6764,6 +6771,7 @@ function renderReportTab(){
   ${D?(()=>{const C=checklistItems(),M=C.filter(c=>c.must),O=C.filter(c=>!c.must),pr=proofs();const li=c=>`<li>${esc(c.t)}${c.p?` ${pgBtn(c.p)}`:""}${c.act?` <button class="btn sm" data-act="${c.act}">${esc(c.actT)}</button>`:""}</li>`;const said=pr.length?`<p class="prv">Checked against the ${docT()}’s own totals: ${esc(pr.join("; "))}. This catches misreadings but can’t promise there are none: open the page beside any figure you rely on.</p>`:"";
     return (M.length?`<div class="chkl bad" id="mustBox"><b>Settle ${M.length===1?"this":`these ${M.length} things`} before you share the report</b><ul>${M.map(li).join("")}</ul></div>`:"")+`<div class="chkl ${O.length?"warn":"ok"}"><b>${O.length?`Report health check: ${O.length} thing${O.length>1?"s":""} to look at before you download`:M.length?"Nothing else to look at":"✓ Report health check passed"}</b><ul>${O.map(li).join("")}<span id="chkSparse"></span></ul>${said}</div>`})():""}
 
+  ${safeV(()=>aiPanel(),"")||""}
   <div class="rt-sum"><div class="rt-v"><span>⚡ Listing day</span><b>${X.VS.done?"✓":`${X.R.st.value==null?"—":nf(X.R.st.value,1)}<small>/10</small>`}</b><i style="background:${X.VS.c}">${esc(X.VS.t)}</i></div><div class="rt-v"><span>🌱 Long term</span><b>${X.R.lt.value==null?"—":nf(X.R.lt.value,1)}<small>/10</small></b><i style="background:${X.VL.c}">${esc(X.VL.t)}</i></div>
   <details class="rt-check" ${bad?"open":""}><summary><b>What IPOView found</b> <span class="muted small">${C.filter(c=>c.st==="ok").length} of ${C.length} ready${bad?` · ${bad} need${bad>1?"":"s"} your input`:""}</span></summary><ul>${C.map(c=>`<li class="${c.st}"><span class="ic">${{ok:"✓",warn:"!",bad:"✕",opt:"+"}[c.st]}</span><div><b>${esc(c.l)}</b><span>${c.d}</span></div>${c.st!=="ok"?`<button class="link" data-goto="${c.tab}">${c.st==="opt"?"Add":"Fix"}</button>`:""}</li>`).join("")}</ul></details></div>
   ${quickForm()}
@@ -7157,6 +7165,120 @@ document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');i
 window.scrollTo(0,0);
 window.addEventListener("load",()=>{if(!window.__userScrolled){window.scrollTo(0,0);setTimeout(()=>{if(!window.__userScrolled)window.scrollTo(0,0)},150)}});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(!window.__userScrolled)window.scrollTo(0,0)});
+/* ================= AI check: a second reader for every figure taken from the offer document =================
+   The AI gets a page of the RHP and the names of the figures to find on it, never IPOView's own values. What it copies
+   out is compared here. A figure counts as different only when two AI models both read it differently from IPOView. */
+const AIK="ipoview.aipass",AIC="ipoview.aicheck";
+const AIL={rev:"Revenue from operations",revG:"Revenue from operations (gross, before deducting excise duty)",ed:"Excise duty",ebitda:"EBITDA (operating profit, earnings before interest, tax, depreciation and amortisation)",dep:"Depreciation and amortisation expense",fin:"Finance costs",pbt:"Profit before tax",pbe:"Profit before exceptional items and tax",pat:"Profit after tax for the year or period (the part of the owners of the company, if the page gives it separately)",nw:"Net worth",debt:"Total borrowings or total debt (with lease liabilities, if the page adds them)",cash:"Cash and cash equivalents",cfo:"Net cash from operating activities",cfi:"Net cash from investing activities",cff:"Net cash from financing activities",capex:"Purchase of property, plant and equipment",rec:"Trade receivables",invb:"Inventories",unb:"Unbilled revenue"};
+const AIP={cust1:"Largest customer, % of revenue",cust5:"Top 5 customers, % of revenue",cust10:"Top 10 customers, % of revenue",supp5:"Top 5 suppliers, % of purchases",supp10:"Top 10 suppliers, % of purchases",exp:"Exports, % of revenue",util:"Capacity utilisation, %"};
+function aiPeriod(l){const m=String(l).match(/^FY(\d\d)$/);if(m)return `year ended March 31, 20${m[1]}`;const P=D&&D.part;if(P&&(l===P.lab||l===P.plab)){const w=String(P.words||""),u=l===P.lab?w:w.replace(/(\d{4})$/,y=>String(+y-1));return `${u} (${l}); as at ${u.replace(/^.*? to /,"")}`}return String(l)}
+const aiPg={};function aiNums(p){const t=String(D.pages[p-1]||"")+" "+String(D.pages[p]||"").slice(0,6000);const k=p+":"+t.length+t.slice(0,60);if(aiPg.k!==k){aiPg.k=k;aiPg.v=(t.match(/\(?[-−]?\d[\d,]*(?:\.\d+)?\)?%?/g)||[])}return aiPg.v}
+const aiPr=new Map(),aiPrinted=(r,x)=>{const k=[aiDoc(),r.p,r.u,x].join("|");if(!aiPr.has(k))aiPr.set(k,aiPrin(r,x));return aiPr.get(k)},aiPrin=(r,x)=>x===0||aiNums(r.p).some(n=>aiSame({...r,abs:true},x,String(n).replace(/[()−-]/g,"")));
+// one row = one line of the RHP: where it is, what it is called, and the value IPOView has for each column
+function aiRows(){if(!D||!D.pages)return [];const R=[],seen=new Set();
+  const add=(p,l,u,vals,o)=>{const c={};Object.entries(vals||{}).forEach(([k,x])=>{const n=num(x);if(fin(n))c[k]=n});if(!p||!D.pages[p-1]||!Object.keys(c).length)return;const id=[p,l,Object.keys(c).join("|")].join("~");if(seen.has(id))return;seen.add(id);R.push({id,p,l,u,v:c,...o});const z=R[R.length-1];z.calc=Object.keys(c).filter(k=>!aiPrinted(z,c[k]))};
+  const FN=D.fin,PT=D.part;
+  if(FN&&FN.src){const Y=W.years||[],s=FN.src;const val=k=>Object.fromEntries(Y.map(y=>[y.label,v(y,k)]).filter(e=>fin(e[1])));const gross=Y.some(y=>fin(v(y,"revG")));
+    const pv=(o,k)=>o?o[k]:null;const cols=k=>{const o=val(k),a=PT&&PT.src||{};if(PT&&a[k]===s[k]){if(fin(pv(PT.cur,k)))o[PT.lab]=PT.cur[k];if(PT.hasPrev&&fin(pv(PT.prev,k)))o[PT.plab]=PT.prev[k]}return o};
+    ["rev","ebitda","dep","fin","pbt","pat","nw","debt","cash","cfo","cfi","cff","capex","rec","invb","unb"].forEach(k=>{if(!s[k])return;
+      if(k==="rev"&&gross){add(s.rev,AIL.revG,"cr",cols("revG"),{k:"revG"});add(s.ed||s.rev,AIL.ed,"cr",cols("ed"),{k:"ed"});return}
+      if(k==="debt"&&!FN.nilDebt&&!/total borrowings|total debt|gross borrowings/i.test(D.pages[s.debt-1]||""))return;if(k==="debt"&&FN.nilDebt)return;
+      add(s[k],AIL[k],"cr",cols(k),{k,abs:k==="capex"||k==="fin"||k==="dep"});
+      if(PT&&PT.src&&PT.src[k]&&PT.src[k]!==s[k])add(PT.src[k],AIL[k],"cr",{[PT.lab]:pv(PT.cur,k),...(PT.hasPrev?{[PT.plab]:pv(PT.prev,k)}:{})},{k,part:true,abs:k==="capex"||k==="fin"||k==="dep"})})}
+  const P=D.per||{};Object.keys(AIP).forEach(k=>{if(P[k])add(P[k].page,AIP[k],"raw",P[k].vals,{pct:true,say:/respectively/i.test(P[k].text||"")})});
+  const K=D.kpi;(K&&K.rows||[]).forEach(r=>add(r.page||K.page,r.name,"raw",r.vals,{kpi:true}));
+  const S=D.shares,F=D.F||{};
+  if(S&&S.ok)add(S.page,"Number of equity shares outstanding before the issue","sh",{value:S.n});if(S&&S.after&&S.after.page)add(S.after.page,"Number of equity shares outstanding after the issue","sh",{value:S.after.n});
+  if(F.freshShares)add(F.freshShares.page,"Number of equity shares offered as the fresh issue (the cover says “up to … equity shares”)","sh",{value:F.freshShares.v});if(F.ofsShares)add(F.ofsShares.page,"Number of equity shares offered for sale by existing holders (“offer for sale of up to … equity shares”)","sh",{value:F.ofsShares.v});
+  if(F.fresh)add(F.fresh.page,"Amount of the fresh issue","cr",{value:F.fresh.v});if(F.fv)add(F.fv.page,"Face value of one equity share, in rupees","raw",{value:F.fv.v});
+  if(F.band&&F.band.page)add(F.band.page,"Price band, in rupees a share","raw",{lower:F.band.lo,upper:F.band.hi});
+  const U=D.uses;(U&&U.objects||[]).forEach(o=>{if(fin(o.amt))add(o.page||U.page,`Amount to be funded from the issue proceeds: ${o.label}`,"cr",{value:o.amt})});
+  if(U&&U.repay&&U.repay.outPage)add(U.repay.outPage,`Total borrowings outstanding on ${U.repay.asOf}`,"cr",{value:U.repay.outstanding});
+  if(D.promSub&&D.promSub.a)add(D.promSub.page,"All promoters together (sub-total A), before the issue","raw",{"number of shares":D.promSub.a.sh,"% of capital":D.promSub.a.pct});
+  else if(D.prom&&fin(D.prom.pre)&&!F.noPromoter)add(D.prom.page,"All promoters together, holding before the issue (NA if only single promoters are listed)","raw",{"% of capital":D.prom.pre});
+  if(D.cont&&fin(D.cont.amt)&&D.cont.how!=="sum")add(D.cont.page,"Total contingent liabilities","cr",{value:D.cont.amt});
+  return R}
+const aiNum=s=>{let t=String(s??"").replace(/[₹%\s,]|Rs\.?|INR/gi,"");if(!t||/^(?:na|n\.a\.?|-|–|—|nil|null)$/i.test(t))return /^(?:-|–|—|nil)$/i.test(t)?0:null;const neg=/^\(.*\)$/.test(t)||/^[-−–]/.test(t);const m=t.match(/\d+(?:\.\d+)?|\.\d+/);return m?(neg?-1:1)*parseFloat(m[0]):null};
+const AIU={lakh:0.01,lac:0.01,million:0.1,mn:0.1,crore:1,cr:1,thousand:1e-4,billion:100,rupees:1e-7};
+// does what the AI copied agree with IPOView's value? null: it found nothing
+function aiSame(r,mine,raw,unit){const x=aiNum(raw);if(x==null)return null;const abs=r.abs;const a=abs?Math.abs(mine):mine,b=abs?Math.abs(x):x;const near=(m,t)=>Math.abs(m-a)<=t;
+  if(r.u!=="cr")return near(b,Math.max(1e-6,Math.abs(a)*1e-5,r.pct?0.0051:0))||r.u==="raw"&&near(b,0.0051);
+  const dp=(String(raw).match(/\.(\d+)/)||["",""])[1].length;const pg=D.pages[r.p-1]||"",F=new Set();const dU=D.fin&&String(D.fin.unitName||"").match(/lakh|million|crore|thousand/i);if(dU)F.add(AIU[dU[0].toLowerCase()]);
+  Object.keys(AIU).forEach(k=>{if(new RegExp(`\\b(?:in|₹|rs\\.?)\\s*(?:₹|rs\\.?|inr)?\\s*(?:in\\s+)?${k}s?\\b|\\b${k}s?\\b`,"i").test(pg)&&k!=="rupees")F.add(AIU[k])});if(/\(\s*(?:in|amount in)?\s*(?:₹|rs\.?|rupees)\s*\)/i.test(pg))F.add(1e-7);
+  return [...F].some(f=>near(b*f,0.0051+0.51*Math.pow(10,-dp)*f))}
+// the page as it is laid out: every word at its place across the line, so that a heading printed over three lines still stands above its column
+function aiPage(p,max){const R=D.grid&&D.grid[p-1];if(!R||!R.length)return String(D.pages[p-1]||"").slice(0,max);
+  const cw=R.flatMap(r=>r.cells).filter(c=>String(c.s).length>3).map(c=>(c.x1-c.x0)/String(c.s).length).sort((a,b)=>a-b),w=Math.max(2,cw[Math.floor(cw.length*0.35)]||4),L0=Math.min(...R.flatMap(r=>r.cells.map(c=>c.x0)));
+  return R.map(r=>{let l="";r.cells.slice().sort((a,b)=>a.x0-b.x0).forEach(c=>{const t=String(c.s).trim();if(!t)return;const nr=/^[\d(₹\-–.]/.test(t)&&t.length<16;let at=Math.round((c.x0-L0)/w);if(nr)at=Math.round((c.x1-L0)/w)-t.length;l+=" ".repeat(l?Math.max(2,at-l.length):Math.max(0,at))+t});return l}).join("\n").slice(0,max)}
+// pages in batches, with only what the AI needs: the text, the names of the rows and the names of the columns (A, B, C …)
+const aiOrd=l=>{const m=String(l).match(/^(Q\d|H1|9M)? ?FY(\d\d)$/);return m?+m[2]*10-(m[1]?5:0):0};
+function aiAsk(rows,more){const by=new Map();rows.forEach(r=>{if(!by.has(r.p))by.set(r.p,[]);by.get(r.p).push(r)});const out=[];
+  by.forEach((L,p)=>{for(let i=0;i<L.length;i+=14){const part=L.slice(i,i+14),C=[...new Set(part.flatMap(r=>Object.keys(r.v)))].sort((a,b)=>aiOrd(a)-aiOrd(b));const lt=k=>String.fromCharCode(65+C.indexOf(k));
+    out.push({p,text:aiPage(p,18000)+(more&&D.pages[p]?"\n[next page]\n"+aiPage(p+1,6000):""),ask:"Columns: "+C.map(k=>`${lt(k)} = ${k==="value"?"the figure itself":aiPeriod(k)}`).join("; ")+"\n"+part.map((r,j)=>`${j+1}. ${r.l} (${Object.keys(r.v).map(lt).sort().join(", ")})`).join("\n"),_r:part,_c:C})}});return out}
+function aiParse(q,text){const o={};String(text||"").replace(/[|,;]\s*(?=\d{1,2}\s*[:.)]\s*[A-Z]\s*=)/g,"\n").split("\n").forEach(l=>{const m=l.match(/^\W*(\d{1,2})\s*[:.)]\s*((?:[A-Z]\s*=).+)$/);if(!m)return;const x={};m[2].split(/\||[,;]\s+(?=[A-Z]\s*=)/).forEach(s=>{const z=s.trim().match(/^([A-Z])\s*=\s*(.*)$/);if(z)x[z[1]]=z[2].trim()});o[m[1]]=x});
+  return q._r.map((r,j)=>Object.fromEntries(Object.keys(r.v).map(k=>[k,(o[j+1]||{})[String.fromCharCode(65+q._c.indexOf(k))]])))}
+/* ---- running it: what was asked is remembered in this browser, so the same report costs nothing the second time ---- */
+let AIS={run:false,msg:"",left:null,words:null};
+const aiGet=()=>{try{return localStorage.getItem(AIK)||""}catch(e){return AIS.pass||""}},aiPut=x=>{AIS.pass=x;try{x?localStorage.setItem(AIK,x):localStorage.removeItem(AIK)}catch(e){}};
+const aiDoc=()=>D?`${W.company||D.file}|${D.pages.length}|${D.F&&D.F.date||""}`:"";
+function aiMem(){if(AIS.mem&&AIS.mem.doc===aiDoc())return AIS.mem;let all={};try{all=JSON.parse(localStorage.getItem(AIC)||"{}")||{}}catch(e){}return AIS.mem={doc:aiDoc(),a:{},no:{},...(all[aiDoc()]||{})}}
+function aiSave(){const m=aiMem();m.at=Date.now();try{let all=JSON.parse(localStorage.getItem(AIC)||"{}")||{};all[m.doc]={a:m.a,no:m.no,at:m.at};const k=Object.keys(all).sort((a,b)=>all[b].at-all[a].at).slice(0,8);localStorage.setItem(AIC,JSON.stringify(Object.fromEntries(k.map(x=>[x,all[x]]))))}catch(e){}}
+// every figure with its state: ok, diff (read twice, twice something else), look (read, but not clearly), calc (IPOView's own sum), wait (not asked yet)
+function aiList(){const m=aiMem(),out=[];aiRows().forEach(r=>Object.entries(r.v).forEach(([k,x])=>{const got=m.a[r.id+"~"+k]||[];const s=got.map(g=>g==null?null:aiSame(r,x,g));let st;
+  if(s.includes(true))st="ok";else if(!got.length)st="wait";else if(got.length<2)st="again";else if(r.calc.includes(k)&&!got.some(g=>g!=null&&aiNum(g)!=null))st="calc";else if(s[1]===false&&(s[0]===false||s[0]==null)&&!(r.calc.includes(k)&&(r.l===AIP.util||aiNum(got[0])!==aiNum(got[1])))&&!(r.say&&Object.values(r.v).some(y=>y!==x&&aiSame(r,y,got[1]))))st="diff";else st="look";
+  if((st==="diff"||st==="look")&&m.no[r.id+"~"+k+"~"+x])st="ok";out.push({r,k,x,st,raw:got[1]??got[0]})}));return out}
+const aiShow=(r,x)=>r.u==="cr"?cr(x):r.u==="sh"?nf(x,0):r.pct||/%/.test(r.l)?nf(x,2)+"%":nf(x,Number.isInteger(x)?0:2);
+const aiRaw=x=>x.r.u==="cr"&&D.fin&&D.fin.unitName?`${x.raw} (${D.fin.unitName})`:x.raw;
+const aiWhere=(r,k)=>`${r.l.replace(/\s*\((?:the part|with lease|operating profit|NA if|gross)[^)]*\)/,"").replace(/^Amount to be funded from the issue proceeds: /,"Use of money, ")}${k==="value"?"":", "+k}`;
+function aiDiffs(){return aiGet()&&D?safeV(()=>aiList().filter(x=>x.st==="diff"),[])||[]:[]}
+async function aiSend(b){const u=await relayUrl();if(!u)throw new Error("The AI relay’s address is missing.");const r=await fetch(u.replace(/\/$/,"")+"/check",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...b,pass:aiGet()})});const j=await r.json().catch(()=>({}));if(j.left!=null)AIS.left=j.left;if(!r.ok){if(j.code==="pass")aiPut("");throw new Error(j.error||"The AI check didn’t come back.")}return j}
+async function aiRun(){if(!D||AIS.run||!aiGet())return;const doc=aiDoc();AIS.run=true;AIS.msg="Checking the figures with AI…";aiPaint();let stop=false;
+  try{for(const mode of ["one","two"]){const want=new Set(aiList().filter(x=>mode==="one"?x.st==="wait":x.st==="again").map(x=>x.r.id));const Q=aiAsk(aiRows().filter(r=>want.has(r.id)),mode==="two");
+      for(let i=0;i<Q.length&&!stop;i+=6){AIS.msg=`${mode==="one"?"Reading the RHP pages again":"Reading the ones that differ a second time"}: ${Math.min(i+6,Q.length)} of ${Q.length}`;aiPaint();const part=Q.slice(i,i+6);const j=await aiSend({mode,pages:part.map(q=>({text:q.text,ask:q.ask}))});if(aiDoc()!==doc)return;
+        const m=aiMem();part.forEach((q,n)=>{if(j.a[n]==null)return;const P=aiParse(q,j.a[n]);q._r.forEach((r,y)=>Object.keys(r.v).forEach(k=>{const id=r.id+"~"+k;const g=m.a[id]=m.a[id]||[];if(mode==="one")g[0]=P[y][k]??null;else{if(!g.length)g[0]=null;g[1]=P[y][k]??null}}))});aiSave();if(j.full||j.left===0)stop=true}if(stop)break}
+    if(!stop)await aiWords(true);AIS.msg=stop?"Today’s free AI allowance is used up. It starts again at 5:30 am; the rest is not checked.":""}
+  catch(e){AIS.msg=e.message==="Failed to fetch"?"The AI relay couldn’t be reached: not checked by AI.":e.message}
+  finally{AIS.run=false;if(aiDoc()===doc){renderReportTab()}}}
+// the words: "In One Minute" and the analyst's own note against the report's final figures
+const aiNote=()=>{const X=safeV(()=>ctx(),null);return [X?X.lines.map(l=>String(l).replace(/<[^>]+>/g,"")).join("\n"):"",String(W.view&&W.view.thesis||"")].filter(Boolean).join("\n\n")};
+async function aiWords(quiet){const t=aiNote();if(!t||!aiGet()||AIS.words&&AIS.words.t===t)return;try{const j=await aiSend({mode:"words",pages:[{text:noteFacts(),ask:t}]});const a=j.a[0];if(a==null)return;AIS.words={t,bad:a.split("\n").map(l=>l.split("||").map(s=>s.replace(/^[-•\d.\s"“]+|["”\s]+$/g,""))).filter(p=>p.length===2&&p[0].length>8&&t.replace(/\s+/g," ").includes(p[0].replace(/\s+/g," ").slice(0,40)))}}catch(e){if(!quiet)throw e}}
+/* ---- the sums, a second time: each ratio printed in the report is worked out again from the figures printed in the same report ---- */
+function calcCheck(){const box=document.createElement("div");box.innerHTML=reportHTML();const out=[];const n=s=>{const t=String(s||"").replace(/[−–]/g,"-").replace(/[₹,\s]/g,"");const m=t.match(/^\(?-?\d+(?:\.\d+)?/);return m?parseFloat(m[0].replace("(","-")):null};
+  const add=(l,shown,calc,tol)=>{if(fin(shown)&&fin(calc))out.push({l,shown,calc,ok:Math.abs(shown-calc)<=(tol??0.051)+Math.abs(calc)*1e-9})};
+  const T=[...box.querySelectorAll("table")];const cells=r=>[...r.cells].map(c=>c.textContent.trim());const row=(t,re)=>{const r=t&&[...t.rows].find(r=>re.test((r.cells[0]||{}).textContent||""));return r?cells(r):null};
+  const Y=W.years||[],L=Y[Y.length-1]||{},P=Y[Y.length-2]||{},g=k=>v(L,k),O=W.offer,fresh=num(O.fresh)||0;
+  // the financial summary prints what was checked
+  const F=T.find(t=>t.matches(".t2.fin.wide"));if(F){const H=cells(F.rows[0]);[["rev",/^Revenue from operations|^Net revenue|^Revenue/i],["gp",/^Gross profit/i],["ebitda",/^EBITDA(?! margin)/i],["pat",/^Profit after tax/i],["nw",/^Net worth/i],["debt",/^Total borrowings/i],["cash",/^Cash/i]].forEach(([k,re])=>{const c=row(F,re);if(c)Y.forEach(y=>{const i=H.indexOf(y.label);if(i>0)add(`${c[0].replace(/[✓▲⚠].*/,"").trim()}, ${y.label}`,n(c[i]),v(y,k),0.0051)})})}
+  // free cash flow
+  const C=T.find(t=>t.matches(".cf"));if(C){const a=row(C,/^Operating/),b=row(C,/^Capex/),f=row(C,/^Free cash/);if(a&&b&&f)a.forEach((x,i)=>{if(i)add(`Free cash flow, ${cells(C.rows[0])[i]}`,n(f[i]),fin(n(b[i]))?n(x)+n(b[i]):null,0.011)})}
+  // valuation at each price of its own heading
+  const V=T.find(t=>/^At (?:the price band|the issue price)/.test(((t.rows[0]||{}).cells||[{}])[0].textContent||""));const S=D&&D.shares,sh=S&&S.after&&S.after.n?S.after.n/1e7:S&&S.ok&&D.F.freshShares&&fin(D.F.freshShares.v)?(S.n+D.F.freshShares.v)/1e7:num(O.shares);
+  if(V&&fin(sh)){cells(V.rows[0]).forEach((h,i)=>{const p=i&&num((h.match(/₹\s*([\d,.]+)/)||[])[1]);if(!p)return;const mc=p*sh,ev=mc+(g("debt")||0)-(g("cash")||0)-fresh;const pr=/Today/.test(h)?mc*0.004:0;const R=(re,x,d)=>{const c=row(V,re);if(c)add(`${c[0]} at ₹${nf(p,0)}`,n(c[i]),x,0.51*Math.pow(10,-d)+(pr?Math.abs(x)*0.004:Math.abs(x)*0.0006))};
+    R(/^Market capitalisation/,mc,0);if(!/twelve|TTM/i.test(V.textContent))R(/^P\/E/,g("pat")>0?mc/g("pat"):null,1);R(/^Price \/ book/,fin(g("nw"))?mc/(g("nw")+fresh):null,2);R(/^EV \/ EBITDA/,g("ebitda")>0?ev/g("ebitda"):null,1);R(/^Market cap \/ sales/,g("rev")>0?mc/g("rev"):null,2)})}
+  // the company's own row and the medians in the peer tables
+  T.filter(t=>t.matches(".peer2")).forEach(t=>{const H=cells(t.rows[0]).map(x=>x.replace(/\s+/g," ")),B=[...t.rows].slice(1).filter(r=>!r.matches(".med")),me=B[0]&&cells(B[0]),md=[...t.rows].find(r=>r.matches(".med"));H.forEach((h,i)=>{if(!i)return;const k=[[/^Revenue growth/,()=>100*(g("rev")/v(P,"rev")-1)],[/^Gross margin/,()=>100*g("gp")/g("rev")],[/^EBITDA margin/,()=>100*g("ebitda")/g("rev")],[/^PBT margin/,()=>100*g("pbt")/g("rev")],[/^PAT margin/,()=>100*g("pat")/g("rev")],[/^ROE/,()=>100*g("pat")/g("nw")],[/^ROCE/,()=>100*(g("ebitda")-g("dep"))/(g("nw")+(g("debt")||0))],[/^Debt/,()=>(g("debt")||0)/g("nw")]].find(z=>z[0].test(h));const d=(((me||[])[i]||"").split(".")[1]||"").length;
+    if(k&&me)add(`${h.replace(/ [%x]$/,"")} of the company`,n(me[i]),k[1](),0.51*Math.pow(10,-d));if(md){const vs=B.slice(1).map(r=>n(cells(r)[i])).filter(fin).sort((a,b)=>a-b),q=vs.length;if(q>1){const m=q%2?vs[(q-1)/2]:(vs[q/2-1]+vs[q/2])/2;add(`Peer median, ${h}`,n(cells(md)[i]),m,1.01*Math.pow(10,-d))}}})});
+  // the newest months against the average month of last year, and working capital
+  const W2=T.find(t=>t.matches(".wct"));if(W2){const H=cells(W2.rows[0]),r=re=>row(W2,re),inv=r(/^Inventories/),rec=r(/^Trade receivables/),unb=r(/^Unbilled revenue/),pay=r(/^Trade payables/),nwc=r(/^Net working capital/),id=r(/^Inventory days/),rd=r(/^Receivable days/),ud=r(/^Unbilled days/),pd=r(/^Payable days/),cc=r(/^Cash conversion/);H.forEach((h,i)=>{if(!i)return;if(nwc)add(`Net working capital, ${h}`,n(nwc[i]),(n((inv||[])[i])||0)+(n((rec||[])[i])||0)+(n((unb||[])[i])||0)-(n((pay||[])[i])||0),0.021);if(cc&&rd&&fin(n(cc[i])))add(`Cash cycle days, ${h}`,n(cc[i]),(n((id||[])[i])||0)+(n(rd[i])||0)+(n((ud||[])[i])||0)-(n((pd||[])[i])||0),2.01)})}
+  // the use of the money
+  const U=T.find(t=>t.matches(".uom"));if(U&&fresh>0)[...U.rows].slice(1).forEach(r=>{const c=cells(r);if(/%/.test(c[2]||"")&&!/≤/.test(c[2]))add(`Share of the fresh issue: ${c[0].slice(0,40)}`,n(c[2]),100*n(c[1])/fresh,0.06)});
+  return out}
+// sentences the report quotes from the document stand on the page it names
+function quoteCheck(){const box=document.createElement("div");box.innerHTML=reportHTML();const N=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,"");let ok=0;const bad=[];const seen=new Set();
+  [...box.querySelectorAll("li,p,div,td")].filter(e=>!e.querySelector("li,p,div,table")).forEach(e=>{const t=e.textContent;for(const m of t.matchAll(/“([^”]{40,}?)…?”[^“]{0,12}?\bp\.\s*(\d+)/g)){const p=+m[2],q=N(m[1]).slice(0,160);if(seen.has(q)||(D.cases||[]).some(c=>N(c.label)===q))continue;seen.add(q);const pg=N([D.pages[p-2],D.pages[p-1],D.pages[p]].join(" "));const k=Math.min(60,q.length);if(pg.includes(q.slice(0,k))||pg.includes(q.slice(-k)))ok++;else bad.push({t:m[1].slice(0,90),p})}});return {ok,bad}}
+function aiPanel(){if(!D)return "";const pass=aiGet();const C=safeV(()=>calcCheck(),[])||[],bad=C.filter(x=>!x.ok),Q=safeV(()=>quoteCheck(),{ok:0,bad:[]});
+  const sums=`<li class="${bad.length?"bad":"ok"}">${bad.length?`<b>${bad.length} of ${C.length} calculations differ when worked out again:</b> ${bad.slice(0,6).map(b=>`${esc(b.l)} (printed ${nf(b.shown,2)}, again ${nf(b.calc,2)})`).join("; ")}`:`All ${C.length} calculations give the same result when worked out a second time`}</li>`+(Q.ok+Q.bad.length?`<li class="${Q.bad.length?"bad":"ok"}">${Q.bad.length?`${Q.bad.length} quoted sentence${Q.bad.length>1?"s aren’t":" isn’t"} on the page named: ${Q.bad.slice(0,3).map(b=>`“${esc(b.t)}…” ${pgBtn(b.p)}`).join("; ")}`:`${Q.ok===1?"The quoted sentence stands":`All ${Q.ok} quoted sentences stand`} on the page named`}</li>`:"");
+  let ai="";if(!pass)ai=`<div class="aip"><label class="small">Passcode for the AI check<input type="password" id="aiPass" autocomplete="off" placeholder="Only the owner of this site has it"></label><button class="btn sm" data-act="aiPassOk" type="button">Turn on</button><span class="small err" id="aiErr">${esc(AIS.msg||"")}</span></div>`;
+  else{const L=aiList(),c=s=>L.filter(x=>x.st===s);const ok=c("ok").length,df=c("diff"),lk2=c("look"),cl=c("calc").length,w=c("wait").length+c("again").length,all=L.length;const li=x=>{const id=esc(x.r.id+"~"+x.k+"~"+x.x);return `<li>${esc(aiWhere(x.r,x.k))}: IPOView has <b>${esc(aiShow(x.r,x.x))}</b>, the AI ${x.raw&&aiNum(x.raw)!=null?`reads <b>${esc(aiRaw(x))}</b>`:"couldn’t find it"} ${pgBtn(x.r.p)} <button class="btn sm" type="button" data-act="aiMine" data-id="${id}">IPOView is right</button></li>`};
+    const wd=AIS.words&&AIS.words.t===aiNote()?AIS.words:null;
+    ai=`<ul class="ail"><li class="${df.length?"bad":w?"warn":"ok"}"><b>${ok} of ${all} figures from the ${docT()} match what the AI read by itself.</b>${df.length?` ${df.length} differ${df.length>1?"":"s"}:<ul>${df.map(li).join("")}</ul>`:""}</li>${w?`<li class="warn">${w} not checked yet</li>`:""}${lk2.length?`<li class="warn"><details><summary>${lk2.length} the AI couldn’t read clearly: look at the page yourself</summary><ul>${lk2.map(li).join("")}</ul></details></li>`:""}${cl?`<li class="ok">${cl} ${cl>1?"are":"is"} IPOView’s own sum${cl>1?"s":""} and not printed in the ${docT()} as such</li>`:""}${wd?`<li class="${wd.bad.length?"warn":"ok"}">${wd.bad.length?`The AI doubts these words: ${wd.bad.slice(0,5).map(b=>`“${esc(b[0])}” (${esc(b[1])})`).join("; ")}`:"The words on page 1 and your own note agree with the figures"}</li>`:""}</ul>
+    <p class="small muted" id="aiMsg">${AIS.run?`<b>${esc(AIS.msg)}</b>`:`${esc(AIS.msg)} <button class="btn sm" type="button" data-act="aiGo">Check again</button> <button class="link" type="button" data-act="aiOff">Turn off on this browser</button>${AIS.left!=null?` · free allowance left today: ${nf(AIS.left/90,0)}%`:""}`}</p>`}
+  return `<div class="aibox" id="aiBox"><b>🔎 Check of this report</b><ul class="ail">${sums}</ul>${ai}</div>`}
+function aiPaint(){const m=AIS.run&&$("aiMsg");if(m){m.innerHTML=`<b>${esc(AIS.msg)}</b>`;return}const b=$("aiBox");if(b)b.outerHTML=aiPanel()}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-act]");if(!t)return;const a=t.dataset.act;
+  if(a==="aiPassOk"){const x=($("aiPass")||{}).value||"";if(!x)return;aiPut(x);AIS.msg="";t.disabled=true;aiSend({hello:1}).then(()=>{aiPaint();aiRun()}).catch(er=>{aiPut("");AIS.msg=er.message==="Failed to fetch"?"The AI relay couldn’t be reached.":er.message;aiPaint()})}
+  else if(a==="aiGo"){AIS.words=null;const m=aiMem();aiList().forEach(x=>{if(x.st==="look")delete m.a[x.r.id+"~"+x.k]});aiRun()}else if(a==="aiOff"){aiPut("");AIS.msg="";renderReportTab()}
+  else if(a==="aiMine"){aiMem().no[t.dataset.id]=1;aiSave();renderReportTab()}});
 checkBuild();
 renderAll();
 })();

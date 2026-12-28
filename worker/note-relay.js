@@ -121,6 +121,61 @@ async function anchorRead(env, images) {
   return { error: true, detail: errs.slice(0, 4) };
 }
 
+// ---- the report check: a second reader for the figures IPOView took from an offer document. The page sends the text of a page and
+// the names of the figures, never IPOView's own values; the comparison is made in the browser. Only for the site's owner: it needs the
+// passcode kept in the CHECK_PASS secret. The day's use is counted in Cloudflare's own unit and stops short of the free allowance ----
+const CHECK_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const CHECK_BASE = `You copy figures from one page of an Indian offer document. The page text has one table row per line; the text keeps its place across the line, so a figure belongs to the column heading that stands above it, and a long heading can run over several lines. That order differs from page to page, and the newest period often comes first, so find each asked column by its heading, never by its letter. Dates in headings: 31.03.2026, March 31, 2026, Fiscal 2026 and FY 2026 all mean "year ended March 31, 2026"; June 30 or September 30 is the part-year. In a sentence such as "10%, 20% and 30% for Fiscal 2026, 2025 and 2024, respectively" the figures and the periods go in the same order.
+For every numbered row of the QUESTION find the matching line and copy the figure of each asked column exactly as printed, with commas, decimals and brackets. A number in a "Note" column is not a figure. Row names can differ slightly from the page. If the page compares several companies, take the figures of the company named in the question. Never calculate, convert, round or guess: if a figure is not printed on the page, write NA.
+`;
+const CHECK_ONE = CHECK_BASE + `Answer with one line for each row and nothing else, like this:
+1: A=1,234.50 | B=(67.80) | C=NA`;
+const CHECK_TWO = CHECK_BASE + `Work slowly. For each row write three lines and nothing else:
+HEADINGS: the period headings of that table, from left to right
+LINE: the complete printed line
+then the answer, like this:
+1: A=1,234.50 | B=(67.80) | C=NA`;
+const CHECK_WORDS = `You compare an analyst's NOTE with the FACTS of the same report. Find only sentences of the NOTE that say something the FACTS contradict: a different
+number for the same thing, a rise called a fall, cheaper called dearer. A number rounded in the NOTE is right. Something the FACTS do not mention is not a contradiction.
+For each one write a line: the wrong words copied from the NOTE || what the FACTS say. If there is none, write only OK.`;
+
+async function samePass(a, b) {
+  const h = async (x) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(x))));
+  const [x, y] = await Promise.all([h(a), h(b)]);
+  let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
+  return d === 0;
+}
+async function checkPages(request, env, cors) {
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ error: "Bad request" }, 400, cors); }
+  if (!env.CHECK_PASS || !env.LIMITS) return json({ code: "off", error: "The AI check has no passcode yet: add the CHECK_PASS secret to the relay on Cloudflare." }, 503, cors);
+  const day = new Date().toISOString().slice(0, 10), ip = request.headers.get("cf-connecting-ip") || "unknown", bad = `cbad:${day}:${ip}`;
+  const tries = parseInt((await env.LIMITS.get(bad)) || "0", 10);
+  if (tries >= 10) return json({ code: "pass", error: "Too many wrong passcodes today. Try again tomorrow." }, 429, cors);
+  if (!(await samePass(body.pass || "", env.CHECK_PASS))) {
+    await env.LIMITS.put(bad, String(tries + 1), { expirationTtl: 90000 });
+    return json({ code: "pass", error: "That passcode isn\u2019t right." }, 401, cors);
+  }
+  const cap = parseInt(env.CHECK_NEURONS || "9000", 10), key = `cneu:${day}`;
+  const before = parseFloat((await env.LIMITS.get(key)) || "0");
+  const pages = (Array.isArray(body.pages) ? body.pages : []).slice(0, 8).map((q) => ({ text: String(q.text || "").slice(0, 25000), ask: String(q.ask || "").slice(0, 6000) })).filter((q) => q.text && q.ask);
+  if (body.hello) return json({ ok: true, left: Math.max(0, Math.round(cap - before)), cap }, 200, cors);
+  if (!pages.length) return json({ error: "Nothing to check." }, 400, cors);
+  let used = 0, full = before >= cap;
+  const sys = body.mode === "words" ? CHECK_WORDS : body.mode === "two" ? CHECK_TWO : CHECK_ONE;
+  const a = await Promise.all(pages.map(async (q) => {
+    if (full) return null;
+    try {
+      const user = body.mode === "words" ? `FACTS:\n${q.text}\n\nNOTE:\n${q.ask}` : `PAGE TEXT:\n${q.text}\n\nQUESTION:\n${q.ask}`;
+      const r = await env.AI.run(CHECK_MODEL, { messages: [{ role: "system", content: sys }, { role: "user", content: user }], max_tokens: body.mode === "two" ? 2500 : 1500, temperature: 0, chat_template_kwargs: { enable_thinking: false } });
+      used += (r && r.usage && r.usage.neurons) || Math.ceil((q.text.length + q.ask.length) / 2.5 * 0.0091 + 20);
+      return r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || null;
+    } catch (e) { if (/4006|allocation|neurons/i.test(String(e && e.message))) full = true; return null; }
+  }));
+  if (used) await env.LIMITS.put(key, String(Math.round(before + used)), { expirationTtl: 90000 });
+  return json({ a, used: Math.round(used), left: full ? 0 : Math.max(0, Math.round(cap - before - used)), full }, 200, cors);
+}
+
 // ---- live IPO data straight from NSE on Cloudflare's schedule (GitHub's scheduler skips runs): the same reading as
 // scripts/fetch_ipo_live.py, saved in KV and served at /live; anchor letters from NSE's "Anchor Allocation Report" at /anchors/ ----
 const NSE = "https://www.nseindia.com", NREF = NSE + "/market-data/all-upcoming-issues-ipo";
@@ -261,7 +316,7 @@ export default {
     const cors = ok ? { "access-control-allow-origin": origin, "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type", vary: "origin" } : {};
     if (request.method === "OPTIONS") return new Response(null, { status: ok ? 204 : 403, headers: cors });
     const url = new URL(request.url);
-    if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, ai: !!env.AI, gemini: !!env.GEMINI_API_KEY, limits: !!env.LIMITS }, 200, cors);
+    if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, ai: !!env.AI, gemini: !!env.GEMINI_API_KEY, limits: !!env.LIMITS, check: !!env.CHECK_PASS }, 200, cors);
     // public exchange data for the website: the live IPO list and the stored anchor letters
     const pub = { "access-control-allow-origin": ok ? origin : "*", "cache-control": "no-store" };
     if (request.method === "GET" && url.pathname === "/live") return new Response((env.LIMITS && (await env.LIMITS.get("live"))) || "{}", { headers: { "content-type": "application/json", ...pub } });
@@ -287,6 +342,7 @@ export default {
       if (out.error) return json({ error: "The free AI couldn\u2019t read this letter right now. Try again later.", detail: out.detail }, 503, cors);
       return json(out, 200, cors);
     }
+    if (request.method === "POST" && url.pathname === "/check") return checkPages(request, env, cors);
     if (request.method !== "POST" || url.pathname !== "/note") return json({ error: "Not found" }, 404, cors);
 
     let body;
