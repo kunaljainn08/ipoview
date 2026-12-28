@@ -1,0 +1,11 @@
+asm_results 5008896 b'%PDF-1.6'
+asm_results2 4722280 b'%PDF-1.6'
+asm_ar 11209502 b'%PDF-1.7'
+nse HTTP Error 403: Forbidden
+{"companyName":"CONCEPTIA","metaInfo":{},"bidDetails":[{"category":"Qualified Institutional Buyers(QIBs)","noOfshareBid":"0","noofapplication":"0","srNo":"1"},{"category":"Foreign Institutional Invest
+['https://archives.nseindia.com/content/circulars/IPO53197.pdf', 'https://nsearchives.nseindia.com/content/ipo/ANCHOR_CONCEPTIA.zip', 'https://nsearchives.nseindia.com/content/ipo/FORMS_CONCEPTIA.zip', 'https://nsearchives.nseindia.com/content/ipo/POSTANCHOR_PARAMETERS_CONCEPTIA.zip', 'https://nsearchives.nseindia.com/content/ipo/PREANCHOR_PARAMETERS_CONCEPTIA.zip', 'https://nsearchives.nseindia.com/content/ipo/RATIOS_CONCEPTIA.zip', 'https://nsearchives.nseindia.com/content/ipo/RHP_CONCEPTIA.zip', 'https://nsearchives.nseindia.in/content/ipo/ipo_graph_logic.pdf']
+conc6 7099867 b'PK\x03\x04\x14\x00\x00\x00'
+  in zip RHP_CONCEPTIA/ 0
+  in zip RHP_CONCEPTIA/Conceptia_RHP 19122026.pdf 9132613
+  in zip RHP_CONCEPTIA/GID.pdf 1541037
+bhav 2026-12-24 859726
