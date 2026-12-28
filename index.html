@@ -11,6 +11,7 @@
 <meta charset="utf-8">
 <script>try{if("scrollRestoration" in history)history.scrollRestoration="manual";if(location.hash)history.replaceState(null,"",location.pathname+location.search);}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="ipoview-build" content="2026-12-28.3">
 <title>IPOView: RHP & DRHP Analyser, IPO Rating, Peer Comparison & Unlisted Price Tracker</title>
 <meta name="description" content="Upload an Indian DRHP or RHP. Map its sections, list risk factors, scan for red flags, then analyse financials, valuation and offer structure in one workbench.">
 <meta property="og:title" content="IPOView: DRHP & RHP Analyser, IPO Rating and Unlisted Price Tracker">
@@ -972,6 +973,16 @@ if(!okHost){document.title="IPOView — unofficial copy";document.body.innerHTML
 
 "use strict";
 const $=id=>document.getElementById(id);
+/* ---- which version is open: a tab left open, or a copy the browser kept, goes on using the old code after an update ---- */
+const BUILD=(document.querySelector('meta[name="ipoview-build"]')||{}).content||"";
+async function newerBuild(){if(!BUILD||!/^https?:/.test(location.protocol))return null;try{const r=await Promise.race([fetch("data/version.json?t="+Date.now(),{cache:"no-store"}),new Promise(k=>setTimeout(()=>k(null),2500))]);if(!r||!r.ok)return null;const b=String((await r.json()).build||"");return b>BUILD?b:null}catch(e){return null}}
+const goNew=b=>location.replace(location.pathname+"?v="+encodeURIComponent(b));
+let NEWT=0;async function checkBuild(){if(Date.now()-NEWT<6e4)return;NEWT=Date.now();const b=await newerBuild();if(!b)return;
+  // nothing is open yet: the new version is simply loaded, once
+  let been="";try{been=sessionStorage.getItem("ipoview.build")||"";sessionStorage.setItem("ipoview.build",b)}catch(e){been=b}
+  if(!D&&!W.sample&&been!==b){goNew(b);return}
+  if($("newVer"))return;const d=document.createElement("div");d.id="newVer";d.setAttribute("role","status");d.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:900;background:#13221F;color:#fff;border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;max-width:92vw;font-size:14px;box-shadow:0 8px 28px rgba(0,0,0,.28)";d.innerHTML='<span>IPOView has been updated. This page is still the older version: refresh, then load the RHP again.</span><button class="btn sm" type="button">Refresh</button>';d.querySelector("button").onclick=()=>goNew(b);document.body.appendChild(d)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkBuild()});
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fin=n=>typeof n==="number"&&isFinite(n);
 const nf=(n,d=1)=>fin(n)?n.toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/^-(?=0(?:\.0+)?$)/,""):"—"; // never "-0"
@@ -1979,7 +1990,7 @@ const bWhy=(X,k)=>!fin(X.hi)?"Shown once the price band is known":k==="pe"&&X.A&
 function bStrips(X,C,w){const rows=[];BMUL.forEach(([k,l])=>{const s=X.S[k];if(X.finCo&&(k==="evE"||k==="ps"))return;if(!s||s.n<5)return;const p=X.pos[k];const P=p||{...s,v:null};
     rows.push(`<div class="bstrip"><div class="bl"><b>${l}</b><span>${s.n} companies</span></div>${bStripSVG(P,C,w)}<div class="br">${p?`${bTagH(bTag(p.rel),bRel(p.rel))}<span>${bSay(p)}</span>`:`<span>${bWhy(X,k)}</span>`}</div></div>`)});return rows.join("")}
 function bSide(X,rep){const x1=v=>fin(v)?nf(v,1)+"x":"—",p1=v=>fin(v)?nf(v,1)+"%":"—";const I=X.I;const kn={pe:"P/E",ps:"<nobr>M-cap/sales</nobr>",pb:"P/B",evE:"EV/EBITDA"}[X.bk];const fc=X.finCo,pr=X.T.some(x=>x.tag);
-  const hd=["Benchmark (median)",rep?"Cos.":"Companies","P/E",...(fc?[]:["EV/EBITDA"]),"P/B",...(fc?[]:["<nobr>M-cap/sales</nobr>"]),"Growth",...(fc?[]:["EBITDA margin"]),"ROE",...(pr?[`This IPO’s ${kn} is`]:[])];
+  const hd=["Benchmark (median)",rep?"Cos.":"Companies","P/E",...(fc?[]:["EV/EBITDA"]),"P/B",...(fc?[]:["<nobr>M-cap/sales</nobr>"]),"Growth",...(fc?[]:["EBITDA margin"]),"ROE",...(pr?[`This IPO’s ${kn}\u00a0is`]:[])];
   const r=(x,me)=>`<tr class="${me?"me":""}"><td><b>${esc(x.l)}</b>${x.sub?`<span>${esc(rep&&x.rs||x.sub)}</span>`:""}</td><td class="nc">${x.n==null?"":x.nPE!=null&&x.nPE<x.n&&!rep?`${x.n}<span>${x.nPE} with P/E</span>`:x.n}</td><td>${x1(x.pe)}</td>${fc?"":`<td>${x1(x.evE)}</td>`}<td>${x1(x.pb)}</td>${fc?"":`<td>${x1(x.ps)}</td>`}<td>${p1(x.growth)}</td>${fc?"":`<td>${p1(x.ebm)}</td>`}<td>${p1(x.roe)}</td>${pr?`<td>${me?"":x.tag?`${bTagH(x.tag,bRelS(x.rel))}`:"—"}</td>`:""}</tr>`;
   return `<table class="bt${rep?" rep":""}"><thead><tr>${hd.map((h,i)=>`<th${i===1?' class="nc"':""}>${h}</th>`).join("")}</tr></thead><tbody>${r({l:"This IPO"+(fin(X.hi)?` at ${X.now?"today’s ":""}₹${nf(X.hi,0)}`:""),sub:`${lastFY()} figures`,n:null,pe:I.pe,evE:I.evE,pb:I.pb,ps:I.ps,growth:I.growth,ebm:I.ebm,roe:I.roe},true)}${X.T.map(x=>r(x)).join("")}</tbody></table>`}
 function bWorth(X){if(!X.worth.length)return "";const per=X.per;const f=(w,i)=>per?"₹"+nf(w.p[i],pd1(w.p[i])):"₹"+nf(w.c[i],0)+" cr";
@@ -2339,7 +2350,7 @@ function memePanel(M,sz){sz=sz||110;
   const odds=fin(M.odds)?(M.odds>=1?"Allotment likely":`1 in ${nf(1/M.odds,0)} chance of ${M.U.sme?"an allotment":"a lot"}`):"Allotment is a lottery";
   return `<div class="meme"><div class="mp"><span class="ml">Expectation</span>${mascot("cool",sz)}<b>“${esc(gain)}, here I come.”</b></div><div class="mp"><span class="ml">Reality</span>${mascot("sad",sz)}<b>“${esc(odds)}.”</b></div></div>`;
 }
-const DISC_PDF=`<p>IPOView is an educational tool built by Kunal Jain, a CA Finalist. This is not investment advice, and its author is not a SEBI-registered investment adviser or research analyst. Scores come from a fixed checklist. Figures are read from the offer document automatically and can be wrong: check them on the pages given, and read the document yourself. Unlisted (grey market) prices are unofficial and unregulated, and often differ from the listing price. Investing in IPOs carries risk, including loss of capital; consult a SEBI-registered adviser before you invest.</p>`;
+const DISC_PDF=`<p>IPOView is an educational tool built by Kunal Jain, a CA Finalist. This is not investment advice, and its author is not a SEBI-registered investment adviser or research analyst. Scores come from a fixed checklist. Figures are read from the offer document automatically and can be wrong: check them on the pages given, and read the document yourself. Unlisted (grey market) prices are unofficial and unregulated, and often differ from the listing price. Investing in IPOs carries risk, including loss of capital; consult a SEBI-registered adviser before you invest.${BUILD?` Made with IPOView version ${BUILD}.`:""}</p>`;
 const DISCLAIMER=`<p><b>Disclaimer.</b> IPOView is an educational tool built by Kunal Jain, a CA Finalist. It is not investment advice, and its author is not a SEBI-registered investment adviser or research analyst. The rating, verdict and “crux” are produced by a fixed checklist from figures entered by the user and should not be relied on to buy or sell securities.</p><p>The unlisted price (often called the grey market price) is an unofficial, unregulated quote from informal markets. It is not recognised by SEBI or the stock exchanges, it can change sharply within hours, and it says nothing about a company’s fundamentals. Listing prices often differ from what the unlisted price suggests.</p><p>Values detected from offer documents are extracted automatically and may be wrong; always verify them against the DRHP or RHP. Investing in IPOs carries risk, including loss of capital. Please read the offer document and consult a SEBI-registered adviser before investing.</p>`;
 
 /* ================= competitive analysis ================= */
@@ -6259,6 +6270,7 @@ async function downloadPdf(btn){
   const JP=window.jspdf&&window.jspdf.jsPDF;
   if(!window.html2canvas||!JP){alert("The PDF maker needs an internet connection. Reload the page and try again.");return}
   {const M=safeV(()=>mustFix(),[])||[];if(M.length&&!confirm(`Before you share this report:\n\n${M.map(m=>"• "+m.t+(m.p?` (p. ${m.p})`:"")).join("\n\n")}\n\nDownload it anyway? The points above will be printed on its Sources page.`)){openTab("report");const b=$("mustBox");if(b)b.scrollIntoView({behavior:"smooth",block:"center"});return}}
+  {const b=await newerBuild();if(b&&confirm("IPOView has been updated since you opened this page, so this report comes from the older version.\n\nOK: refresh now (load the RHP again afterwards).\nCancel: download the older version’s report.")){goNew(b);return}}
   const label=btn?btn.textContent:"";const say=t=>{if(btn)btn.textContent=t};if(btn)btn.disabled=true;say("Preparing your report…");
   const box=document.createElement("div");box.className="report r2wrap";box.innerHTML=minus(reportHTML());
   const holder=document.createElement("div");holder.style.cssText="position:absolute;left:0;top:0;width:794px;z-index:-5;opacity:0;pointer-events:none";holder.appendChild(box);document.body.appendChild(holder);
@@ -6308,7 +6320,7 @@ function tChartFin(T,w){
   const ser=[{k:"r",n:"Revenue",c:T.c1},{k:"e",n:"EBITDA",c:T.c2},{k:"p",n:"PAT",c:mixc(T.c1,"#FFFFFF",0.5)}].filter(x=>!(x.k==="e"&&isLender()));
   const vals=Y.flatMap(y=>ser.map(s2=>y[s2.k])).filter(fin);if(!vals.length)return `<svg width="${w}" height="40"></svg>`;
   const ticks=niceTicks(Math.min(0,...vals),Math.max(0,...vals),4);const mn=ticks[0],mx=ticks[ticks.length-1];
-  const L=Math.max(40,8+Math.max(...ticks.map(t=>nf(t,0).length))*5.3),R=w-4,top=34,H=118,base=top+H;const yv=x=>top+(mx-x)/(mx-mn)*H;const z=yv(0);
+  const L=Math.max(40,8+Math.max(...ticks.map(t=>nf(t,0).length))*5.3),R=w-4,top=43,H=109,base=top+H;const yv=x=>top+(mx-x)/(mx-mn)*H;const z=yv(0);
   let s=`<svg width="${w}" height="${base+20}" viewBox="0 0 ${w} ${base+20}" font-family="Arial">`+chHead(isLender()?"Income & PAT (₹ cr)":"Revenue, EBITDA & PAT (₹ cr)",[],w,13);
   s+=`<g font-size="10.7" fill="#5A6B68">`;let lx=0;ser.forEach(s2=>{s+=`<rect x="${lx}" y="19" width="9" height="9" rx="1.5" fill="${s2.c}"/><text x="${lx+13}" y="27">${s2.n}</text>`;lx+=13+chW(s2.n,9.5)+14});s+=`</g>`;
   ticks.forEach(t=>{const y=yv(t);s+=`<line x1="${L}" x2="${R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${t===0?"#9AA8A6":"#EDF1F0"}" stroke-width="${t===0?1.2:1}"/><text x="${L-5}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="10.2" fill="#8A9896">${nf(t,0)}</text>`});
@@ -6322,7 +6334,7 @@ function tChartFin(T,w){
 }
 function tChartLines(T,w,series,unit,title){
   w=w||330;const labels=W.years.map(y=>y.label);const all=series.flatMap(s2=>s2.v).filter(fin);
-  const L=40,R=w-14,top=34,H=104,base=top+H;
+  const L=40,R=w-14,top=43,H=100,base=top+H;
   let s=`<svg width="${w}" height="${base+20}" viewBox="0 0 ${w} ${base+20}" font-family="Arial">`+chHead(title||"",[],w,13);
   s+=`<g font-size="10.7" fill="#5A6B68">`;let lx=0;series.forEach(s2=>{s+=`<line x1="${lx}" x2="${lx+12}" y1="23.5" y2="23.5" stroke="${s2.c}" stroke-width="2.6"/><text x="${lx+16}" y="27">${esc(s2.n)}</text>`;lx+=16+chW(s2.n,9.5)+14});s+=`</g>`;
   if(!all.length)return s+`<text x="${w/2}" y="${top+H/2}" text-anchor="middle" font-size="11.2" fill="#8A9896">Not available</text></svg>`;
@@ -6507,7 +6519,7 @@ function reportHTML(){
   const earnBox=()=>`<div class="box2"><h4>Quality of Earnings <span class="only">${esc(X.q.yl||"")}</span></h4><ul class="kv2"><li><span>Operating cash ÷ profit</span><b>${fin(X.q.cfoPat)?nf(X.q.cfoPat,2)+"x":"—"}${fin(X.q.cfoPat3)&&W.years.length>1?`<small class="q3"> · ${nf(X.q.cfoPat3,2)}x over ${W.years.length} yrs</small>`:""}</b></li><li><span>Cash conversion of EBITDA</span><b>${pct(X.q.cash,0)}${fin(X.q.cash3)&&W.years.length>1?`<small class="q3"> · ${pct(X.q.cash3,0)} over ${W.years.length} yrs</small>`:""}</b></li><li><span>Free cash flow (CFO − capex)</span><b>${fin(X.q.fcf)?(X.q.fcf<0?"−":"")+cr(Math.abs(X.q.fcf),2):"—"}</b></li><li><span>${unbOn()?"Receivable and unbilled days, change":"Receivable days change"}</span><b>${fin(X.q.recTrend)?(X.q.recTrend>0?"+":"")+nf(X.q.recTrend,0)+" days":"—"}</b></li><li><span>Interest cover</span><b>${xx(X.q.icr)}</b></li><li><span>EBITDA margin change</span><b>${fin(X.q.yoy)&&A.rows.length>2?(X.q.yoy>=0?"+":"−")+nf(Math.abs(X.q.yoy)*100,1)+" pts vs "+esc(A.rows[A.rows.length-2].label)+`<small class="q3"> · ${(X.q.margin>=0?"+":"−")+nf(Math.abs(X.q.margin)*100,1)} vs ${esc(A.rows[0].label)}</small>`:fin(X.q.margin)?(X.q.margin>=0?"+":"")+nf(X.q.margin*100,1)+" pts":"—"}</b></li></ul></div>`;
   return `<style>.rep2{--c1:${T.c1};--c2:${T.c2};--t1:${T.t1};--t2:${T.t2};--a1:${T.a1};--c1d:${T.c1d}}</style><div class="rep2">
   <div class="rp p1">
-    <div class="r-band"><div class="r-brand">${W.brand&&W.brand.logo?`<span class="r-logo"><img src="${W.brand.logo}" alt=""></span>`:""}<div><span class="r-tag">IPO NOTE · ${F?esc(F.type):"ANALYSIS"}${F&&F.sme?" · SME":""}</span><h1>${esc(co)}</h1><span class="r-date">${today} · Prepared with IPOView by Kunal Jain${who&&!/^kunal jain$/i.test(who)?" · Analyst: "+esc(who):""}</span></div></div>
+    <div class="r-band"><div class="r-brand">${W.brand&&W.brand.logo?`<span class="r-logo"><img src="${W.brand.logo}" alt=""></span>`:""}<div><span class="r-tag">IPO NOTE · ${F?esc(F.type):"ANALYSIS"}${F&&F.sme?" · SME":""}</span><h1>${esc(co)}</h1><span class="r-date">${today}${W.brand&&W.brand.logo?"<br>":" · "}Prepared with IPOView by Kunal Jain${who&&!/^kunal jain$/i.test(who)?" · Analyst: "+esc(who):""}</span></div></div>
       <div class="r-pills">${vpill("⚡ Listing day",R.st,VS)}${vpill("🌱 Long term",R.lt,VL)}</div></div>
     <div class="r-strip"${TN&&TN.list&&!fin(hi)?' style="grid-template-columns:repeat(6,1fr)"':""}>${(TN&&TN.list?[...(fin(hi)?[["Issue price",nxPx(hi)]]:[]),["First day",`${nxPx(TN.open)} open, ${nxPx(TN.close1)} close`],["Now, "+fmtPD(TN.date).replace(/ \d{4}$/,""),nxPx(TN.px)],...(fin(TN.ret)||!fin(TN.fromList)?[["Since issue",fin(TN.ret)?spt(TN.ret,0)+"%":"—"]]:[["Since the first close",spt(TN.fromList,0)+"%"]]),["Market cap now",fin(num(O.shares))?cr(TN.px*num(O.shares),0).replace(/\.\d+ cr/," cr"):"—"],["P/E now",(()=>{const b=ltBasis(A);return fin(b.eps)&&b.eps>0?xx(TN.px/b.eps):"No profit"})()],["Listed",fmtPD(TN.list)]]:[["Price band",dr&&band==="—"?"Not set yet":band],["Lot size",fin(X.lot)?nf(X.lot,0)+" shares":dr?"At RHP":"—"],["Min. investment",fin(X.minInv.hi)?"₹"+nf(X.minInv.hi,0)+(X.AU.sme?`<small style="display:block;font-weight:600">${X.AU.k} lots</small>`:""):dr?(F.sme?"2 lots":"At RHP"):"—"],["Issue size",fin(total)&&total>0?cr(total,0):dr&&dtot?shs(dtot):shs((ofsSh||0)+(frSh||0))||"—"],["Fresh / OFS",fin(total)&&total>0?`${pct((fresh||0)/total,0)} / ${pct((ofs||0)/total,0)}`:dr&&dtot?`${pct((dfs||0)/dtot,0)} / ${pct((dos||0)/dtot,0)}`:(ofsSh||frSh)&&!(F.hasOFS&&!ofsSh)&&!(F.cover&&F.cover.fresh&&!frSh)?`${pct((frSh||0)/((ofsSh||0)+(frSh||0)),0)} / ${pct((ofsSh||0)/((ofsSh||0)+(frSh||0)),0)}`:"—"],["Bidding",(()=>{const o=(W.dates&&W.dates.open)||(F&&F.open.v),c=(W.dates&&W.dates.close)||(F&&F.close.v);const a=parseDate(o),b=parseDate(c);if(a&&b){const M=d=>d.toLocaleDateString("en-IN",{month:"short"});return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${M(b)}`:`${a.getDate()} ${M(a)} – ${b.getDate()} ${M(b)}`}return o?`${esc(String(o).replace(/, \d{4}/,""))} – ${esc(String(c||"").replace(/, \d{4}/,""))}`:dr?"At RHP":"—"})()],["Listing",listDate?fmtD(listDate[1]).replace(/, \d{4}/,""):dr?"At RHP":"—"]]).map(([k,v2])=>`<div><span>${k}</span><b>${v2}</b></div>`).join("")}</div>
     <div class="r-cols"><aside>
@@ -6568,7 +6580,7 @@ function reportHTML(){
     ${[["Market capitalisation (₹ cr)","mc",0],["P/E on latest-year earnings (x)","pe",1],["Price / book, post issue (x)","pb",2],["EV / EBITDA (x)","ev",1],["Market cap / sales (x)","ps",2]].filter(r=>!(isLender()&&(r[1]==="ev"||r[1]==="ps"))).map(([l,k,d])=>`<tr><td>${l}</td>${V.map(b=>`<td>${f(b,k,d)}</td>`).join("")}</tr>`).join("")}
     ${nw?"":`<tr><td>Minimum application (₹)${X.AU.sme?`, ${X.AU.k} lots`:""}</td>${mi.map(x=>`<td>${fin(x)?nf(x,0):"—"}</td>`).join("")}</tr>`}</tbody></table>`})()}
     ${X.fv&&fin(hi)?`<h3 class="mh">Peer-Implied Value</h3><div class="fvb">${tFairBar(T,X,640)}</div><p class="small2">Applying the listed peers’ median P/E (${xx(X.pem)}) to earnings gives ₹${nf(X.fv.pe,0)} a share${fin(X.fv.ev)?`; applying their median EV/EBITDA (${xx(X.evm)}) after adjusting for debt, cash and the fresh issue gives ₹${nf(X.fv.ev,0)}`:""}. The midpoint is ${X.fv.updown>=0?nf(X.fv.updown*100,0)+"% above":nf(-X.fv.updown*100,0)+"% below"} ${atPx(A)}.${(()=>{const n=CD.slice(1).filter(c=>fin(c.v.pe)&&c.v.pe>0).length;return n<3?` <b>Only ${n} listed peer${n===1?"":"s"} with a P/E${n===2?", so the “median” is just their average":""}: treat this value as a rough marker, not a fair value. Add more comparable companies in the Peers tab to firm it up.</b>`:""})()}</p>`:""}
-    ${X.far?`<div class="callout2"><b>No peer-implied value.</b> The listed peers in the RHP are ${FARW(X.far.gap)} by market value${fin(X.far.med)?` and trade at ${xx(X.far.med)} earnings`:""}. Their multiples would give a share price that means nothing for a company this small, so none is shown. Read the price against companies of its size on the next page.</div>`:""}
+    ${X.far?`<div class="callout2"><b>No peer-implied value.</b> The listed peers in the RHP are ${FARW(X.far.gap)} by market value${fin(X.far.med)?` and trade at ${xx(X.far.med)} earnings`:""}. Their multiples would give a share price that means nothing for a company this small, so none is shown. Read the price against companies of its size under Valuation Benchmarks.</div>`:""}
     ${X.thin&&!X.fv?`<div class="callout2"><b>No peer-implied value.</b> It needs at least two listed peers with a P/E${X.thin.peers.length?`; the comparison has only ${X.thin.peers.map(p=>esc(p.name)+" ("+xx(p.pe)+")").join(", ")}, and one company is not a benchmark`:""}. Add comparable listed companies in the Peers tab to value it against.</div>`:""}
     ${X.lossNote?`<div class="callout2"><b>Peer multiples don’t apply.</b> ${esc(W.company||"The company")} ${X.lossNote.loss?`made a loss in ${esc(lastFY())}`:"has no positive earnings to compare"}${X.lossNote.ebNeg?" and its EBITDA was negative":""}, so the peers’ P/E${X.lossNote.ebNeg?" and EV/EBITDA":""} can’t give it a value.${fin(X.lossNote.ps)&&fin(X.lossNote.psm)?` On sales instead: at ${atPx(A)} it is valued at <b>${nf(X.lossNote.ps,1)}x</b> its latest revenue, against a peer median of <b>${nf(X.lossNote.psm,1)}x</b>${X.lossNote.ps>X.lossNote.psm?` (${nf(X.lossNote.ps/X.lossNote.psm,1)} times the peers)`:""}.`:""}</div>`:""}
     ${fin(X.impliedG)&&X.impliedG<=0?`<div class="callout2"><b>${X.priced&&X.priced.disc>=0.05?"Priced below its peers.":"Priced in line with peers."}</b> ${pricedHTML(X.priced)}</div>`:""}
@@ -6775,7 +6787,7 @@ function paginateReport(root){const rep=root&&root.querySelector(".rep2");if(!re
   const put=(pg,b)=>pg.insertBefore(b,footOf(pg)),isH=b=>b.matches("h3,.mh,h4"),isNote=b=>b.matches("p.small2,p.ltr");
   const mk=(sec,contd)=>{const d=document.createElement("div");d.className="rp"+(contd?" cont":"");if(sec.top)d.appendChild(sec.top.cloneNode(true));if(sec.h){const h=sec.h.cloneNode(true);if(contd){const h2=h.querySelector("h2");if(h2)h2.insertAdjacentHTML("beforeend",' <span class="contd">continued</span>');const k=h.querySelector(".r-kick");if(k)k.remove()}d.appendChild(h)}d.appendChild(sec.foot.cloneNode(true));rep.appendChild(d);return d};
   // move the last rows of a table or list into a copy of its shell until the page fits; null (and nothing changed) when too little would stay
-  const splitTo=(pg,b,min)=>{const all=items(b);if(all.length<min+1)return null;const cc=b.cloneNode(false);let tgt=cc;if(b.tagName==="TABLE"){if(b.tHead)cc.appendChild(b.tHead.cloneNode(true));else{const hr=[...b.rows].find(r=>r.querySelector("th"));if(hr)cc.appendChild(hr.cloneNode(true))}tgt=document.createElement("tbody");cc.appendChild(tgt)}
+  const splitTo=(pg,b,min)=>{const all=items(b);if(all.length<min+1)return null;const cc=b.cloneNode(false);cc.setAttribute("data-split","1");let tgt=cc;if(b.tagName==="TABLE"){if(b.tHead)cc.appendChild(b.tHead.cloneNode(true));else{const hr=[...b.rows].find(r=>r.querySelector("th"));if(hr)cc.appendChild(hr.cloneNode(true))}tgt=document.createElement("tbody");cc.appendChild(tgt)}
     const home=all[0].parentElement;let left=all.length;while(left>1&&(over(pg)||all.length-left<Math.min(3,min))){left--;tgt.insertBefore(all[left],tgt.firstChild)}
     if(left<min||over(pg)){[...tgt.children].forEach(r=>home.appendChild(r));return null}
     if(b.tagName==="OL")cc.setAttribute("start",String(+(b.getAttribute("start")||1)+left));return cc};
@@ -6791,19 +6803,28 @@ function paginateReport(root){const rep=root&&root.querySelector(".rep2");if(!re
       unit.concat(notes).forEach(b=>put(pg,b));if(!over(pg)){placed++;continue}
       if(main){notes.forEach(b=>b.remove());
         // only the note runs over: it still goes with the last rows of its table
-        const n=items(main).length;const room=limit(pg)-main.offsetTop;let rest=null;
+        const n=items(main).length;const room=limit(pg)-main.offsetTop;let rest=null;const whole=main.tagName==="TABLE"&&n<=14&&placed>0&&limit(pg)-(unit[0].offsetTop)<limit(pg)*0.45;
         // … unless the whole table and its first note fit: then only the later notes go on
         if(n>=7&&!over(pg)&&notes.length){let k=0;while(k<notes.length){put(pg,notes[k]);if(over(pg)){notes[k].remove();break}k++}if(k){Q.unshift(...notes.slice(k));placed++;continue}}
-        if(n>=7&&room>110){if(!over(pg)&&notes.length){const all=items(main);const cc=main.cloneNode(false);let tg=cc;if(main.tagName==="TABLE"){if(main.tHead)cc.appendChild(main.tHead.cloneNode(true));tg=document.createElement("tbody");cc.appendChild(tg)}all.slice(-3).forEach(r=>tg.appendChild(r));if(main.tagName==="OL")cc.setAttribute("start",String(+(main.getAttribute("start")||1)+all.length-3));rest=cc}else rest=splitTo(pg,main,4)}
+        if(!whole&&n>=7&&room>110){if(!over(pg)&&notes.length){const all=items(main);const cc=main.cloneNode(false);let tg=cc;if(main.tagName==="TABLE"){if(main.tHead)cc.appendChild(main.tHead.cloneNode(true));tg=document.createElement("tbody");cc.appendChild(tg)}all.slice(-3).forEach(r=>tg.appendChild(r));if(main.tagName==="OL")cc.setAttribute("start",String(+(main.getAttribute("start")||1)+all.length-3));rest=cc}else rest=splitTo(pg,main,4)}
         if(rest){Q.unshift(rest,...notes);pg=mk(sec,true);joined=null;placed=0;continue}
         notes.forEach(b=>put(pg,b))}
       if(placed===0){if(joined){unit.concat(notes).forEach(b=>b.remove());joined.remove();joined=null;Q.unshift(...unit,...notes);pg=mk(sec,false);continue}
         // alone on its page and still too tall
         if(main){notes.forEach(b=>b.remove());let rest=items(main).length>=2?splitTo(pg,main,1):null;if(!rest&&main.matches(".two,.three")&&over(pg))rest=splitGrid(pg,main);if(rest){Q.unshift(rest,...notes);if(over(pg))shrink(pg);pg=mk(sec,true);continue}notes.forEach(b=>put(pg,b))}
         shrink(pg);placed++;continue}
-      unit.concat(notes).forEach(b=>b.remove());Q.unshift(...unit,...notes);pg=mk(sec,true);joined=null;placed=0}}
+      unit.concat(notes).forEach(b=>b.remove());Q.unshift(...unit,...notes);
+      // what doesn't fit goes to the next page; a later part of the same section that does fit comes forward to fill this one
+      {const own=b=>isH(b)||b.matches(".two,.three"),at=[];Q.forEach((b,i)=>{if(own(b)&&!(i&&isH(Q[i-1])))at.push(i)});const gr=at.map((s,i)=>Q.slice(s,at[i+1]??Q.length)).filter(g=>g[0]!==Q[0]&&!unit.includes(g[0]));
+        for(const g of gr){g.forEach(b=>put(pg,b));if(over(pg))g.forEach(b=>b.remove());else g.forEach(b=>Q.splice(Q.indexOf(b),1))}}
+      pg=mk(sec,true);joined=null;placed=0}}
   // closing notes that spill a few lines onto a page of their own: the page before is set a little tighter to take them
   {const P=[...rep.querySelectorAll(":scope > .rp")];const z=P[P.length-1],y=P[P.length-2];if(z&&y&&z.classList.contains("cont")&&!y.classList.contains("p1")&&bottom(z)<limit(z)*0.36){const B=content(z);y.classList.add("tight");B.forEach(b=>put(y,b));if(over(y)){B.forEach(b=>put(z,b));y.classList.remove("tight")}else z.remove()}}
+  // a page with room left over is set a little more openly, so that it ends near its foot
+  {const P=[...rep.querySelectorAll(":scope > .rp")];const px=(x,k)=>parseFloat(getComputedStyle(x)[k])||0;P.forEach((p,i)=>{if(p.classList.contains("p1")||i===P.length-1)return;const free=()=>limit(p)-bottom(p);if(free()<12)return;
+    const T=[...p.querySelectorAll(".t2 td,.t3 td,.kv2 li,ol>li,.rk2 li")].filter(x=>!x.closest(".fitwrap")).map(x=>[x,px(x,"paddingTop"),px(x,"paddingBottom")]);const set=k=>T.forEach(([x,a,b])=>{x.style.paddingTop=k?a+k+"px":"";x.style.paddingBottom=k?b+k+"px":""});
+    for(let k=4;k>=0;k-=0.5){set(k);if(!over(p))break}
+    const B=content(p),G=B.filter((b,j)=>j&&!isNote(b)&&!isH(B[j-1])&&!B[j-1].matches(".mergehead"));const add=Math.min(26,Math.floor(free()/Math.max(1,G.length)));if(add>1){const M=G.map(b=>px(b,"marginTop"));G.forEach((b,j)=>b.style.marginTop=M[j]+add+"px");if(over(p))G.forEach(b=>b.style.marginTop="")}})}
   const pages=[...rep.querySelectorAll(":scope > .rp")];pages.forEach((p,i)=>{const f=p.querySelector(":scope > .r-foot span:last-child");if(f)f.textContent=`${i+1} / ${pages.length}`;
     if(!p.querySelector(":scope > .wm")){const w=document.createElement("div");w.className="wm";w.setAttribute("aria-hidden","true");w.innerHTML="<b>IPOView</b><span>Kunal Jain</span>";p.appendChild(w)}});
   return pages.length}
@@ -7136,6 +7157,7 @@ document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');i
 window.scrollTo(0,0);
 window.addEventListener("load",()=>{if(!window.__userScrolled){window.scrollTo(0,0);setTimeout(()=>{if(!window.__userScrolled)window.scrollTo(0,0)},150)}});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(!window.__userScrolled)window.scrollTo(0,0)});
+checkBuild();
 renderAll();
 })();
 </script>
