@@ -139,6 +139,7 @@ class BsePrices(unittest.TestCase):
             K.weekdays_back = lambda n=10: [DAY("2026-09-25"), DAY("2026-09-24"), DAY("2026-09-23")]
             web = Web(("20260924", (self.HEAD + "2026-09-24,STK,544937,INE721I01024,NSE,A,National Stock Exchange of Ind,1800,1818,0\n"
                                     "2026-09-24,STK,544938,INE0CAR01011,CARLINDIA,B,Carlsberg India Limited,509,504,0\n"
+                                    "2026-09-24,STK,526433,INE867C01010,ASMTEC,B,ASM TECHNOLOGIES LTD.,6900,6879.45,6889.05\n"
                                     "2026-09-24,STK,545072,INE2WC201013,PAPTECH,MT,Paptech Corp Limited,100.08,100.57,0\n"
                                     "2026-09-24,STK,534708,INE892L01019,SHANTIGURU,MT,SHANTI GURU INDUSTRIES LIMITED,9,9,8.7\n").encode()),
                       ("20260925", (self.HEAD + "2026-09-25,STK,544937,INE721I01024,NSE,A,National Stock Exchange of Ind,1830,1850,1818\n"
@@ -149,6 +150,7 @@ class BsePrices(unittest.TestCase):
         finally:
             K.DATA, K.weekdays_back = keep, days
         self.assertEqual(st["main"], {"544937": ["National Stock Exchange of Ind", "INE721I01024", 1850, "2026-09-25", "NSE"]})
+        self.assertEqual(st["old"], {"526433": ["ASM TECHNOLOGIES LTD.", "INE867C01010", 6879.45, "2026-09-24", "ASMTEC"]})   # long listed, on BSE alone
         self.assertEqual(st["first"]["544937"], ["2026-09-24", 1800, 1818])
         self.assertEqual(st["first"]["545072"], ["2026-09-24", 100.08, 100.57])
         self.assertEqual((st["act"], "534708" in st["first"], st["co"]["534708"][2]), ({"545072": "2026-09-25"}, False, 9))

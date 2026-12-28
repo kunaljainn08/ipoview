@@ -1837,8 +1837,8 @@ function benchParse(b,m,s){const C={};b.cols.forEach((c,i)=>C[c]=i);const pos=x=
     return r});
   const by={};rows.forEach(r=>by[r.sym]=r);
   const bs=(o,main)=>Object.entries(o||{}).map(([code,x])=>({code,name:x[0],isin:x[1],price:x[2],date:x[3],sym:x[4]||code,main,first:(s.first||{})[code]||null,act:(s.act||{})[code]||null}));
-  const bse=s&&s.co?bs(s.co,false):[],bseMain=s?bs(s.main,true):[];
-  return {date:b.date,lv:b.lv,rows,by,n:b.n||{},fyMain,market:m||null,bse,bseMain,bseDate:s&&s.date||""}}
+  const bse=s&&s.co?bs(s.co,false):[],bseMain=s?bs(s.main,true):[],bseOld=s?bs(s.old,true):[];
+  return {date:b.date,lv:b.lv,rows,by,n:b.n||{},fyMain,market:m||null,bse,bseMain,bseOld,bseDate:s&&s.date||""}}
 function benchLoad(){if(BENCHP)return BENCHP;BENCHP=(async()=>{const get=async u=>{try{const r=await fetch(u,{cache:"no-store"});return r.ok?await r.json():null}catch(e){return null}};
   const [b,m,s]=await Promise.all([get("data/bench.json"),get("data/market.json"),get("data/bse-sme.json")]);
   if(!b||!Array.isArray(b.rows)||!b.rows.length)return null;try{BENCH=benchParse(b,m,s)}catch(e){console.warn(e);BENCH=null}return BENCH})();return BENCHP}
@@ -2924,8 +2924,10 @@ const fmtPD=d=>{const x=new Date(d);return isNaN(x)?String(d||""):x.toLocaleDate
 const siteBhav=P=>({rows:Object.entries(P.prices||{}).map(([sym,v2])=>({sym,code:v2.code||"",name:v2.n||"",ser:"",close:v2.c,date:v2.d||P.date,isin:v2.isin||"",ex:v2.ex||""})),date:fmtPD(P.date),src:P.exchange||"NSE",file:"data/prices.json"});
 function fillPrices(B,keepTyped){let n=0;const miss=[];(W.results||[]).forEach(r=>{if(keepTyped&&num(r.price)&&!r.priceSrc)return;const h=bhavMatch(B,r);if(h){r.price=String(h.close);r.priceDate=h.ex?fmtPD(h.date):B.date;r.priceSrc=h.ex?`${h.ex} close, entered by hand`:`${B.src} bhavcopy`;if(h.sym&&!r.sym)r.sym=h.sym;n++;return}
     // not traded on that day: its last NSE close; not on NSE: BSE SME's last close
-    const b=BENCH&&r.sym?BENCH.by[String(r.sym).toUpperCase()]:null,x=!b&&BENCH?BENCH.bse.find(q=>q.code===String(r.sym||""))||findCo(BENCH.bse,r.name,28):null;
-    if(b&&fin(b.price)){r.price=String(b.price);r.priceDate=fmtPD(b.pdate);r.priceSrc="NSE close";n++}else if(x){r.price=String(x.price);r.priceDate=fmtPD(x.date);r.priceSrc="BSE SME close";n++}else miss.push(r.name)});return {n,miss}}
+    const b=BENCH&&r.sym?BENCH.by[String(r.sym).toUpperCase()]:null,x=!b&&BENCH?bsePeer(r.name,r.sym):null;
+    if(b&&fin(b.price)){r.price=String(b.price);r.priceDate=fmtPD(b.pdate);r.priceSrc="NSE close";n++}else if(x){r.price=String(x.price);r.priceDate=fmtPD(x.date);r.priceSrc="BSE close";n++}else miss.push(r.name)});return {n,miss}}
+// a peer that trades on BSE alone, by scrip code or name: BSE's daily file has its price, not its results
+const bsePeer=(name,code)=>{if(!BENCH)return null;const L=[...BENCH.bse,...(BENCH.bseMain||[]),...(BENCH.bseOld||[])];return L.find(q=>q.code===String(code||""))||L.find(q=>sameName(q.name,name)||cutName(name,q.name,28))||null};
 const newRid=()=>"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 // one company's year-end figures, read by the scheduled job from its NSE filings (data/fund/SYMBOL.json)
 async function loadFund(sym){const S=await siteData();const it=S.fund&&S.fund.items&&S.fund.items[sym];if(!it||!it.f)return null;
@@ -2964,11 +2966,11 @@ function addResult(r){W.results=W.results||[];const i=W.results.findIndex(x=>(x.
 // add companies by NSE symbol with their latest filed figures and the latest NSE close
 async function addSyms(list,label){const st=$("rsStatus");const say=t=>{if(st)st.textContent=t};const S=await siteData();
   if(!S.fund||!S.fund.items){say("The company data isn’t on the website yet. It appears after the scheduled job’s first run on GitHub.");return}
-  let n=0;const miss=[];for(const c of list){const sym=c.sym;if(!sym){miss.push(`${c.name} (not matched to an NSE company)`);continue}
+  let n=0;const miss=[];for(const c of list){const sym=c.sym;if(!sym){await benchLoad();const x=bsePeer(c.name);miss.push(x?`${c.name} (listed on BSE alone, which doesn’t open its results to IPOView; last close ₹${nf(x.price,2)} on ${fmtPD(x.date)})`:`${c.name} (not matched to a listed company)`);continue}
     say(`Loading ${sym}…`);const r=await loadFund(sym);if(!r){const it=S.fund.items[sym];miss.push(`${c.name||(it&&it.n)||sym}${it&&it.ck?" (no year-end figures found in its NSE filings)":" (not added by the job yet)"}`);continue}
     if(c.name&&c.keepName)r.name=c.name;addResult(r);n++}
   let pm="";if(S.prices){const f=fillPrices(siteBhav(S.prices),true);pm=` Prices: ${S.prices.exchange} close on ${fmtPD(S.prices.date)}.`}
-  W.rsMsg=`${label?label+": ":""}added ${n} of ${list.length} from their NSE filings.${pm}${miss.length?` Not added: ${miss.join("; ")}. For these, upload the results PDF or XBRL, or pick another company.`:""}`;
+  W.rsMsg=`${label?label+": ":""}added ${n} of ${list.length} from their exchange filings.${pm}${miss.length?` Not added: ${miss.join("; ")}. For these, upload the results PDF or XBRL, or pick another company.`:""}`;
   applyResults("noRender");
   // the table holds eight: say which companies didn't fit instead of leaving them out silently
   const out=(W.results||[]).filter(r=>!W.peers.some(p=>(p.resId&&p.resId===r.id)||(p.name&&sameCo(p.name,r.name)))).map(r=>r.name);
@@ -3042,9 +3044,9 @@ const lkey=n=>(n||"").toLowerCase().replace(/^\s*the\s+/,"").replace(/\b(limited
 // a missing "India", a name cut short, or a small spelling difference
 const coWordsK=n=>String(n||"").toLowerCase().replace(/&/g," and ").replace(/^\s*the\s+/,"").replace(/\(.*?\)/g," ").replace(/\b(?:limited|ltd|private|pvt|inc|plc|corporation|corp|company|co|india|indian)\b\.?/g," ").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean);
 // two spellings of one company, for tying a document to its own listing, live bids or anchor letter: every word must agree ("Powerica" is
-// not "Power Fin Corp"). "Ltd", "&", "(India)" and one misprinted letter in a long name don't count
+// not "Power Fin Corp"). "Ltd", "&", "(India)" and one misprinted letter later in a long name don't count ("CSM Technologies" is not "ASM Technologies")
 const coKey=n=>String(n||"").toUpperCase().replace(/&/g," AND ").replace(/[^A-Z0-9 ]+/g," ").replace(/\b(?:LIMITED|LTD|LIMITE|LIMIT|PRIVATE|PVT|INDIA|THE|AND)\b/g," ").replace(/\bCO\b/g,"COMPANY").replace(/\s+/g,"");
-const sameName=(a,b)=>{const x=coKey(a),y=coKey(b);return x.length>2&&y.length>2&&(x===y||Math.min(x.length,y.length)>=12&&Math.abs(x.length-y.length)<=1&&lev(x,y)<=1)};
+const sameName=(a,b)=>{const x=coKey(a),y=coKey(b);return x.length>2&&y.length>2&&(x===y||x.slice(0,4)===y.slice(0,4)&&Math.min(x.length,y.length)>=12&&Math.abs(x.length-y.length)<=1&&lev(x,y)<=1)};
 // an exchange file that cuts long names short (NSE at 25 letters, BSE at 30)
 const cutName=(co,n,min)=>{const f=x=>String(x||"").toUpperCase().replace(/&/g,"AND").replace(/[^A-Z0-9]/g,"");return String(n||"").length>=min&&f(n).length>=16&&f(co).startsWith(f(n))};
 // a peer's row in an exchange list: its own name first; a looser match only when it points to one company
@@ -3436,8 +3438,8 @@ function peerTablesHTML(CD){const mets=METRICS.filter(([k])=>CD.some(c=>fin(c.v[
   const dp=k=>k==="de"||k==="evS"||k==="ps"?2:(k==="rev"||k==="mcap")?0:1;const cell=(k,v2)=>fin(v2)?(v2<0&&(k==="pe"||k==="evE")?"n.m.":nf(v2,dp(k))):"—";
   const groups=[];const per=mets.length>6?Math.ceil(mets.length/2):mets.length;for(let i=0;i<mets.length;i+=per)groups.push(mets.slice(i,i+per));
   const R=W.results||[];const fys=[...new Set(R.map(r=>{const c=resCur(r);return c&&c.fy}).filter(Boolean))];const bases=[...new Set(R.map(r=>{const c=resCur(r);return c&&c.basis}).filter(Boolean))];
-  const pd=[...new Set(R.map(r=>r.priceDate).filter(Boolean))];const auto=R.some(r=>r.auto||r.kind==="xbrl");
-  const src=R.length?`Peers: ${fys.join(", ")} figures from ${auto?"their year-end results filed with NSE":"their results filings"}${bases.length?` (${bases.join(" / ").toLowerCase()})`:""}${pd.length?`; prices as of ${esc(pd.join(", "))}`:""}. `:"Peer figures as entered or imported. ";
+  const pd=[...new Set(R.map(r=>r.priceDate).filter(Boolean))];const auto=R.some(r=>r.auto||r.kind==="xbrl");const bseP=R.filter(r=>/^BSE\b/.test(String((resCur(r)||{}).file||""))).map(r=>esc(short(r.name)));
+  const src=R.length?`Peers: ${fys.join(", ")} figures from ${auto?`their year-end results filed with ${bseP.length&&bseP.length===R.length?"BSE":"NSE"}${bseP.length&&bseP.length<R.length?` (${bseP.join(", ")}: BSE)`:""}`:"their results filings"}${bases.length?` (${bases.join(" / ").toLowerCase()})`:""}${pd.length?`; prices as of ${esc(pd.join(", "))}`:""}. `:"Peer figures as entered or imported. ";
   const own=CD[0]&&CD[0].me?`${esc(short(CD[0].name))}: restated ${esc(lastFY())} figures from the RHP${CD[0].ov&&Object.keys(CD[0].ov).length?", with the RHP industry report’s figures where the peers are measured the same way":""}${(a=>!fin(a.price)?"":`; valuation at ${a.now?`today’s price, ₹${nf(a.price,a.price<100?1:0)} on ${fmtPD(a.now.date)}`:"the upper band"}`)(analyse())}. `:"";
   // revenue basis: net of excise duty for the companies whose figures give it; flagged when the table mixes the two
   const netN=R.filter(r=>(resCur(r)||{}).net).map(r=>short(r.name));const meNet=W.years.some(y=>fin(num(y.revG)));
@@ -4603,9 +4605,14 @@ function extractFinancials(pages,sec){
 }
 function extractShares(pages,sec,F,fin){
   const look=[sec.capital,sec.summary,sec.theoffer].filter(Boolean);let pre=null,page=null;
+  // first the offer chapter's own pair, "outstanding prior to the Issue" and "after the Issue": trusted when the fresh issue is the difference
+  {const Q="\\b(\\d{1,3}(?:,\\d{2,3}){2,})\\b",g="(?:\\s+of)?\\s+(?:the\\s+|this\\s+)?(?:Offer|Issue)[^\\d\\[]{0,60}?";const f=F.ofsOnly?0:F.freshShares&&F.freshShares.v||null;
+    for(let p=15;p<=Math.min(pages.length,160);p++){const t=String(pages[p-1]||"").replace(/\s+/g," ");const a=t.match(new RegExp("outstanding\\s+(?:prior\\s+to|before)"+g+Q,"i")),b=t.match(new RegExp("outstanding\\s+(?:after|post)"+g+Q,"i"));if(!a||!b||f==null)continue;
+      const x=num(a[1]),y=num(b[1]);if(x>1e5&&y>=x&&Math.abs(y-x-f)<=Math.max(1,y*0.001))return {pre:x/1e7,post:y/1e7,page:p,how:"capital structure",freshSh:f/1e7,pair:true}}}
   for(const s of look){for(let p=s.start;p<=Math.min(s.end,s.start+20)&&!pre;p++){const t=pages[p-1].replace(/\s+/g," ");
-    const m=t.match(/(?:issued,?\s*subscribed and paid[- ]up(?:\s+equity)?\s+share capital\s*\(?\s*(?:before|prior to)\s+the\s+(?:Offer|Issue)\s*\)?|pre[- ](?:Offer|Issue)\s+(?:issued,?\s*subscribed and paid[- ]up\s+)?(?:equity\s+)?share capital)[^0-9]{0,160}?([\d,]{7,})\s*Equity Shares/i);
-    if(m){pre=num(m[1])/1e7;page=p}}if(pre)break}
+    const m=t.match(/(?:issued,?\s*subscribed (?:and|&) paid[- ]up(?:\s+equity)?\s+share capital\s*\(?\s*(?:before|prior to)\s+the\s+(?:Offer|Issue)\s*\)?(?:\s*[\d,]+\.\d+\s*[-–])?|pre[- ](?:Offer|Issue)\s+(?:issued,?\s*subscribed and paid[- ]up\s+)?(?:equity\s+)?share capital)([^0-9]{0,160}?)([\d,]{7,})\s*Equity Shares/i);
+    // "the pre-issue share capital held by persons other than the promoters, constituting 33,44,016 Equity Shares, shall be locked in" is a part of it
+    if(m&&!/\b(?:held|other than|constituting|lock|excluding|contribut)/i.test(m[1])){m[1]=m[2];pre=num(m[1])/1e7;page=p}}if(pre)break}
   if(!pre&&sec.capital){const s=sec.capital;for(let p=s.start;p<=Math.min(s.end,s.start+3)&&!pre;p++){const t=pages[p-1].replace(/\s+/g," ");const m=t.match(/ISSUED,?\s*SUBSCRIBED AND PAID[- ]UP (?:EQUITY )?(?:SHARE )?CAPITAL(?!\s*\(?\s*(?:AFTER|POST))[^0-9\[]{0,140}?([\d,]{7,})\s*Equity Shares/i);if(m){pre=num(m[1])/1e7;page=p}}}
   if(!pre&&F.draft&&sec.capital){const s=sec.capital;for(let p=s.start;p<=Math.min(s.end,s.start+3)&&!pre;p++){const t=pages[p-1].replace(/\s+/g," ");const m=t.match(/ISSUED,?\s*SUBSCRIBED AND PAID[- ]UP (?:EQUITY )?(?:SHARE )?CAPITAL\s*(?:BEFORE|PRIOR TO) THE (?:OFFER|ISSUE)[^\[]{0,40}?(?:[\d,]+\.\d+\s*[-–]?\s*)?([\d,]{7,})\s*Equity Shares/i);if(m){pre=num(m[1])/1e7;page=p}}}
   let how=pre?"capital structure":null;
@@ -5233,7 +5240,8 @@ function extractCapStructure(pages,from,to){
 }
 // a "holder" name that is really a table fragment: totals, allotment types, dates
 function holderJunk(n){n=String(n||"");return /^\d{3,4}\b(?!\s+ONE)/.test(n)||/\b(?:Applicable|Total|Bonus|Allotment|Allotted|Transfer(?:red)?|Subscription|Consideration|Acquired|Rights? Issue|Private Placement|Gift)\b/i.test(n)||!/[A-Za-z]{2,}/.test(n)}
-function capNow(){return W.capDoc||(D&&D.cap)||null}
+// the offer chapter's pair of share counts, checked against the fresh issue, beats any single count found in the capital structure pages
+function capNow(){const C=W.capDoc||(D&&D.cap)||null,S=D&&D.shares;if(C&&C===D.cap&&!W.capDoc&&S&&S.pair&&C.preShares!==Math.round(S.pre*1e7)){C.preShares=Math.round(S.pre*1e7);C.prePage=S.page}return C}
 // promoters, and promoters with their group, after the issue when the RHP leaves it as [●]: their shares less what each of them
 // sells, over the shares after the issue. Exact share arithmetic only: a seller who can't be placed leaves the figure blank.
 function promBook(){const C=capNow();const F=D&&D.F||{};const S=D&&D.promSub;
