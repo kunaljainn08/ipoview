@@ -128,6 +128,17 @@ const CHECK_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const CHECK_BASE = `You copy figures from one page of an Indian offer document. The page text has one table row per line; the text keeps its place across the line, so a figure belongs to the column heading that stands above it, and a long heading can run over several lines. The order of the columns differs from page to page, and the newest period often comes first, so find each asked column by its heading, never by its letter. Dates in headings: 31.03.2026, March 31, 2026, Fiscal 2026 and FY 2026 all mean "year ended March 31, 2026"; June 30 or September 30 is the part-year. In a sentence such as "10%, 20% and 30% for Fiscal 2026, 2025 and 2024, respectively" the figures and the periods go in the same order.
 For every numbered row of the QUESTION find the matching line and copy the figure of each asked column exactly as printed, with commas, decimals and brackets. A number in a "Note" column is not a figure. Row names can differ slightly from the page. If the page compares several companies, take the figures of the company named in the question. Never calculate, convert, round or guess: if a figure is not printed on the page, write NA.
 `;
+const CHECK_TABLE = `You copy table lines from one page of an Indian offer document. The page text keeps its place across the line: a figure belongs to the
+column heading above it, and a heading often runs over several lines, which you join into one.
+The QUESTION names a company and numbered rows. Find the table lines that match them. Write first the period headings of ALL the company's columns of that table
+from left to right, also half-years and quarters, each with its full date or year, separated by " | ". Then write for each row ALL its figures in the same
+order, exactly as printed, with commas, decimals and brackets, as many figures as headings. Leave out "Note", "Unit" and "Particulars" columns and the columns of
+other companies. A dash is written -. If the figures stand in a sentence ("10%, 20% and 30% for Fiscal 2026, 2025 and 2024, respectively"), the headings are its
+periods in the order of the sentence. Row names can differ slightly from the page. Never calculate or guess: if a row is not printed, write NA after its number.
+If some rows stand in another table with other headings, write a new H line before them. Answer only like this:
+H: three months ended June 30, 2026 | March 31, 2026 | March 31, 2025
+1: 1,234.50 | (67.80) | 5.00
+2: NA`;
 const CHECK_ONE = CHECK_BASE + `Answer with one line for each row and nothing else, like this:
 1: A=1,234.50 | B=(67.80) | C=NA`;
 const CHECK_TWO = CHECK_BASE + `Work slowly. For each row write three lines and nothing else:
@@ -158,7 +169,7 @@ async function checkPages(request, env, cors) {
   }
   const cap = parseInt(env.CHECK_NEURONS || "9000", 10), key = `cneu:${day}`;
   const before = parseFloat((await env.LIMITS.get(key)) || "0");
-  const pages = (Array.isArray(body.pages) ? body.pages : []).slice(0, 8).map((q) => ({ text: String(q.text || "").slice(0, 25000), ask: String(q.ask || "").slice(0, 6000) })).filter((q) => q.text && q.ask);
+  const pages = (Array.isArray(body.pages) ? body.pages : []).slice(0, 8).map((q) => ({ text: String(q.text || "").slice(0, 25000), ask: String(q.ask || "").slice(0, 6000), table: q.table === true })).filter((q) => q.text && q.ask);
   if (body.hello) return json({ ok: true, left: Math.max(0, Math.round(cap - before)), cap }, 200, cors);
   if (!pages.length) return json({ error: "Nothing to check." }, 400, cors);
   let used = 0, full = before >= cap;
@@ -167,7 +178,7 @@ async function checkPages(request, env, cors) {
     if (full) return null;
     try {
       const user = body.mode === "words" ? `FACTS:\n${q.text}\n\nNOTE:\n${q.ask}` : `PAGE TEXT:\n${q.text}\n\nQUESTION:\n${q.ask}`;
-      const r = await env.AI.run(CHECK_MODEL, { messages: [{ role: "system", content: sys }, { role: "user", content: user }], max_tokens: body.mode === "two" ? 2500 : 1500, temperature: 0, chat_template_kwargs: { enable_thinking: false } });
+      const r = await env.AI.run(CHECK_MODEL, { messages: [{ role: "system", content: q.table && body.mode !== "words" ? CHECK_TABLE : sys }, { role: "user", content: user }], max_tokens: body.mode === "two" ? 2500 : 1500, temperature: 0, chat_template_kwargs: { enable_thinking: false } });
       used += (r && r.usage && r.usage.neurons) || Math.ceil((q.text.length + q.ask.length) / 2.5 * 0.0091 + 20);
       return r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || null;
     } catch (e) { if (/4006|allocation|neurons/i.test(String(e && e.message))) full = true; return null; }
