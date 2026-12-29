@@ -20,7 +20,7 @@ ROOT = os.path.dirname(HERE)
 READ = r"""(()=>{const F=D.F,I=x=>{const d=parseDate(x);return d?[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"):null};
 const w=D.when||{},h=holding(),P=D.part,U=D.per&&D.per.util;const cols=k=>D.per&&D.per[k]?D.per[k].order.map(l=>D.per[k].vals[l]):null;
 const S=F.split||{};return JSON.stringify({company:W.company,dates:[I(F.open.v),I(F.close.v),I(w.allot),I(w.list)],fv:F.fv.v,listing:String(F.listing.v||"").replace(/ \(.*/,""),
-years:Object.fromEntries(["rev","gp","fin","dep","pat","cfo","cfi","cff","nw","debt","capex","rec","invb","pay","unb"].map(k=>[k,(D.fin&&D.fin.rows||[]).map(r=>r[k])])),
+own:(()=>{const y=W.years[W.years.length-1]||{},A=analyse(),r=A.rows[A.rows.length-1]||{};return [y.nci??0,r.roe!=null?+(r.roe*100).toFixed(2):null]})(),nciOpen:D.fin&&D.fin.nciOpen||null,years:Object.fromEntries(["rev","gp","fin","dep","pat","cfo","cfi","cff","nw","debt","capex","rec","invb","pay","unb","nci"].map(k=>[k,(D.fin&&D.fin.rows||[]).map(r=>r[k])])),
 part:P?{lab:P.lab,...P.cur}:null,prev:P&&P.prev?{lab:P.plab,...P.prev}:null,one:Object.fromEntries((D.one&&D.one.rows||[]).map(o=>[o.lab,o.e])),
 fresh:num(W.offer.fresh),ofs:num(W.offer.ofs),ofsOnly:!!F.ofsOnly,ofsShares:F.ofsShares.v,freshShares:F.freshShares.v,shares:num(W.offer.shares),
 promoters:h?[h.own?h.own[0]:h.pre,h.pre]:null,per:Object.fromEntries(["cust10","cust5","supp10","exp","util"].map(k=>[k,cols(k)])),
@@ -159,6 +159,8 @@ def compare(key, got, after):
                     bad.append(f"KPI not found: {n}")
                 elif vals and m[2] != vals:
                     bad.append(f"KPI “{n}”: read {m[2]}, should be {vals}")
+        elif k == "own":                                    # the part of outside shareholders, and ROE on the owners' profit
+            nums("outside shareholders' profit and ROE", got["own"], v)
         elif k == "uses":
             bad += [f"use of money not found: {x}" for x in v if x not in got["uses"]]
     return bad
@@ -167,6 +169,8 @@ def compare(key, got, after):
 def prove(p, key):
     """What must hold for every document, whatever it is: nothing is printed that the document's own totals don't confirm."""
     bad = []
+    if p.get("nciOpen"):
+        bad.append(f"the split of profit with outside shareholders (p. {p['nciOpen']}) is not confirmed")
     if not p["ok"] or p["by"] < 2:
         bad.append(f"the share count is confirmed in {p['by']} place(s) only")
     if p["not"]:
