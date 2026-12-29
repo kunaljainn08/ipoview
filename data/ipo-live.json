@@ -1,7 +1,7 @@
 {
-"checked": "2026-12-29T17:31+05:30",
+"checked": "2026-12-30T01:47+05:30",
 "source": "NSE public IPO pages",
-"past": "2026-12-29",
+"past": "2026-12-30",
 "issues": [
 {
 "sym": "OSWALCABLE",
@@ -23,7 +23,7 @@
 "retail": 1.67,
 "total": 1.35
 },
-"subAt": "2026-12-29T17:31+05:30",
+"subAt": "2026-12-30T01:47+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "lot": 141,
 "anchor": "OSWALCABLE.pdf"
@@ -49,7 +49,7 @@
 "emp": 3.81,
 "total": 5.71
 },
-"subAt": "2026-12-29T17:31+05:30",
+"subAt": "2026-12-30T01:47+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "lot": 260
 },
@@ -73,7 +73,7 @@
 "retail": 2.24,
 "total": 3.3
 },
-"subAt": "2026-12-29T17:31+05:30",
+"subAt": "2026-12-30T01:47+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "lot": 56,
 "anchor": "TRANSLINE.pdf"
@@ -93,7 +93,7 @@
 "sub": {
 "total": 180.66
 },
-"subAt": "2026-12-29T17:31+05:30",
+"subAt": "2026-12-30T01:47+05:30",
 "subSrc": "NSE",
 "lot": 1600,
 "anchor": "CONCEPTIA.pdf"
