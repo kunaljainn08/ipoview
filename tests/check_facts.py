@@ -20,7 +20,7 @@ ROOT = os.path.dirname(HERE)
 READ = r"""(()=>{const F=D.F,I=x=>{const d=parseDate(x);return d?[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"):null};
 const w=D.when||{},h=holding(),P=D.part,U=D.per&&D.per.util;const cols=k=>D.per&&D.per[k]?D.per[k].order.map(l=>D.per[k].vals[l]):null;
 const S=F.split||{};return JSON.stringify({company:W.company,dates:[I(F.open.v),I(F.close.v),I(w.allot),I(w.list)],fv:F.fv.v,listing:String(F.listing.v||"").replace(/ \(.*/,""),
-own:(()=>{const y=W.years[W.years.length-1]||{},A=analyse(),r=A.rows[A.rows.length-1]||{};return [y.nci??0,r.roe!=null?+(r.roe*100).toFixed(2):null]})(),nciOpen:D.fin&&D.fin.nciOpen||null,years:Object.fromEntries(["rev","gp","fin","dep","pat","cfo","cfi","cff","nw","debt","capex","rec","invb","pay","unb","nci"].map(k=>[k,(D.fin&&D.fin.rows||[]).map(r=>r[k])])),
+own:(()=>{const y=W.years[W.years.length-1]||{},A=analyse(),r=A.rows[A.rows.length-1]||{};return [y.nci??0,r.roe!=null?+(r.roe*100).toFixed(2):null]})(),nciOpen:D.fin&&D.fin.nciOpen||null,stake:W.years.map(y=>y.nciB??0),stakeOpen:D.fin&&D.fin.nciBOpen||null,years:Object.fromEntries(["rev","gp","fin","dep","pat","cfo","cfi","cff","nw","debt","capex","rec","invb","pay","unb","nci"].map(k=>[k,(D.fin&&D.fin.rows||[]).map(r=>r[k])])),
 part:P?{lab:P.lab,...P.cur}:null,prev:P&&P.prev?{lab:P.plab,...P.prev}:null,one:Object.fromEntries((D.one&&D.one.rows||[]).map(o=>[o.lab,o.e])),
 fresh:num(W.offer.fresh),ofs:num(W.offer.ofs),ofsOnly:!!F.ofsOnly,ofsShares:F.ofsShares.v,freshShares:F.freshShares.v,shares:num(W.offer.shares),
 promoters:h?[h.own?h.own[0]:h.pre,h.pre]:null,per:Object.fromEntries(["cust10","cust5","supp10","exp","util"].map(k=>[k,cols(k)])),
@@ -163,9 +163,25 @@ def compare(key, got, after):
                     bad.append(f"KPI “{n}”: read {m[2]}, should be {vals}")
         elif k == "own":                                    # the part of outside shareholders, and ROE on the owners' profit
             nums("outside shareholders' profit and ROE", got["own"], v)
+        elif k == "stake":                                  # what the balance sheet leaves to outside shareholders of subsidiaries
+            nums("stake of outside shareholders", got["stake"], v)
+        elif k == "evx" and not near(got.get("evx"), v[1]):
+            bad.append(f"EV/EBITDA at ₹{v[0]}: {got.get('evx')}, should be {v[1]}")
         elif k == "uses":
             bad += [f"use of money not found: {x}" for x in v if x not in got["uses"]]
+    if "stake" not in key and any(got["stake"]):
+        bad.append(f"a stake of outside shareholders is read where there is none: {got['stake']}")
+    if got.get("stakeOpen"):
+        bad.append(f"the stake of outside shareholders on the balance sheet (p. {got['stakeOpen']}) is not confirmed")
     return bad
+
+
+# EV/EBITDA at a price, as the valuation table prints it
+EVX = r"""(p=>{const q=W.offer.price;W.offer.price=p;deriveOffer();const X=ctx(),v=deep(X.A,X.S,X.R,X.M,X.CD).bands.hi.ev;W.offer.price=q;deriveOffer();return v})"""
+# the report as it is kept in the browser: with something typed in it, saved and opened again, it is the same report to the letter
+AGAIN = r"""(async()=>{const wait=async f=>{for(let i=0;i<400&&!f();i++)await new Promise(k=>setTimeout(k,100));return !!f()},st=()=>SV.done&&SV.ready&&!!SV.at;
+if(!await wait(st))return JSON.stringify("it was never saved: "+SV.msg);W.pulse.unl="123";W.view.thesis="Words typed by the reader.";deriveOffer();renderAll();const a=minus(reportHTML());await svNow();await svOpen(SV.id);await wait(st);await new Promise(k=>setTimeout(k,900));
+const b=minus(reportHTML());let i=0;while(i<a.length&&a[i]===b[i])i++;return JSON.stringify(a===b?null:`opened again it differs: …${a.slice(Math.max(0,i-50),i+70)}… became …${b.slice(Math.max(0,i-50),i+70)}…`)})()"""
 
 
 def prove(p, key):
@@ -239,6 +255,15 @@ MARKS = r"""(()=>{const Q0=QTR;QTR={cols:["end","m","rev","ebitda","pbt","pbe","
 const f=(oi,n)=>markResult({sym:"X",tests:[{k:"rev",n:15},{k:"ebm",n,oi},{k:"pat",n:15}],fy:null}).ev.map(e=>e.ok);const r=[f(true,51.9),f(false,51.9),f(null,51.9),f(null,50),f(null,55)];QTR=Q0;return JSON.stringify(r)})()"""
 
 
+# the stake of outside shareholders in the older format of SMEs, which prints no total equity: read when two balance sheets carry the same
+# line, asked for when only one does, and never taken from the split of the year's profit
+STAKE = r"""(()=>{const row=(t,...v)=>({cells:[{s:t,x0:20,x1:200},...v.map((s,i)=>({s,x0:300+i*80,x1:350+i*80}))]});
+const bs=[row("As at March 31,","2026","2025"),row("(a) Share Capital","1,000.00","1,000.00"),row("(b) Reserves and Surplus","4,200.50","2,900.25"),row("(2) Minority Interest","310.40","120.10"),row("(3) Non-current liabilities"),row("(a) Long-term borrowings","900.00","800.00")];
+const pl=[row("(b) Reserves and Surplus transferred","4,200.50","2,900.25"),row("Minority interest in profit for the year","55.00","44.00")];
+const f=pages=>{const grid=pages,txt=grid.map(g=>g.map(r=>r.cells.map(c=>c.s).join(" ")).join("\\n"));const F={years:[2025,2026],rows:[{ebitda:12},{ebitda:15}],src:{},pick:{nw:{unit:100,vals:{2025:3900.25,2026:5200.5}}}};outsideStake(F,grid,txt);return [F.rows.map(r=>r.nciB??null),F.src.nciB||null,F.nciBOpen||null]};
+return JSON.stringify([f([[],bs,pl,bs]),f([bs,pl]),f([pl])])})()"""
+
+
 def uploads(pg):
     """The made-up files in tests/samples: two results PDFs, one XBRL file and a price file, read the way a visitor uploads them."""
     ev = lambda s: pg.evaluate("s=>window.__ev(s)", s)  # noqa: E731
@@ -293,6 +318,8 @@ def main():
                 if "price" in key:
                     pg.evaluate("s=>window.__ev(s)", f'W.offer.price="{key["price"]}";deriveOffer()')
                 after = json.loads(pg.evaluate("s=>window.__ev(s)", AFTER))
+            if "evx" in key:
+                got["evx"] = pg.evaluate("s=>window.__ev(s)", EVX + f"({key['evx'][0]})")
             bad = compare(key, got, after)
             for k, v in key.get("typed", {}).items():
                 pg.evaluate("s=>window.__ev(s)", f"{k}={json.dumps(str(v))}")
@@ -343,6 +370,10 @@ def main():
                 want = [[True, m, False] for m in (True, False, None, True, False)]
                 print(f"marks      {'OK' if marks == want else f'{marks}, should be {want}'}", flush=True)
                 failed += marks != want
+                stake = json.loads(pg.evaluate("s=>window.__ev(s)", STAKE))
+                want = [[[1.2, 3.1], 4, None], [[None, None], None, 1], [[None, None], None, None]]
+                print(f"stake      {'OK' if stake == want else f'{stake}, should be {want}'}", flush=True)
+                failed += stake != want
                 pg2 = b.new_page()
                 pg2.goto(url)
                 if os.environ.get("PDFJS_DIR"):
@@ -353,6 +384,9 @@ def main():
                 pg2.close()
                 print(f"uploads    {'OK' if not wrong else wrong[0]}", flush=True)
                 failed += bool(wrong)
+            again = json.loads(pg.evaluate("s=>window.__ev(s)", AGAIN))
+            if again:
+                bad.append(f"saved report: {again}")
             print(f"{name:10} {'OK' if not bad else str(len(bad)) + ' differ'}", flush=True)
             for x in bad:
                 print("     ", x, flush=True)
