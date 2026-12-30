@@ -11,7 +11,7 @@
 <meta charset="utf-8">
 <script>try{if("scrollRestoration" in history)history.scrollRestoration="manual";if(location.hash)history.replaceState(null,"",location.pathname+location.search);}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ipoview-build" content="2026-12-30.1">
+<meta name="ipoview-build" content="2026-12-30.2">
 <title>IPOView: RHP & DRHP Analyser, IPO Rating, Peer Comparison & Unlisted Price Tracker</title>
 <meta name="description" content="Upload an Indian DRHP or RHP. Map its sections, list risk factors, scan for red flags, then analyse financials, valuation and offer structure in one workbench.">
 <meta property="og:title" content="IPOView: DRHP & RHP Analyser, IPO Rating and Unlisted Price Tracker">
@@ -130,14 +130,14 @@ h4{font-size:15.5px;margin:20px 0 8px;font-weight:600}
 .ltbig{font-family:var(--serif);font-size:24px;line-height:1.2;margin:14px 0 0}.ltbig b{font-weight:400}.ltbig.ok b{color:var(--good)}.ltbig.mid b{color:var(--warn)}.ltbig.bad b{color:var(--bad)}.needt{margin-top:10px;max-width:640px}
 .tb.ltc td,.tb.ltc th{text-align:left;white-space:normal}.tb th{white-space:normal}.ltc td:first-child{font-weight:600;min-width:170px}.ltc td:nth-child(2){min-width:280px}.ltc td:last-child{color:var(--muted);min-width:150px}
 @media (max-width:760px){.tb.ltc,.tb.ltc tbody{display:block}.tb.ltc thead{display:none}.tb.ltc tr{display:block;padding:9px 0;border-bottom:1px solid var(--line)}.tb.ltc tr:last-child{border-bottom:0}.tb.ltc td{display:block;border:0!important;padding:1px 0!important;min-width:0!important}.tb.ltc td:nth-child(2){padding:3px 0!important}.tb.ltc td:last-child{font-size:12.5px}.tb.ltc td:last-child::before{content:"Bar: "}
-.tb.trs :is(td,th):nth-child(3),.tb.trs :is(td,th):nth-child(6),.tb.trs :is(td,th):nth-child(7),.tb.trl :is(td,th):nth-child(2),.tb.trl :is(td,th):nth-child(3),.tb.trl :is(td,th):nth-child(4),.tb.trl :is(td,th):nth-child(5),.tb.trl :is(td,th):nth-child(8){display:none}
-.tbl .tb.trs,.tbl .tb.trl,#tab-lt .tbl .tb,#tab-flags .tbl .tb{min-width:0!important}.tb.trs td,.tb.trl td,#tab-lt .tb td,#tab-flags .tb td{white-space:normal!important}#tab-lt .tb td:not(:first-child),.tb.trs td:not(:first-child),.tb.trl td:not(:first-child){white-space:nowrap!important}#tab-lt .tb.ltc td{white-space:normal!important}#tab-lt .tb td,#tab-lt .tb th{padding-left:5px;padding-right:5px}}
+.tb.trs :is(td,th):nth-child(3),.tb.trs :is(td,th):nth-child(6),.tb.trs :is(td,th):nth-child(7),.tb.trl :is(td,th):nth-child(2),.tb.trl :is(td,th):nth-child(3),.tb.trl :is(td,th):nth-child(4),.tb.trl :is(td,th):nth-child(5),.tb.trl :is(td,th):nth-child(8),.tb.sct :is(td,th):nth-child(2),.tb.sct :is(td,th):nth-child(3),.tb.sct :is(td,th):nth-child(5){display:none}
+.tbl .tb.trs,.tbl .tb.trl,.tbl .tb.sct,#tab-lt .tbl .tb,#tab-flags .tbl .tb{min-width:0!important}.tb.sct :is(td,th){white-space:normal!important;padding-left:5px;padding-right:5px}.tb.trs td,.tb.trl td,#tab-lt .tb td,#tab-flags .tb td{white-space:normal!important}#tab-lt .tb td:not(:first-child),.tb.trs td:not(:first-child),.tb.trl td:not(:first-child){white-space:nowrap!important}#tab-lt .tb.ltc td{white-space:normal!important}#tab-lt .tb td,#tab-lt .tb th{padding-left:5px;padding-right:5px}}
 .ci{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;font-style:normal;font-size:11.5px;font-weight:700;margin-right:7px}.ci.pass{background:var(--good-soft);color:var(--good)}.ci.watch{background:var(--warn-soft);color:var(--warn)}.ci.fail{background:var(--bad-soft);color:var(--bad)}
 .wrn{list-style:none;margin:0;padding:0}.wrn li{padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}.wrn li:last-child{border-bottom:0}.wrn .s3 b{color:var(--bad)}.wrn.lite{margin-top:6px}
 .onel2{margin:0;padding-left:18px;font-size:13.5px}.onel2 li{margin:0 0 8px}.rq{color:var(--muted)}.tst{margin:0 0 10px;padding-left:18px;font-size:13.5px}.tst li{margin:0 0 5px}
 .dts{list-style:none;margin:0;padding:0;font-size:13.5px}.dts li{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.dts li:last-child{border-bottom:0}.dts small{display:block;color:var(--muted);font-size:12.5px}.dts .past{opacity:.55}
 .kvp{list-style:none;margin:10px 0 0;padding:0;font-size:13.5px}.kvp li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}.kvp li:last-child{border-bottom:0}.kvp span{color:var(--muted)}
-.wadd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wadd input{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface);min-width:min(300px,100%)}.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:12px;margin-top:12px;align-items:start}.wgrid>.box,.wgrid>.box+.box{margin:0}.wch{display:flex;align-items:center;gap:8px}.wch b{font-size:16px}.wch .btn{margin-left:auto}.wst{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));align-items:end;gap:8px;margin-top:10px}.wst span{display:block;font-size:12px;color:var(--muted)}.mk{list-style:none;margin:0;padding:0;font-size:13.5px}.mk i{font-style:normal;font-weight:700;margin-right:6px}.mk .ok i{color:var(--good)}.mk .no i{color:var(--bad)}.mk .mid i{color:var(--warn)}.trs,.trl{min-width:620px}.trl td:first-child{min-width:190px}
+.wadd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wadd input{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface);min-width:min(300px,100%)}.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:12px;margin-top:12px;align-items:start}.wgrid>.box,.wgrid>.box+.box{margin:0}.wch{display:flex;align-items:center;gap:8px}.wch b{font-size:16px}.wch .btn{margin-left:auto}.wst{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));align-items:end;gap:8px;margin-top:10px}.wst span{display:block;font-size:12px;color:var(--muted)}.mk{list-style:none;margin:0;padding:0;font-size:13.5px}.mk i{font-style:normal;font-weight:700;margin-right:6px}.mk .ok i{color:var(--good)}.mk .no i{color:var(--bad)}.mk .mid i{color:var(--warn)}.trs,.trl,.sct{min-width:620px}.trl td:first-child,.sct td:first-child{min-width:190px}.sct td:first-child{min-width:min(190px,34vw)}
 .fld select{border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--surface)}
 .callout{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 12px;font-size:14px;margin:12px 0 0}
 
@@ -720,6 +720,10 @@ td input.auto{background:var(--good-soft);border-color:#9BD3B4}
 .pf textarea{min-height:90px;width:100%}.pf select{font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .pf .psbar.site{border-style:solid;background:var(--brand-soft,#E6F1F1)}
 .rhpurl{margin:0 0 12px}
+.svbox{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;background:var(--surface)}.hero .svbox ul{margin:6px 0 4px;display:block}.hero .svbox li{display:flex;gap:4px;align-items:center;border-top:1px solid var(--line)}.hero .svbox li:first-child{border-top:0}
+.svo{flex:1;min-width:0;text-align:left;border:0;background:none;padding:8px 6px;border-radius:8px;cursor:pointer;font:inherit;color:var(--ink)}.svo:hover{background:var(--brand-soft)}.svo b{display:block;font-weight:600;color:var(--brand);overflow-wrap:anywhere}.svo span{display:block;font-size:12px;color:var(--muted)}
+.svx{border:0;background:none;color:var(--muted);font-size:17px;line-height:1;padding:6px 8px;border-radius:8px;cursor:pointer}.svx:hover{background:var(--soft);color:var(--ink)}.svbox p{margin:6px 0 0}.svbox input[type=file]{display:none}
+.svst{font-size:12.5px;color:var(--muted);margin-top:3px;min-height:1.2em}.svst.err{color:var(--warn);font-weight:600}.svnote{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;background:var(--brand-soft);border-radius:10px;padding:8px 6px 8px 12px;margin:12px 0 0;font-size:13.5px}.svnote[hidden]{display:none}.trs .scg th{text-align:left;padding-top:12px}.trs .scg th+th{text-align:right}
 .sebil{margin:8px 0 4px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;font-size:12.5px}.sebil ul{margin:4px 0 0 16px;padding:0}.sebil li{margin:2px 0}
 .chkl{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px;background:var(--surface)}.chkl.warn{border-color:#E0B455;background:#FFF8E8}.chkl.ok{border-color:#9CCFB0;background:#F1FAF4}.chkl.bad{border:2px solid #C8462F;background:#FDF0ED}.chkl.bad b{color:#9A2E1B}.chkl .prv{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
 .chkl ul{margin:6px 0 0 18px;padding:0}.chkl li{margin:3px 0;font-size:13px}
@@ -777,7 +781,7 @@ button.link:hover{color:var(--ink)}
     <p class="ticker" aria-live="off"><span class="dot"></span>Currently: <span id="tick">reading risk factor #87 of 112 so you don’t have to</span></p>
     <ul>
       <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Every finding links to its page in the document, so you can check it.</span></li>
-      <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The PDF is read inside your browser. The file isn’t uploaded; the optional AI tools send only the pages or figures they check.</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>The PDF is read inside your browser, and your reports stay saved there. The file isn’t uploaded; the optional AI tools send only the pages or figures they check.</span></li>
       <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#E1EFEF"/><path d="M5 9.3l2.6 2.5L13 6.4" fill="none" stroke="#0E5A5F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Download the report as a designed PDF.</span></li>
     </ul>
     <div class="hviz" aria-hidden="true">
@@ -818,6 +822,7 @@ button.link:hover{color:var(--ink)}
     <label class="small-drop2" id="aDrop2"><input type="file" id="aFile2" accept=".pdf,.csv,.txt,.xlsx,.xls,application/pdf,text/csv"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#E1EFEF"/><path d="M13 7v12M7 13h12" stroke="#0E5A5F" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>Add the anchor book (optional)</b><span class="muted small" id="aStatus2">The anchor allocation PDF from BSE or NSE</span></span></label>
     <label class="small-drop2" id="cDrop2"><input type="file" id="cFile2" accept=".pdf,application/pdf"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#E1EFEF"/><path d="M13 7v12M7 13h12" stroke="#0E5A5F" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>Add the capital structure (optional)</b><span class="muted small" id="cStatus2">Usually not needed: IPOView reads it from the RHP</span></span></label>
     <div id="readStatus" class="small muted" hidden><span id="readText">Opening…</span><div class="meter"><i id="readBar"></i></div></div>
+    <div id="svBox" class="svbox" hidden></div>
     <div class="or">or</div>
     <button class="btn" id="sample" style="width:100%">Explore with sample numbers</button>
     <p class="tip">Upload the RHP (or DRHP) first. The capital structure is read from the RHP itself, and the anchor book is fetched from NSE when it is out; add either by hand only if IPOView says it is missing. The report opens automatically. Offer documents are free to download from <a href="https://www.sebi.gov.in/filings/public-issues.html" target="_blank" rel="noopener">SEBI’s public issues page</a>. Use the text PDF, not a scanned copy.</p>
@@ -837,9 +842,10 @@ button.link:hover{color:var(--ink)}
   <div class="section-head"><h2 id="anhead">The Analyser</h2><p>Start with the Report or the Long-Term Case. The Workbench, Competitive, Market Pulse and Tracker tabs work without a PDF too.</p></div>
   <div class="app">
     <div class="doc-head">
-      <div><h3 id="docName">No document loaded</h3><div class="meta" id="docMeta">Upload a DRHP or RHP above, or start with the sample numbers.</div></div>
+      <div><h3 id="docName">No document loaded</h3><div class="meta" id="docMeta">Upload a DRHP or RHP above, or start with the sample numbers.</div><div id="svState" class="svst"></div></div>
       <div class="acts"><button class="btn primary" id="btnPdf">Download PDF</button></div>
     </div>
+    <div id="svNote" class="svnote" role="status" hidden></div>
     <div class="tabs" role="tablist">
       <div class="tg" data-g="decide"><button type="button" class="gl" data-grp="decide">Decide</button><button role="tab" aria-selected="false" data-tab="report" class="tab-report">📄 Report</button><button role="tab" aria-selected="false" data-tab="lt">Long-Term Case</button><button role="tab" aria-selected="false" data-tab="score">Rating &amp; Crux</button></div>
       <div class="tg on" data-g="doc"><button type="button" class="gl" data-grp="doc">Document</button><button role="tab" aria-selected="true" data-tab="overview">Overview</button><button role="tab" aria-selected="false" data-tab="flags">Warnings<span class="n" id="nFlags">0</span></button><button role="tab" aria-selected="false" data-tab="risks">Risk Factors<span class="n" id="nRisks">0</span></button><button role="tab" aria-selected="false" data-tab="cap">Capital Structure</button><button role="tab" aria-selected="false" data-tab="sections">Sections &amp; Search</button></div>
@@ -977,12 +983,12 @@ const $=id=>document.getElementById(id);
 /* ---- which version is open: a tab left open, or a copy the browser kept, goes on using the old code after an update ---- */
 const BUILD=(document.querySelector('meta[name="ipoview-build"]')||{}).content||"";
 async function newerBuild(){if(!BUILD||!/^https?:/.test(location.protocol))return null;try{const r=await Promise.race([fetch("data/version.json?t="+Date.now(),{cache:"no-store"}),new Promise(k=>setTimeout(()=>k(null),2500))]);if(!r||!r.ok)return null;const b=String((await r.json()).build||"");return b>BUILD?b:null}catch(e){return null}}
-const goNew=b=>location.replace(location.pathname+"?v="+encodeURIComponent(b));
+const goNew=b=>{svAgain();location.replace(location.pathname+"?v="+encodeURIComponent(b))};
 let NEWT=0;async function checkBuild(){if(Date.now()-NEWT<6e4)return;NEWT=Date.now();const b=await newerBuild();if(!b)return;
   // nothing is open yet: the new version is simply loaded, once
   let been="";try{been=sessionStorage.getItem("ipoview.build")||"";sessionStorage.setItem("ipoview.build",b)}catch(e){been=b}
   if(!D&&!W.sample&&been!==b){goNew(b);return}
-  if($("newVer"))return;const d=document.createElement("div");d.id="newVer";d.setAttribute("role","status");d.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:900;background:#13221F;color:#fff;border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;max-width:92vw;font-size:14px;box-shadow:0 8px 28px rgba(0,0,0,.28)";d.innerHTML='<span>IPOView has been updated. This page is still the older version: refresh, then load the RHP again.</span><button class="btn sm" type="button">Refresh</button>';d.querySelector("button").onclick=()=>goNew(b);document.body.appendChild(d)}
+  if($("newVer"))return;const d=document.createElement("div");d.id="newVer";d.setAttribute("role","status");d.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:900;background:#13221F;color:#fff;border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;max-width:92vw;font-size:14px;box-shadow:0 8px 28px rgba(0,0,0,.28)";d.innerHTML=`<span>IPOView has been updated. This page is still the older version.${SV.id?" Your report is saved and opens again by itself.":D?" Load the document again after the refresh.":""}</span><button class="btn sm" type="button">Refresh</button>`;d.querySelector("button").onclick=()=>goNew(b);document.body.appendChild(d)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkBuild()});
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fin=n=>typeof n==="number"&&isFinite(n);
@@ -1614,23 +1620,28 @@ function rhpDates(pages){const D1="(?:on\\s+or\\s+(?:about|before)\\s*)?((?:Mon|
 function kpiName(n){let t=String(n||"").replace(/[*#^†‡]+/g," ").replace(/\s+/g," ").trim().replace(/^[•●▪■◦·–—-]+\s*(?=[A-Za-z(])/,"").replace(/\s+\d{1,2}\.\s+[A-Z][A-Za-z -]{6,}$/,"").replace(/\s+Not (?:Comparable|Applicable|Ascertainable)\b/gi,"").replace(/\b([A-Za-z]{4,})\s+\1\b/g,"$1");
   // two labels run together ("Adjusted EBITDA Adjusted EBITDA margin"): the first is this row's, the second the next row's
   t=t.replace(/^(.{5,40}?)\s+\1(?:\s+(?:margin|growth|%)\b.*)?$/i,"$1").replace(/\s+(?:pre|post)\s+inter-?(?:\s*segment(?:\s+elimination)?)?\s*$/i,"");const o=t.lastIndexOf("(");if(o>3&&t.indexOf(")",o)<0)t=t.slice(0,o).trim();t=t.replace(/\s+Non-?financial (?:measures?|metrics?)\b.*$/i,"").replace(/\(([^()]{1,14})\)\s+\1\b/i,"($1)").replace(/\bthe s\b/i,"the").replace(/([A-Za-z]) s(?=\s|$)/,"$1").replace(/\bSuper- /g,"Super-").replace(/[\s,;:–-]+$/,"").trim();return t||String(n||"")}
-async function loadFile(file){
+// re: a saved report {id, st: what was typed or changed (null: start fresh), doc: its stored pages}
+async function loadFile(file,re){try{await loadDoc(file,re)}catch(e){console.error(e);$("readText").textContent="This document couldn’t be read to the end. Refresh the page and try again; if it happens again, tell the maker of IPOView which file it was."}}
+async function loadDoc(file,re){
   if(!file)return;
-  if(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"){alert("Please choose the RHP or DRHP as a PDF file.");return}
+  if(!re&&!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf"){alert("Please choose the RHP or DRHP as a PDF file.");return}
   const st=t=>{$("readText").textContent=t};
   $("readStatus").hidden=false;st("Opening…");$("readBar").style.width="2%";
   let pdf,pages,grid;
-  try{({pdf,pages,grid}=await readPdf(file))}catch(e){console.error(e);st(e.message||"This PDF could not be opened. Make sure it isn’t password-protected.");return}
+  try{({pdf,pages,grid}=re?re.doc:await readPdf(file))}catch(e){console.error(e);st(e.message||"This PDF could not be opened. Make sure it isn’t password-protected.");return}
   const chars=pages.reduce((s,t)=>s+t.length,0);
   if(chars<pages.length*80){st("This PDF has almost no selectable text (it may be a scan). Download the text version from SEBI or the exchange website.");return}
   st("Finding sections, risk factors and financials…");await new Promise(r=>setTimeout(r,0));
+  const raw=re?null:JSON.stringify({pages,grid}); // the document as it was read, for the saved copy
   const safe=(f,fb)=>{try{return f()}catch(e){console.warn(e);return fb}};
   const sec=safe(()=>locate(pages),{});
   const F=safe(()=>extractFacts(pages,sec),null);
   if(!F){st("Couldn’t read this document’s structure. Is it an Indian RHP or DRHP?");return}
   // drafts (often SME) whose contents page doesn't map the business chapter: find the chapter titled "Our Business"
   if(F.draft&&!sec.business)safe(()=>{for(let p=Math.max(30,sec.industry?sec.industry.start:30);p<=Math.min(pages.length,pages.length*0.6);p++){if(/^\s*(?:SECTION\s+[IVX]+\s*[-–:]?\s*)?(?:OUR BUSINESS|BUSINESS OVERVIEW)\s*$/m.test(pages[p-1])){const nx=Object.values(sec).filter(x=>x&&x.start>p).map(x=>x.start);sec.business={start:p,end:Math.min(pages.length,nx.length?Math.min(...nx)-1:p+45)};break}}},null);
-  const keepAnchor=(!D&&W.anchor&&W.anchor.rows.length)?W.anchor:null;const keepCap=W.capDoc||null,capFirst=!D;
+  // the same file as before brings back what was typed in it (saved reports, below)
+  const sid=re?re.id:await svId(file,pages.length),old=re?re.st:await svFind(sid),M=old?svRead(old.w):null;await svNow();
+  const keepAnchor=(!D&&W.anchor&&W.anchor.rows.length)?W.anchor:null;const capOld=M&&M.capDoc&&!(!D&&W.capDoc)?M.capDoc:null,keepCap=capOld||(re&&!re.st?null:W.capDoc)||null,capFirst=!D||!!capOld;
   D={pdf,pages,grid,file:file.name,sec,F,risks:safe(()=>extractRisks(pages,sec,F&&F.draft),[]),flags:safe(()=>scanFlags(pages,Math.min(...[sec.summary,sec.risk].filter(Boolean).map(x=>x.start),pages.length)),[])};
   let keepAnc=keepAnchor;W=blankW();W.company=F.name.v||"";if(keepAnc){if(keepAnc.head)keepAnc.who=namesCompany(keepAnc.head,W.company);W.anchor=keepAnc}
   W.company=F.name.v||file.name.replace(/\.pdf$/i,"");
@@ -1643,7 +1654,7 @@ async function loadFile(file){
   safe(()=>provenGP(FIN,grid,pages));
   if(FIN&&FIN.rows.length){W.years=FIN.rows;W.unit="cr";D.finOrig=JSON.parse(JSON.stringify(FIN.rows))}
   // the newest part-year, one-time items, period-by-period facts, serious warnings, contingent liabilities, the timetable
-  D.part=safe(()=>partYear(FIN,pages),null);safe(()=>{ownersProfit(FIN,D.part,grid,pages);if(FIN)D.finOrig=JSON.parse(JSON.stringify(FIN.rows))});D.one=safe(()=>oneTime(FIN,D.part,pages),null);D.per=safe(()=>periodFacts(pages,sec,FIN,D.part),null);
+  D.part=safe(()=>partYear(FIN,pages),null);safe(()=>{ownersProfit(FIN,D.part,grid,pages);safe(()=>outsideStake(FIN,grid,pages));if(FIN)D.finOrig=JSON.parse(JSON.stringify(FIN.rows))});D.one=safe(()=>oneTime(FIN,D.part,pages),null);D.per=safe(()=>periodFacts(pages,sec,FIN,D.part),null);
   D.cases=safe(()=>seriousCases(pages,sec,D.risks,F,FIN),[]);D.lit=safe(()=>litTable(pages,sec),null);D.cont=safe(()=>contingentTotal(pages,sec),null);D.when=safe(()=>rhpDates(pages),null);
   D.pre=safe(()=>preIpo(pages,FIN,D.part),null);
   D.isin=safe(()=>{const c={};pages.forEach(t=>{for(const m of String(t).matchAll(/ISIN[^A-Z0-9]{0,24}(INE[A-Z0-9]{9})\b/g))c[m[1]]=(c[m[1]]||0)+1});const b=Object.entries(c).sort((x,y)=>y[1]-x[1])[0];return b?b[0]:null},null);
@@ -1717,11 +1728,13 @@ async function loadFile(file){
   if(keepCap&&(capFirst||D.shares&&D.shares.ok&&fin(keepCap.preShares)&&Math.abs(keepCap.preShares-D.shares.n)<=1))W.capDoc=keepCap;safe(()=>applyCap());
   if(W.anchor.rows.length&&fin(W.offer.price))W.anchor.rows.forEach(r=>{if(!fin(num(r.amt))&&fin(num(r.shares)))r.amt=+(num(r.shares)*W.offer.price/1e7).toFixed(3)});
   W.sample=false;
-  detectFromPdf(pdf).then(b=>{if(b){W.brand={c1:b.c1||W.brand.c1||"#0E5A5F",c2:b.c2||W.brand.c2||"#E0A030",logo:b.logo,src:"Picked up from the logo on the RHP cover (page 1). Adjust if needed."};renderStudio();renderReportTab()}else{W.brand.src="No coloured logo found on the cover. Upload the logo or pick colours."}}).catch(()=>{});
+  svStart(sid,old,re);
+  // the company's colours come from the cover once; after that they are the reader's own
+  if(!(old&&W.brand.src))(pdf?Promise.resolve(pdf):docPdf()).then(detectFromPdf).then(b=>{if(b){W.brand={c1:b.c1||W.brand.c1||"#0E5A5F",c2:b.c2||W.brand.c2||"#E0A030",logo:b.logo,src:"Picked up from the logo on the RHP cover (page 1). Adjust if needed."};renderStudio();renderReportTab()}else{W.brand.src="No coloured logo found on the cover. Upload the logo or pick colours."}}).catch(()=>{});
   st(`Done: ${pages.length} pages read.${FIN?" Financials found for "+FIN.rows.map(r=>r.label).join(", ")+".":" Financials need to be entered in the Workbench."}`);
-  safe(()=>renderAll());liveAuto();
-  siteData().then(()=>loadIpos()).then(()=>fillListed()).then(()=>listedNow()?loadQtr().then(()=>{if(resultsNow(analyse()))safeR(renderAll)}):null).then(()=>autoRhpPeers()).catch(e=>console.warn(e)).then(()=>benchAuto()).catch(e=>console.warn(e));
-  autoRhpUrl(file.name);
+  safe(()=>renderAll());svLive(old);
+  siteData().then(()=>loadIpos()).then(()=>fillListed()).then(()=>listedNow()?loadQtr().then(()=>{if(resultsNow(analyse()))safeR(renderAll)}):null).then(()=>old&&W.pt?svPeersNew():autoRhpPeers()).catch(e=>console.warn(e)).then(()=>benchAuto()).catch(e=>console.warn(e)).then(()=>{SV.done=true;svSoon()});
+  autoRhpUrl(file.name);svKeep(sid,re?null:file,raw);
   AIS.words=null;setTimeout(()=>safeV(()=>{if(aiGet())aiRun()}),400);
   openTab("report");
   document.getElementById("analyser").scrollIntoView({behavior:"smooth"});
@@ -1769,7 +1782,7 @@ function analyse(){
   const mcap=fin(price)&&fin(sh)?price*sh:null;
   const lr=rows[rows.length-1];
   const pe=div(mcap,ownP(L));const nwL=v(L,"nw");const pb=div(mcap,fin(nwL)?nwL+(fresh||0):null);
-  const ev=fin(mcap)?mcap+(v(L,"debt")||0)-(v(L,"cash")||0)-(fresh||0):null;
+  const ev=fin(mcap)?mcap+(v(L,"debt")||0)+nciEv(L)-(v(L,"cash")||0)-(fresh||0):null;
   const evE=div(ev,v(L,"ebitda"));const ps=div(mcap,rL);const evS=div(ev,rL);
   const pes=W.peers.map(p=>num(p.pe)).filter(x=>fin(x)&&x>0).sort((a,b)=>a-b);
   const med=pes.length?(pes.length%2?pes[(pes.length-1)/2]:(pes[pes.length/2-1]+pes[pes.length/2])/2):null;
@@ -1945,7 +1958,7 @@ function benchCtx(A){if(!BENCH)return null;A=A||analyse();const G=benchGroup();c
   // what one share (or, before the share count is known, the whole company) is worth at this group's multiples
   const y=W.years[W.years.length-1]||{};const sh=num(W.offer.shares),fresh=num(W.offer.fresh)||0,pat=ownP(y),eb=v(y,"ebitda"),nw=v(y,"nw"),debt=v(y,"debt"),cash=v(y,"cash");const worth=[];const hi=A.price;const per=fin(sh)&&sh>0;
   const w=(k,l,f)=>{const s=S[k];if(!s||s.n<5)return;const c=[s.q1,s.med,s.q3].map(f);if(c.every(x=>fin(x)&&x>0))worth.push({k,l,m:[s.q1,s.med,s.q3],p:per?c.map(x=>x/sh):null,c,n:s.n,rel:per&&fin(hi)?hi/(c[1]/sh)-1:null})};
-  if(fin(pat)&&pat>0)w("pe","P/E",m=>m*pat);if(!finCo&&fin(eb)&&eb>0)w("evE","EV/EBITDA",m=>m*eb-(debt||0)+(cash||0)+(per?fresh:0));if(fin(nw)&&nw+fresh>0)w("pb","Price/book",m=>m*(nw+(per?fresh:0)));
+  if(fin(pat)&&pat>0)w("pe","P/E",m=>m*pat);if(!finCo&&fin(eb)&&eb>0)w("evE","EV/EBITDA",m=>m*eb-(debt||0)-nciEv(y)+(cash||0)+(per?fresh:0));if(fin(nw)&&nw+fresh>0)w("pb","Price/book",m=>m*(nw+(per?fresh:0)));
   // growth the price needs: five years of profit growth to earn r% a year if the P/E settles at the group's middle (or stays, if lower)
   let need=null;if(fin(I.pe)&&S.pe.n>=5){const ex=Math.min(S.pe.med,I.pe);need={exit:ex,capped:S.pe.med>I.pe,rows:[12,15,20].map(r=>({r,g:(1+r/100)*Math.pow(I.pe/ex,1/5)-1}))}}
   const gs=BENCH.market&&BENCH.market.gsec;const ey=fin(I.pe)&&I.pe>0?1/I.pe*100:null;
@@ -2201,7 +2214,7 @@ function renderHead(){
   if(D){$("docName").textContent=D.F.name.v||D.file;$("docMeta").innerHTML=`${esc(D.F.type)}${D.F.date?" dated "+esc(D.F.date):""} · ${D.pages.length} pages · ${esc(D.file)}`}
   else if(W.sample){$("docName").textContent=W.company;$("docMeta").textContent="Sample numbers for exploring the workbench. Not a real company."}
   else{$("docName").textContent="No document loaded";$("docMeta").textContent="Upload a DRHP or RHP above, or start with the sample numbers."}
-  $("nRisks").textContent=D?D.risks.length:0;
+  svShow();$("nRisks").textContent=D?D.risks.length:0;
   $("nFlags").textContent=D?(D.cases||[]).filter(c=>c.sev===3).length:0;
 }
 const needDoc=`<div class="empty">Upload a DRHP or RHP at the top of the page to use this tab.<br><span class="small">The Workbench, Market Pulse and Rating &amp; Crux tabs work without a document.</span></div>`;
@@ -2839,7 +2852,7 @@ function resEvE(r){const c=resCur(r);const mc=resMcap(r);const x=c.xx||c.x;const
 function applyResults(quiet){syncMetrics();let n=0,added=0;(W.results||[]).forEach(r=>{let i=W.peers.findIndex(p=>(p.resId&&p.resId===r.id)||(p.name&&sameCo(p.name,r.name)));
     if(i<0){const e=W.peers.findIndex(p=>!p.name&&!METRICS.some(m=>fin(num(p[m[0]]))));if(e>=0)i=e;else{if(W.peers.length>=8)return;W.peers.push(bp());i=W.peers.length-1}W.peers[i].name=r.name;added++}
     const P=W.peers[i];if(r.nameEdited)P.name=r.name;P._rank=P._rank||{};const c=resCur(r);const vals={...c.m,pe:resPE(r),mcap:resMcap(r),evE:resEvE(r)};
-    Object.entries(vals).forEach(([k,v2])=>{if(!METRICS.some(m=>m[0]===k))return;if(!fin(v2)){if(P._rank[k]===3000){P[k]="";delete P._rank[k]}return}P[k]=+(+v2).toFixed(2);P._rank[k]=3000;n++});
+    Object.entries(vals).forEach(([k,v2])=>{if(!METRICS.some(m=>m[0]===k)||P._own&&P._own[k])return;if(!fin(v2)){if(P._rank[k]===3000){P[k]="";delete P._rank[k]}return}P[k]=+(+v2).toFixed(2);P._rank[k]=3000;n++});
     P.src=`${r.kind==="xbrl"?"XBRL":"Results"} filed with NSE/BSE · ${c.fy} ${c.basis.toLowerCase()}${c.page?" · p."+c.page:""}`;P.resId=r.id});
   if(quiet!=="noRender")renderComp();renderScore();const s2=$("rsStatus");if(s2&&quiet!==true)s2.textContent=`Peer table updated: ${n} figures${added?`, ${added} new peer${added>1?"s":""}`:""}.`}
 /* ---- closing prices from the exchange's end-of-day file (bhavcopy), CSV or ZIP ---- */
@@ -3531,7 +3544,7 @@ function deep(A,S,R,M,CD){
   const sh=num(O.shares),lo=num(W.priceLow)||(D&&D.F.band.lo)||null,hi=fin(A.issue)?A.issue:null,px=fin(A.price)?A.price:null;
   const pat=v(y,"pat"),eb=v(y,"ebitda"),rev=v(y,"rev"),nw=v(y,"nw"),debt=v(y,"debt"),cash=v(y,"cash"),fc=v(y,"fin");
   const fresh=num(O.fresh)||0;const eps=div(ownP(y),sh);
-  const at=p=>{if(!fin(p)||!fin(sh))return null;const mc=p*sh;return {p,mc,pe:div(mc,ownP(y)),pb:div(mc,fin(nw)?nw+fresh:null),ev:div(mc+(debt||0)-(cash||0)-fresh,eb),ps:div(mc,rev)}};
+  const at=p=>{if(!fin(p)||!fin(sh))return null;const mc=p*sh;return {p,mc,pe:div(mc,ownP(y)),pb:div(mc,fin(nw)?nw+fresh:null),ev:div(mc+(debt||0)+nciEv(y)-(cash||0)-fresh,eb),ps:div(mc,rev)}};
   const bands={lo:at(lo),hi:at(hi),now:A.now?at(px):null},cur=bands.now||bands.hi;
   const AU=applyUnit(hi),lot=AU.lot;const minInv={lo:fin(lo)&&fin(lot)?lo*lot*AU.k:null,hi:fin(hi)&&fin(lot)?hi*lot*AU.k:null};
   const lotCost=AU.cost;const maxRetailLots=AU.sme?AU.k:fin(lotCost)&&lotCost>0?Math.floor(200000/lotCost):null;
@@ -3544,7 +3557,7 @@ function deep(A,S,R,M,CD){
   const thin=!far&&nPE<2&&CD.some(c=>!c.me)?{n:nPE,peers:CD.filter(c=>!c.me&&fin(c.v.pe)&&c.v.pe>0).map(c=>({name:c.name,pe:c.v.pe}))}:null;
   // peer multiples are applied only where they mean something: positive earnings / EBITDA and a positive result
   const fvPE=fin(eps)&&eps>0&&fin(pem)&&pem>0?eps*pem:null;
-  const netDebtPost=(debt||0)-(cash||0)-fresh;let fvEV=fin(eb)&&eb>0&&fin(evm)&&evm>0&&fin(sh)?(eb*evm-netDebtPost)/sh:null;if(fin(fvEV)&&fvEV<=0)fvEV=null;
+  const netDebtPost=(debt||0)+nciEv(y)-(cash||0)-fresh;let fvEV=fin(eb)&&eb>0&&fin(evm)&&evm>0&&fin(sh)?(eb*evm-netDebtPost)/sh:null;if(fin(fvEV)&&fvEV<=0)fvEV=null;
   const psm=median(CD.filter(c=>!c.me).map(c=>fin(c.v.mcap)&&fin(c.v.rev)&&c.v.rev>0?c.v.mcap/c.v.rev:null));
   const fvs=[fvPE,fvEV].filter(fin);const fv=fvs.length?{lo:Math.min(...fvs),hi:Math.max(...fvs),mid:fvs.reduce((a,b)=>a+b,0)/fvs.length,pe:fvPE,ev:fvEV}:null;
   if(fv&&fin(px))fv.updown=fv.mid/px-1;
@@ -3855,7 +3868,7 @@ function renderTracker(){const el=$("tab-track");if(!el)return;const L=watchGet(
   const F=R.filter(o=>(!TK.board||o.board===TK.board)&&(!TK.fy||String(o.fy)===TK.fy)&&(!TK.ind||o.indName===TK.ind));const S=[["listed","Newest first"],["best","Best since issue"],["worst","Worst since issue"]];const srt=F.slice().sort((a,b)=>TK.sort==="best"?(b.rNow??-9)-(a.rNow??-9):TK.sort==="worst"?(a.rNow??9)-(b.rNow??9):(a.listed<b.listed?1:-1));
   const fys=[...new Set(R.map(o=>o.fy).filter(Boolean))].sort();const inds=[...new Set(R.map(o=>o.indName).filter(Boolean))].sort();
   const cell=(x,d)=>`<td class="${tone0(x)}">${fin(x)?spt(x,d||0)+"%":"—"}</td>`;const sum=(l,A2)=>A2.length>=5?`<tr><td>${l}</td><td>${A2.length}</td>${cell(med(A2.map(o=>o.rOpen)))}${cell(med(A2.map(o=>o.rNow)))}${cell(med(A2.map(o=>o.rFrom)))}<td>${pct(shr(A2.map(o=>o.rNow),x=>x>0),0)}</td><td>${pct(shr(A2.map(o=>o.rFrom),x=>x>0),0)}</td></tr>`:"";
-  el.innerHTML=`<h4 style="margin-top:0">Your Watchlist</h4>
+  el.innerHTML=`${safeV(()=>scHTML())||""}<h4 style="margin-top:0">Your Watchlist</h4>
     <div class="wadd"><input id="wName" list="wList" placeholder="Add a listed IPO by name" aria-label="Add a listed IPO by name"><datalist id="wList">${[...R,...bseNew()].map(o=>`<option value="${esc(o.name)}">`).join("")}</datalist><button class="btn sm" data-act="watchName">Add</button><span class="small muted" id="wMsg">${L.length?"Kept in this browser only.":"Or open an RHP and use “Add to My Watchlist” in the Long-Term Case tab: that also keeps the tests and dates."}</span></div>
     ${L.length?`<div class="wgrid">${L.map(card).join("")}</div>`:""}
     ${!IPOS?`<p class="note">The IPO list hasn’t loaded.</p>`:`<h4 style="margin-top:22px">How IPOs Have Done Since Listing</h4>${(()=>{const M=R.filter(o=>o.board==="Main");const a=med(M.map(o=>o.rFrom)),b=shr(M.map(o=>o.rFrom),x=>x>0);return fin(a)?`<p class="ltbig" style="margin:2px 0 6px">Buying a main-board IPO at its first close has typically ${a<0?"lost":"made"} <b>${pct(Math.abs(a),0)}</b> so far.</p><p class="note" style="margin:0 0 6px">${pct(b,0)} of them trade above that first close today.</p>`:""})()}<p class="note" style="margin-top:0">${R.length} companies listed on NSE since April 2025, main board and SME. Prices are NSE closes (${esc(fmtPD(SITE&&SITE.prices?SITE.prices.date:IPOS.updated))}), adjusted for later splits, bonus and rights issues. Listings on BSE alone are not in it.</p>
@@ -3866,7 +3879,7 @@ function renderTracker(){const el=$("tab-track");if(!el)return;const L=watchGet(
     <div class="row-inputs" style="margin-top:12px"><label class="fld">Board<select data-tk="board"><option value="">All</option>${[["Main","Main board"],["SME","SME"]].map(([k,l])=>`<option value="${k}" ${TK.board===k?"selected":""}>${l}</option>`).join("")}</select></label><label class="fld">Listed in<select data-tk="fy"><option value="">All years</option>${fys.map(y=>`<option value="${y}" ${TK.fy===String(y)?"selected":""}>FY${String(y).slice(2)}</option>`).join("")}</select></label><label class="fld">Industry<select data-tk="ind"><option value="">All</option>${inds.map(y=>`<option ${TK.ind===y?"selected":""}>${esc(y)}</option>`).join("")}</select></label><label class="fld">Order<select data-tk="sort">${S.map(([k,l])=>`<option value="${k}" ${TK.sort===k?"selected":""}>${l}</option>`).join("")}</select></label></div>
     <div class="tbl" style="margin-top:10px"><table class="tb trl"><thead><tr><th>Company</th><th>Listed</th><th>Issue price</th><th>First open</th><th>First close</th><th>Now</th><th>On first close</th><th>P/E at issue</th></tr></thead><tbody>${srt.slice(0,TK.show).map(o=>`<tr><td>${esc(o.name)}<small>${o.board==="SME"?"SME · ":""}${esc(o.indName||"")}</small></td><td>${esc(fmtPD(o.listed))}</td><td>${nxPx(o.issue)}</td><td class="${tone0(o.rOpen)}">${fin(o.rOpen)?spt(o.rOpen,0)+"%":"—"}</td><td class="${tone0(o.rClose)}">${fin(o.rClose)?spt(o.rClose,0)+"%":"—"}</td><td class="${tone0(o.rNow)}">${fin(o.rNow)?spt(o.rNow,0)+"%":"—"}</td><td class="${tone0(o.rFrom)}">${fin(o.rFrom)?spt(o.rFrom,0)+"%":"—"}</td><td>${fin(o.pe)?xx(o.pe):"—"}</td></tr>`).join("")}</tbody></table></div>${srt.length>TK.show?`<button class="btn sm" data-act="tkMore" style="margin-top:8px">Show ${Math.min(40,srt.length-TK.show)} more of ${srt.length}</button>`:""}
     <p class="note">Past listings say how the market has treated IPOs, not how the next one will do. P/E at issue uses the EPS in each company’s own RHP or first results; industry P/E is today’s NSE median.</p>`}`}
-async function openTracker(){await Promise.all([siteData(),loadIpos(),loadQtr()]);renderTracker()}
+async function openTracker(){await Promise.all([siteData(),loadIpos(),loadQtr(),benchLoad()]);renderTracker()}
 /*LT-END*/
 
 /* ================= anchor book ================= */
@@ -5159,6 +5172,34 @@ function ownersProfit(FIN,PART,grid,pages){if(!FIN||!FIN.rows)return;const P0=FI
   const us=[...done.values()].map(x=>x.u);if(new Set(us).size>1)return;
   if([...done.values()].some(x=>Math.abs(x.b)>=0.005)){done.forEach((x,y)=>{y.nci=+x.b.toFixed(2)});FIN.src.nci=[...done.values()][0].p;FIN.nciAll=FIN.rows.every(y=>done.has(y))}
   else if(!done.size){const q=pg.find(p=>p>=P0-1&&p<=P0+1&&grid[p-1].some(r=>NCIRE.test(lab(r))&&numCells(r).some(c=>Math.abs(pnumS(c.s))>0.005)));if(q)FIN.nciOpen=q}}
+/* ---- the same split on the balance sheet: the part of the group's net assets that belongs to outside shareholders of subsidiaries. EBITDA counts the
+   whole of a subsidiary, so the value of the business must count their stake too, as the listed peers' EV already does. Used only when equity share capital +
+   other equity (and any line between) + their stake gives the total equity the document prints, or two of its balance sheets carry the same line ---- */
+function outsideStake(FIN,grid,pages){if(!FIN||!FIN.rows||!FIN.pick||!FIN.years)return;const K=FIN.pick,yrs=FIN.years,n=FIN.rows.length;
+  const lab=r=>r.cells.filter(c=>/[A-Za-z]{3}/.test(c.s)).map(c=>c.s).join(" ").trim(),LN="^\\W*(?:\\(?[A-Za-z0-9]{1,3}[).]*\\s+)?";
+  const NC=new RegExp(LN+"(?:Non[- ]*controlling|Minority)\\s+interests?\\b(?!\\s+(?:share|in\\s+(?:profit|loss)))","i"),RS=new RegExp(LN+"(?:Other\\s+equity|Reserves?\\s*(?:and|&)\\s*surplus)\\b","i"),SC=new RegExp(LN+"(?:Equity\\s+)?share\\s+capital\\b","i"),TE=new RegExp(LN+"Total\\s+(?:shareholders?[’']?\\s+)?(?:equity|funds?)\\b(?!\\s+(?:and|&)\\s+liab)","i");
+  const at=(r,c)=>{let b=null;numCells(r,true).forEach(z=>{const d=Math.min(Math.abs(z.x1-c.x1),Math.abs((z.x0+z.x1-c.x0-c.x1)/2));if(d<16&&(!b||d<b.d))b={d,s:z.s}});return b?NILRE.test(b.s)?0:pnumS(b.s):0};
+  const raw=(k,y)=>K[k]&&K[k].vals[y]!=null?K[k].vals[y]:null,key=K.oe?"oe":K.nw?"nw":"te",u=(K[key]||{}).unit;let best=null;const all=[];if(!u)return;
+  for(let p=1;p<=grid.length&&!best;p++){const G=grid[p-1];if(!G||!NCIRE.test(pages[p-1]||"")||!/other\s+equity|reserves?\s*(?:and|&)\s*surplus/i.test(pages[p-1]||""))continue;
+    for(let i=1;i<G.length&&!best;i++){if(!NC.test(lab(G[i])))continue;const nc=numCells(G[i],true);if(!nc.length)continue;let o=-1;for(let j=i-1;j>=Math.max(0,i-7);j--)if(RS.test(lab(G[j]))&&numCells(G[j],true).length){o=j;break}if(o<0)continue;
+      let s=-1;for(let j=o-1;j>=Math.max(0,o-7);j--)if(SC.test(lab(G[j]))&&numCells(G[j],true).length){s=j;break}
+      let t=-1;for(let j=i+1;j<=Math.min(G.length-1,i+3);j++)if(TE.test(lab(G[j]))&&numCells(G[j],true).length){t=j;break}
+      // every line of equity from the share capital down to their stake; sub-totals, also those whose label wraps, are not lines
+      const parts=[];if(s>=0)for(let j=s;j<i;j++){const l=lab(G[j]),q=j?lab(G[j-1]):"";if(!numCells(G[j],true).length||/attributable|total/i.test(l)||!l&&/attributable|total/i.test(q))continue;parts.push(G[j])}
+      const oc=numCells(G[o],true),out=[];
+      yrs.forEach((y,k)=>{const want=raw(key,y);if(want==null)return;const dec=oc.some(z=>/\.\d/.test(z.s)),own=z=>parts.reduce((a,r)=>a+(at(r,z)||0),0);
+        // the column of a year is found by its other equity, or, in the older format of SMEs, by capital + reserves = net worth
+        const c=oc.find(z=>{if(key!=="oe")return parts.length>1&&Math.abs(own(z)-want)<=(dec?0.03:2.01);const x=NILRE.test(z.s)?0:pnumS(z.s);return x!=null&&Math.abs(x-want)<0.006});if(!c)return;const b=at(G[i],c);if(b==null)return;const sum=own(c)+b;
+        let ok=false;if(t>=0){const T=at(G[t],c);ok=T!=null&&Math.abs(sum-T)<=(dec?0.03:2.01)}
+        else{// no total on this balance sheet: the same sum is printed as total equity elsewhere
+          const f=Math.abs(sum).toFixed(dec?2:0).split("."),w=f[0].replace(/\B(?=(\d{3})+(?!\d))/g,","),d=f[0].replace(/\B(?=(\d{2})*\d{3}(?!\d))/g,",");ok=[w,d].some(z=>pages.some((x,q)=>q!==p-1&&String(x).includes(z+(f[1]?"."+f[1]:""))))}
+        out.push({k,b:b/u,ok})});
+      if(out.length===n){const id=out.map(x=>x.b.toFixed(3)).join("|");if(out.every(x=>x.ok)||all.some(z=>z.id===id&&z.p!==p))best={p,out};all.push({p,id,out})}}}
+  if(best){if(best.out.some(x=>Math.abs(x.b)>=0.005)){best.out.forEach(x=>{FIN.rows[x.k].nciB=+x.b.toFixed(2)});FIN.src.nciB=best.p}}
+  else{const z=all.find(z=>{const x=z.out.find(q=>q.k===n-1),eb=num(FIN.rows[n-1].ebitda);return x&&x.b>=Math.max(0.05,0.02*Math.abs(fin(eb)?eb:0))});if(z)FIN.nciBOpen=z.p}}
+// their stake in the value of the business. A negative stake (past losses) is counted as nil, as for the listed peers: it lowers nobody's price
+const nciEv=y=>{const x=v(y||{},"nciB");return fin(x)&&x>0?x:0};
+const nciEvBig=()=>{const y=(W.years||[]).slice(-1)[0]||{},e=v(y,"ebitda");return nciEv(y)>=Math.max(0.05,0.02*(fin(e)?Math.abs(e):0))};
 const pnumS=s=>{const t=String(s).replace(/[,\s₹]/g,"");const m=t.match(/\d+(?:\.\d+)?/);return m?(/^[-−–(]/.test(t)?-1:1)*parseFloat(m[0]):null};
 // the profit a buyer of the share owns: after the part of outside shareholders in subsidiaries
 const ownP=y=>{const p=v(y,"pat"),n=v(y,"nci");return fin(p)?p-(fin(n)?n:0):p};
@@ -6213,6 +6254,7 @@ function mustFix(){const out=[];if(!D)return out;const add=(t,p,act,actT)=>out.p
     if(fin(q)&&q>0&&tot>q*0.6*1.05)add(`The anchor book comes to ${cr(tot)}; anchor investors can get at most 60% of the institutional part, about ${cr(q*0.6)}`,null,"ancGo","Open the anchor book")}}
   kpiClash().forEach(c=>add(c.t,c.p));
   if(D.fin&&D.fin.nciOpen)add("The statement gives part of the profit to outside shareholders of subsidiaries, but the split could not be confirmed: P/E and ROE use the whole profit",D.fin.nciOpen);
+  if(D.fin&&D.fin.nciBOpen)add("The balance sheet gives outside shareholders a stake in subsidiaries, but it could not be confirmed: EV/EBITDA leaves it out",D.fin.nciBOpen);
   noteClash().forEach(t=>add(t,null));
   // what the second reader and the second sum found (shown on the page, never printed in the note)
   aiDiffs().forEach(x=>out.push({t:`${aiWhere(x.r,x.k)}: the report has ${aiShow(x.r,x.x)}, the AI reads ${aiRaw(x)} on the page`,p:x.r.p,must:true,ai:true}));
@@ -6298,7 +6340,7 @@ async function downloadPdf(btn){
     const w=AIS.words,L=safeV(()=>aiList(),[]),k=L.filter(x=>x.st==="wait"||x.st==="again").length,q=[...(w&&w.t===aiNote()?w.bad.map(b=>`The AI doubts these words: “${b[0]}” (${b[1]})`):[]),...(k&&!AIS.run?[`${k} of ${L.length} figures have not been checked by AI`]:[]),...(safeV(()=>calcCheck(),[])||[]).filter(x=>!x.ok).map(b=>`${b.l}: printed ${nf(b.shown,2)}, worked out again ${nf(b.calc,2)}`)];
     if(q.length&&!confirm("Before you share this report:\n\n"+q.slice(0,8).map(x=>"• "+x).join("\n\n")+"\n\nDownload it anyway?")){openTab("report");return}}
   {const M=safeV(()=>mustFix(),[])||[];if(M.length&&!confirm(`Before you share this report:\n\n${M.map(m=>"• "+m.t+(m.p?` (p. ${m.p})`:"")).join("\n\n")}\n\nDownload it anyway?${M.some(m=>!m.ai)?" The points about the report itself will be printed on its Sources page.":""}`)){openTab("report");const b=$("mustBox");if(b)b.scrollIntoView({behavior:"smooth",block:"center"});return}}
-  {const b=await newerBuild();if(b&&confirm("IPOView has been updated since you opened this page, so this report comes from the older version.\n\nOK: refresh now (load the RHP again afterwards).\nCancel: download the older version’s report.")){goNew(b);return}}
+  {const b=await newerBuild();if(b&&confirm("IPOView has been updated since you opened this page, so this report comes from the older version.\n\nOK: refresh now ("+(SV.id?"your report opens again by itself":"load the document again afterwards")+").\nCancel: download the older version’s report.")){goNew(b);return}}
   const label=btn?btn.textContent:"";const say=t=>{if(btn)btn.textContent=t};if(btn)btn.disabled=true;say("Preparing your report…");
   const box=document.createElement("div");box.className="report r2wrap";box.innerHTML=minus(reportHTML());
   const holder=document.createElement("div");holder.style.cssText="position:absolute;left:0;top:0;width:794px;z-index:-5;opacity:0;pointer-events:none";holder.appendChild(box);document.body.appendChild(holder);
@@ -6607,7 +6649,7 @@ function reportHTML(){
     ${!fin(hi)&&!X.bands.now?`<div class="callout2"><b>No price yet.</b> This RHP leaves the price blank, so P/E, market value and the figures per share wait for it. Type the price band in the Market Pulse tab and this page fills in.</div>`:(()=>{const nw=X.bands.now;const two=nw||fin(lo)&&fin(hi)&&lo!==hi;const V=nw?fin(hi)?[X.bands.hi,nw]:[nw]:two?[X.bands.lo,X.bands.hi]:[X.bands.hi];const f=(b,k,d)=>!b||!fin(b[k])?"—":(k==="pe"||k==="ev")&&b[k]<=0?"n.m. (loss)":nf(b[k],d);const mi=two?[X.minInv.lo,X.minInv.hi]:[X.minInv.hi];return `<table class="t2"><thead><tr><th>${nw?fin(hi)?"At the issue price, and now":"At today’s price":two?"At the price band":"At the issue price"}</th>${nw?`${fin(hi)?`<th>Issue ₹${nf(hi,hi<100&&hi%1?1:0)}</th>`:""}<th>Today ₹${nf(nw.p,pd1(nw.p))}</th>`:two?`<th>Lower ₹${nf(lo,0)}</th><th>Upper ₹${nf(hi,0)}</th>`:`<th>${fin(hi)?"₹"+nf(hi,0):"—"}</th>`}</tr></thead><tbody>
     ${[["Market capitalisation (₹ cr)","mc",0],[nciBig()?"P/E on the owners’ latest-year earnings (x)":"P/E on latest-year earnings (x)","pe",1],["Price / book, post issue (x)","pb",2],["EV / EBITDA (x)","ev",1],["Market cap / sales (x)","ps",2]].filter(r=>!(isLender()&&(r[1]==="ev"||r[1]==="ps"))).map(([l,k,d])=>`<tr><td>${l}</td>${V.map(b=>`<td>${f(b,k,d)}</td>`).join("")}</tr>`).join("")}
     ${nw?"":`<tr><td>Minimum application (₹)${X.AU.sme?`, ${X.AU.k} lots`:""}</td>${mi.map(x=>`<td>${fin(x)?nf(x,0):"—"}</td>`).join("")}</tr>`}</tbody></table>`})()}
-    ${X.fv&&fin(hi)?`<h3 class="mh">Peer-Implied Value</h3><div class="fvb">${tFairBar(T,X,640)}</div><p class="small2">Applying the listed peers’ median P/E (${xx(X.pem)}) to earnings gives ₹${nf(X.fv.pe,0)} a share${fin(X.fv.ev)?`; applying their median EV/EBITDA (${xx(X.evm)}) after adjusting for debt, cash and the fresh issue gives ₹${nf(X.fv.ev,0)}`:""}. The midpoint is ${X.fv.updown>=0?nf(X.fv.updown*100,0)+"% above":nf(-X.fv.updown*100,0)+"% below"} ${atPx(A)}.${(()=>{const n=CD.slice(1).filter(c=>fin(c.v.pe)&&c.v.pe>0).length;return n<3?` <b>Only ${n} listed peer${n===1?"":"s"} with a P/E${n===2?", so the “median” is just their average":""}: treat this value as a rough marker, not a fair value. Add more comparable companies in the Peers tab to firm it up.</b>`:""})()}</p>`:""}
+    ${X.fv&&fin(hi)?`<h3 class="mh">Peer-Implied Value</h3><div class="fvb">${tFairBar(T,X,640)}</div><p class="small2">Applying the listed peers’ median P/E (${xx(X.pem)}) to earnings gives ₹${nf(X.fv.pe,0)} a share${fin(X.fv.ev)?`; applying their median EV/EBITDA (${xx(X.evm)}) after adjusting for debt, ${nciEvBig()?"outside shareholders’ stake in subsidiaries, ":""}cash and the fresh issue gives ₹${nf(X.fv.ev,0)}`:""}. The midpoint is ${X.fv.updown>=0?nf(X.fv.updown*100,0)+"% above":nf(-X.fv.updown*100,0)+"% below"} ${atPx(A)}.${(()=>{const n=CD.slice(1).filter(c=>fin(c.v.pe)&&c.v.pe>0).length;return n<3?` <b>Only ${n} listed peer${n===1?"":"s"} with a P/E${n===2?", so the “median” is just their average":""}: treat this value as a rough marker, not a fair value. Add more comparable companies in the Peers tab to firm it up.</b>`:""})()}</p>`:""}
     ${X.far?`<div class="callout2"><b>No peer-implied value.</b> The listed peers in the RHP are ${FARW(X.far.gap)} by market value${fin(X.far.med)?` and trade at ${xx(X.far.med)} earnings`:""}. Their multiples would give a share price that means nothing for a company this small, so none is shown. Read the price against companies of its size under Valuation Benchmarks.</div>`:""}
     ${X.thin&&!X.fv?`<div class="callout2"><b>No peer-implied value.</b> It needs at least two listed peers with a P/E${X.thin.peers.length?`; the comparison has only ${X.thin.peers.map(p=>esc(p.name)+" ("+xx(p.pe)+")").join(", ")}, and one company is not a benchmark`:""}. Add comparable listed companies in the Peers tab to value it against.</div>`:""}
     ${X.lossNote?`<div class="callout2"><b>Peer multiples don’t apply.</b> ${esc(W.company||"The company")} ${X.lossNote.loss?`made a loss in ${esc(lastFY())}`:"has no positive earnings to compare"}${X.lossNote.ebNeg?" and its EBITDA was negative":""}, so the peers’ P/E${X.lossNote.ebNeg?" and EV/EBITDA":""} can’t give it a value.${fin(X.lossNote.ps)&&fin(X.lossNote.psm)?` On sales instead: at ${atPx(A)} it is valued at <b>${nf(X.lossNote.ps,1)}x</b> its latest revenue, against a peer median of <b>${nf(X.lossNote.psm,1)}x</b>${X.lossNote.ps>X.lossNote.psm?` (${nf(X.lossNote.ps/X.lossNote.psm,1)} times the peers)`:""}.`:""}</div>`:""}
@@ -7002,8 +7044,11 @@ document.addEventListener("drop",e=>{const zc=e.target.closest&&(e.target.closes
 function capStatus(){const el=$("cStatus2");if(!el||W.capDoc)return;const C=D&&D.cap;if(!D){el.textContent="Usually not needed: IPOView reads it from the RHP";return}
   const got=[fin(C&&C.preShares)||D.shares&&fin(D.shares.pre)?"share count":null,C&&C.promTotal||D.prom&&fin(D.prom.pre)?"promoter holding":null,C&&C.waca&&C.waca.length?"holders’ cost of acquisition":null].filter(Boolean);
   el.textContent=got.length===3?`Read from the ${D.F&&D.F.draft?"DRHP":"RHP"}${C&&C.prePage?" (p. "+C.prePage+")":""}: ${got.join(", ")}. Nothing to add.`:got.length?`Read from the ${D.F&&D.F.draft?"DRHP":"RHP"}: ${got.join(", ")}. Not found: ${["share count","promoter holding","holders’ cost of acquisition"].filter(x=>!got.includes(x)).join(", ")}; add the chapter only if you need it.`:"Not found in this document: add the Capital Structure chapter PDF"}
-function renderAll(){try{capStatus()}catch(e){}renderHead();renderOverview();renderSections();renderRisks();renderFlags();renderWorkbench();renderComp();{const b=$("tab-bench");if(b&&!b.hidden)try{renderBench()}catch(e){console.warn(e)}}renderPulse();renderAnchor();renderCap();renderLT();renderScore();renderStudio();renderReportTab()}
+function renderAll(){try{capStatus()}catch(e){}renderHead();renderOverview();renderSections();renderRisks();renderFlags();renderWorkbench();renderComp();{const b=$("tab-bench");if(b&&!b.hidden)try{renderBench()}catch(e){console.warn(e)}}renderPulse();renderAnchor();renderCap();renderLT();renderScore();renderStudio();renderReportTab();svSoon()}
 
+// the PDF of the open document: at hand after an upload, else the copy kept with the saved report
+async function docPdf(){const d=D;if(!d)throw new Error("no document");if(d.pdf)return d.pdf;const r=SV.id?await svWait(svGet("pdf",SV.id),8000,null):null;if(!r||!window.pdfjsLib)throw new Error("the PDF is not in this browser");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";d.pdf=await pdfjsLib.getDocument({data:r.b}).promise;return d.pdf}
 /* ================= page viewer ================= */
 let vPage=1,vText=false;
 async function openPage(p){
@@ -7012,10 +7057,10 @@ async function openPage(p){
   const body=$("vBody");
   if(vText){body.innerHTML=`<pre>${esc(D.pages[vPage-1])}</pre>`;return}
   body.innerHTML=`<p class="small muted">Rendering…</p>`;
-  try{const pg=await D.pdf.getPage(vPage);const w=Math.min(body.clientWidth-24,820);const vp0=pg.getViewport({scale:1});const scale=w/vp0.width*(window.devicePixelRatio||1);const vp=pg.getViewport({scale});
+  try{const pg=await (await docPdf()).getPage(vPage);const w=Math.min(body.clientWidth-24,820);const vp0=pg.getViewport({scale:1});const scale=w/vp0.width*(window.devicePixelRatio||1);const vp=pg.getViewport({scale});
     const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;c.style.width=(vp.width/(window.devicePixelRatio||1))+"px";
     await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;body.innerHTML="";body.appendChild(c);
-  }catch(e){body.innerHTML=`<pre>${esc(D.pages[vPage-1])}</pre>`}
+  }catch(e){if(vText)return;body.innerHTML=`${D.pdf?"":`<p class="small muted">The ${docT()} file itself isn’t in this browser, only its text. Upload the file again to see the page as printed.</p>`}<pre>${esc(D.pages[vPage-1])}</pre>`}
 }
 function closeViewer(){$("viewer").hidden=true;document.body.style.overflow=""}
 
@@ -7045,6 +7090,170 @@ function saveXlsx(){
   X.writeFile(wb,fileBase()+"_IPOView.xlsx");
 }
 
+/*SAVE-BEGIN*/
+/* ================= saved reports =================
+   Every RHP or DRHP you open is kept in this browser with everything you typed, so a refresh loses nothing. One small database, three drawers:
+   reports  what was typed or changed, kept apart from what IPOView read by itself
+   text     the document's words and tables, compressed (about 2 MB), so a report opens without reading the PDF again
+   pdf      the PDF itself, for the page links; the oldest ones go first when space runs short
+   Opening a saved report reads the stored document afresh with today's version, so a later correction reaches old reports as well, and then puts
+   your own entries back on top. Nothing leaves the browser: the backup file is the way to another computer */
+const READER=1; // raise it whenever readPdf, buildRows or pageLines change: the stored PDF is then read again (tests/check_saved.py watches this)
+const PDFKEEP=25; // PDFs kept for page links; the reports themselves have no limit
+const SV={id:null,hold:false,base:"",made:null,seen:"",last:"",at:null,msg:"",ready:false,done:false,off:false,h0:null,list:[],all:false,note:"",opening:null};
+let SVP=null;function svDb(){if(SVP)return SVP;SVP=new Promise((ok,no)=>{let q;try{q=indexedDB.open("ipoview",1)}catch(e){no(e);return}
+    q.onupgradeneeded=()=>["reports","text","pdf"].forEach(s=>{if(!q.result.objectStoreNames.contains(s))q.result.createObjectStore(s,{keyPath:"id"})});
+    q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>{d.close();SVP=null};ok(d)};q.onerror=()=>no(q.error||new Error("storage is blocked"))});SVP.catch(()=>{SVP=null});return SVP}
+const svDo=(s,mode,f)=>svDb().then(d=>new Promise((ok,no)=>{let r;const t=d.transaction(s,mode);t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error||new Error("not saved"));r=f(t.objectStore(s))}));
+const svGet=(s,id)=>svDo(s,"readonly",o=>o.get(id)),svPut=(s,x)=>svDo(s,"readwrite",o=>o.put(x)),svAll=s=>svDo(s,"readonly",o=>o.getAll()),svKeys=s=>svDo(s,"readonly",o=>o.getAllKeys()),svCut=(s,id)=>svDo(s,"readwrite",o=>o.delete(id));
+const svWait=(p,ms,no)=>Promise.race([Promise.resolve(p).catch(()=>no),new Promise(k=>setTimeout(()=>k(no),ms))]); // storage trouble never holds up a report
+const svRead=s=>{try{return JSON.parse(s)}catch(e){return null}};
+// a document is known by its content, whatever the file is called
+async function svId(file,n){try{const h=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());return [...new Uint8Array(h)].slice(0,12).map(b=>b.toString(16).padStart(2,"0")).join("")+"-"+n}catch(e){return [file.name,file.size||0,n].join("|")}}
+const svFind=id=>svWait(svGet("reports",id),3000,null).then(r=>svNewer(r||null,id));
+// typed a moment before the page was closed or refreshed: the database may not get its turn any more, so the entries are put down at once
+const SVQ="ipoview.last";
+function svQuick(){if(!D||!SV.id||!SV.ready||SV.hold)return;const x=safeV(()=>{const A=analyse();return svMake(rating(A,score(A)))});if(!x||JSON.stringify(x)===SV.last)return;try{const at=new Date().toISOString();localStorage.setItem(SVQ,JSON.stringify({...x,made:SV.made||at,at}))}catch(e){}}
+function svNewer(r,id){try{const q=JSON.parse(localStorage.getItem(SVQ)||"null");if(q&&q.id===id&&q.w&&(!r||q.at>r.at))return q}catch(e){}return r}
+const svQuickDone=id=>{try{const q=JSON.parse(localStorage.getItem(SVQ)||"null");if(q&&q.id===id)localStorage.removeItem(SVQ)}catch(e){}};
+async function svZip(s){if(!window.CompressionStream)return {z:0,b:await new Blob([s]).arrayBuffer()};return {z:1,b:await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()}}
+async function svUnzip(x){return x.z?new Response(new Blob([x.b]).stream().pipeThrough(new DecompressionStream("gzip"))).text():new Blob([x.b]).text()}
+/* ---- putting typed entries back on a fresh reading: what still equals the earlier reading takes today's, everything else stays as it was left ---- */
+const svSame=(a,b)=>JSON.stringify(a)===JSON.stringify(b),svObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+function svMerge(was,mine,now){const out={...now};new Set([...Object.keys(mine),...Object.keys(was)]).forEach(k=>{const b=was[k],m=mine[k],n=out[k];if(svSame(b,m))return;if(m===undefined){delete out[k];return}
+    if(svObj(b)&&svObj(m)&&svObj(n)){out[k]=svMerge(b,m,n);return}
+    // the years of the financial table, year by year
+    if([b,m,n].every(Array.isArray)&&b.length===m.length&&m.length===n.length&&b.length&&n.every((y,i)=>svObj(y)&&y.label&&svObj(b[i])&&b[i].label===y.label&&svObj(m[i]))){out[k]=n.map((y,i)=>svMerge(b[i],m[i],y));return}
+    out[k]=m});return out}
+// the peer table fills itself from the exchanges' data: unless it was changed by hand, a saved report takes today's
+const PEERK=["peers","results","metrics","peerSetName","ownPeer","kpis","resBasis","autoDone","fpInd","rsMsg","pbtmAdded","salesMultAdded"],svPeers=()=>JSON.stringify(PEERK.map(k=>W[k]===undefined?null:W[k]));
+function svBack(st){const B=svRead(st.base),M=svRead(st.w);if(!svObj(B)||!svObj(M))throw new Error("the saved entries can’t be read");const anc=W.anchor&&W.anchor.rows.length?W.anchor:null,cap=W.capDoc||null,Y=W.years;
+  Object.entries(M.fe||{}).forEach(([k,x])=>safeR(()=>setFact(k,x)));if(!M.pt)PEERK.forEach(k=>{delete B[k];delete M[k]});
+  const out=svMerge(B,M,W);if(anc)out.anchor=anc;if(cap)out.capDoc=cap;
+  if(D.fin&&D.fin.rows===Y&&Array.isArray(out.years)&&out.years.length===Y.length)out.years=Y.map((y,i)=>Object.assign(y,out.years[i]));
+  W=out;W.sample=false;if(W.src&&W.src.lot==="nse"&&D.F.lot&&!fin(D.F.lot.v)&&fin(num(W.pulse.lot)))D.F.lot={v:num(W.pulse.lot),page:null,nse:true};(st.stars||[]).forEach(n=>{const r=D.risks.find(x=>x.n===n);if(r)r.star=true});setShares();deriveOffer();
+  if(st.ai)try{const all=JSON.parse(localStorage.getItem(AIC)||"{}")||{},k=aiDoc();if(!all[k]){all[k]={...st.ai,at:Date.now()};localStorage.setItem(AIC,JSON.stringify(all));AIS.mem=null}}catch(e){}
+  return svWhat(B,M)}
+// what came back, in the reader's words
+function svWhat(B,M){const s=M.src||{},p=M.pulse||{},w=M.view||{},o=[];const add=(c,t)=>c&&o.push(t);add(s.hi==="manual"||s.lo==="manual","the price");add(fin(num(p.unl)),"the unlisted price");
+  add(p.src!=="nse"&&["qib","nii","retail","total"].some(k=>fin(num(p[k]))),"the subscription figures");add(!!String(w.thesis||"").trim(),"your own words");add(!!(w.callST||w.callLT||w.rating||M.adjST||M.adjLT),"your own call");
+  add(!!M.fe,"issue details you changed");add(Array.isArray(M.years)&&Array.isArray(B.years)&&!svSame(M.years,B.years),"figures you changed");add(!!M.pt,"your peer table");add(M.anchor&&M.anchor.rows&&M.anchor.rows.length&&(M.anchor.src!=="nse"||M.anchor.ed),"the anchor book");add(!!M.capDoc,"the capital structure file");return o}
+const svAnd=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+const svTime=(d,day)=>new Date(d).toLocaleString("en-IN",{day:"numeric",month:"short",...(day?{}:{hour:"numeric",minute:"2-digit"})});
+// a document has just been read: from here on it is saved under its own id
+function svStart(id,old,re){Object.assign(SV,{id,base:JSON.stringify({...W,anchor:{rows:[],file:""},capDoc:undefined}),made:old&&old.made||null,seen:old?old.at:re&&re.seen||"",last:"",at:null,msg:"",ready:false,done:false,hold:false,h0:null,opening:null,note:""});
+  if(old){let back=null;try{back=svBack(old)}catch(e){console.warn(e);SV.hold=true;SV.msg="Not saved, so that your earlier entries stay as they were."}
+    const p=W.pulse||{},stale=fin(num(p.unl))&&p.unlAt&&p.unlAt<istDay()?` The unlisted price of ₹${nf(num(p.unl),pd1(num(p.unl)))} is from ${fmtPD(p.unlAt)}: change it if it has moved.`:"";
+    SV.note=back?`${back.length?`Back from ${svTime(old.at,true)}: ${svAnd(back)}. The ${docT()} was read again with today’s version.`:`Opened from your saved reports (${svTime(old.at,true)}), read again with today’s version.`}${stale}${back.length?` <button type="button" class="link" data-act="svFresh">Start fresh</button>`:""}`:`What you typed earlier in this report couldn’t be put back. It is kept as it was. <button type="button" class="link" data-act="svFresh">Start fresh</button>`}
+  svShow()}
+/* ---- saving by itself, a moment after every change ---- */
+let SVT=null;const svSoon=()=>{if(!D||!SV.id||!SV.ready||SV.hold)return;clearTimeout(SVT);SVT=setTimeout(svNow,900)};
+function svMake(R){if(SV.h0!=null&&!W.pt&&svPeers()!==SV.h0)W.pt=1;const w={...W};["_aiNote","qfOpen"].forEach(k=>delete w[k]);const m=aiMem();
+  return {id:SV.id,v:1,file:D.file,co:W.company||D.file,kind:docT(),date:D.F.date||"",n:D.pages.length,isin:D.isin||null,sme:!!D.F.sme,price:num(W.offer.price),st:R?R.st.value:null,lt:R?R.lt.value:null,base:SV.base,w:JSON.stringify(w),stars:starred().map(r=>r.n),ai:Object.keys(m.a).length||Object.keys(m.no).length?{a:m.a,no:m.no,...(m.w?{w:m.w}:{})}:null,build:BUILD}}
+async function svNow(){clearTimeout(SVT);if(!D||!SV.id||!SV.ready||SV.hold)return;const R=safeV(()=>{const A=analyse();return rating(A,score(A))}),x=safeV(()=>svMake(R));if(!x)return;safeR(()=>scNote(x,R));const k=JSON.stringify(x);if(k===SV.last)return;
+  const at=new Date().toISOString(),rec={...x,made:SV.made||(SV.made=at),at};
+  try{const c=await svGet("reports",x.id);if(SV.id!==x.id)return;if(c&&c.at>SV.seen&&c.at>(SV.at||"")){SV.msg="Not saved: this report was changed in another tab. Refresh this page to bring those changes here.";svShow();return}
+    SV.seen=at;await svPut("reports",rec);svQuickDone(x.id);svLight(rec);if(SV.id===x.id){SV.last=k;SV.at=at;SV.msg="";SV.off=false;try{sessionStorage.setItem("ipoview.open",x.id)}catch(e){}}svPaint();svShow()}catch(e){svFail(e)}}
+const svLight=r=>{const {id,co,kind,date,price,st,lt,at}=r;SV.list=[{id,co,kind,date,price,st,lt,at},...SV.list.filter(x=>x.id!==id)].sort((a,b)=>a.at<b.at?1:-1)};
+// the document's text and the PDF are stored once. The PDFs of older reports make room when the browser says it is full
+const svFull=e=>/quota/i.test(String(e&&(e.name||"")+" "+(e.message||"")));
+async function svRoom(f){for(let i=0;;i++){try{return await f()}catch(e){if(!svFull(e)||i>40)throw e;const P=await svKeys("pdf"),old=[...SV.list].reverse().map(r=>r.id),k=[...P.filter(p=>!old.includes(p)),...old.filter(p=>P.includes(p))].find(p=>p!==SV.id);if(!k)throw e;await svCut("pdf",k)}}}
+async function svKeep(id,file,raw){setTimeout(()=>{if(SV.id===id&&!SV.at&&!SV.msg){SV.msg="Not saved yet: this browser’s storage doesn’t answer.";svShow()}},20000);try{
+    if(file){const z=await svZip(raw);await svRoom(()=>svPut("text",{id,reader:READER,...z}))}
+    if(SV.id!==id)return;SV.ready=true;await svNow();
+    if(file&&file.size>1000&&!(await svKeys("pdf")).includes(id)){const b=await file.arrayBuffer();try{await svRoom(()=>svPut("pdf",{id,b}))}catch(e){console.warn("PDF not kept",e)}
+      const P=await svKeys("pdf"),keep=new Set([id,...SV.list.map(r=>r.id)].slice(0,PDFKEEP+1));for(const k of P)if(!keep.has(k))await svCut("pdf",k)}
+    try{if(navigator.storage&&navigator.storage.persist&&!/firefox/i.test(navigator.userAgent)&&!(await navigator.storage.persisted()))navigator.storage.persist()}catch(e){}
+  }catch(e){svFail(e)}}
+function svFail(e){console.warn("not saved",e);if(!svFull(e)&&!SV.off){SV.off=true;svPaint()}SV.msg=svFull(e)?"Not saved: this browser has no space left. Delete old reports at the top of the page.":"Not saved: this browser doesn’t let IPOView keep anything (a private window does this).";svShow()}
+function svShow(){const s=$("svState"),n=$("svNote");if(s){s.className="svst"+(D&&SV.msg?" err":"");s.textContent=!D?"":SV.msg||(SV.at?`✓ Saved in this browser, ${svTime(SV.at)}`:SV.id?"Saving…":"")}
+  if(n){n.hidden=!D||!SV.note;n.innerHTML=SV.note?`<span>${SV.note}</span><button type="button" class="svx" data-act="svHide" aria-label="Close">×</button>`:""}}
+/* ---- the list on the start page ---- */
+function svPaint(){const b=$("svBox");if(!b)return;const L=SV.list,n=SV.all?L.length:4,lab=r=>[r.kind,fin(r.price)?"₹"+nf(r.price,pd1(r.price)):"",r.st!=null?`listing day ${nf(r.st,1)}`:"",r.lt!=null?`long term ${nf(r.lt,1)}`:"",svTime(r.at)].filter(Boolean).join(" · ");b.hidden=false;
+  if(L.length&&$("drop").nextElementSibling!==b)$("drop").after(b); // reports to go back to stand right under the upload box
+  b.innerHTML=(L.length?`<b>Your Saved Reports</b><ul>${L.slice(0,n).map(r=>`<li><button type="button" class="svo" data-act="svOpen" data-id="${esc(r.id)}"><b>${esc(r.co)}</b><span>${esc(lab(r))}</span></button><button type="button" class="svx" data-act="svDel" data-id="${esc(r.id)}" aria-label="Delete the saved report of ${esc(r.co)}">×</button></li>`).join("")}</ul>${L.length>4?`<button type="button" class="link" data-act="svAllGo">${SV.all?"Show fewer":`Show all ${L.length}`}</button>`:""}`:"")
+    +(SV.off?`<p class="small muted">This browser doesn’t let IPOView save reports (a private window does this). Open the site in a normal window to keep them.</p>`
+    :`<p class="small muted">${L.length?`Saved by itself, in this browser only. Last backup: ${svLast()}.`:"Every report you open is saved here by itself, in this browser only."} ${L.length||scGet().length?`<button type="button" class="link" data-act="svBackup">Download a backup</button> · `:""}<button type="button" class="link" data-act="svPick">Restore a backup</button><input type="file" id="svFile" accept=".json,application/json"> <span id="svMsg"></span></p>`)}
+const svLast=()=>{try{const x=localStorage.getItem("ipoview.backup.at");return x?svTime(x,true):"never"}catch(e){return "never"}};
+async function svOpen(id,tab){if(SV.opening)return;const st=t=>{$("readStatus").hidden=false;$("readText").textContent=t};st("Opening your saved report…");$("readBar").style.width="35%";SV.opening=id;
+  try{const [r0,t]=await Promise.all([svGet("reports",id),svGet("text",id)]),r=svNewer(r0,id);if(!r||!t)throw new Error("not in this browser");let doc=null;
+    // read by an older reader: the PDF itself is read again, once
+    if(t.reader!==READER){const p=await svGet("pdf",id);if(p)try{const d=await readPdf(new File([p.b],r.file,{type:"application/pdf"}));const z=await svZip(JSON.stringify({pages:d.pages,grid:d.grid}));await svPut("text",{id,reader:READER,...z});doc=d}catch(e){console.warn(e)}}
+    if(!doc){const j=JSON.parse(await svUnzip(t));doc={pdf:null,pages:j.pages,grid:j.grid}}
+    $("readBar").style.width="70%";await loadFile({name:r.file,size:0},{id,st:r,doc});$("readBar").style.width="100%";if(tab&&tab!=="report"&&D&&SV.id===id)openTab(tab)}
+  catch(e){console.warn(e);st("This saved report couldn’t be opened. Upload the document again: what you typed comes back with it.")}
+  finally{SV.opening=null}}
+async function svDrop(id){const r=SV.list.find(x=>x.id===id);if(!confirm(`Delete the saved report of ${r?r.co:"this company"}? What you typed in it goes too. Its scores stay in the Tracker.`))return;
+  if(SV.id===id){SV.id=null;SV.at=null;SV.msg="Not saved: you deleted this report.";clearTimeout(SVT);try{sessionStorage.removeItem("ipoview.open")}catch(e){}}
+  svQuickDone(id);try{for(const s of ["reports","text","pdf"])await svCut(s,id)}catch(e){console.warn(e)}SV.list=SV.list.filter(x=>x.id!==id);svPaint();svShow()}
+/* ---- after a refresh the open report comes back; a report that failed to open is not tried twice ---- */
+function svAgain(){try{const id=SV.id||SV.opening;if(id){sessionStorage.setItem("ipoview.open",id);sessionStorage.setItem("ipoview.again","1")}}catch(e){}}
+async function svBoot(){let id="",go=false,tab="";try{id=sessionStorage.getItem("ipoview.open")||"";tab=sessionStorage.getItem("ipoview.tab")||"";go=sessionStorage.getItem("ipoview.again")==="1"||((performance.getEntriesByType("navigation")[0]||{}).type==="reload");sessionStorage.removeItem("ipoview.open");sessionStorage.removeItem("ipoview.again")}catch(e){}
+  try{await svWait(svDb().catch(()=>{SV.off=true}),2500,null);if(!SV.off)(await svWait(svAll("reports"),4000,[])||[]).forEach(svLight)}catch(e){console.warn(e)}svPaint();if(id&&go&&!D&&SV.list.some(r=>r.id===id))svOpen(id,tab)}
+// today's bidding figures and anchor letter. A letter kept by an older version is read again while NSE's copy is still there
+async function svLive(old){const a=W.anchor,again=old&&old.build!==BUILD&&a&&a.src==="nse"&&!a.ed&&!a.okd&&a.rows.length;if(again)W.anchor={rows:[],file:""};await liveAuto();if(again&&D&&SV.id===old.id&&!W.anchor.rows.length){W.anchor=a;safeR(renderAll)}}
+// a peer table made by hand keeps its companies; the figures and prices that came from the exchanges are brought up to date
+async function svPeersNew(){const S=await siteData();if(!S)return;for(const r of (W.results||[]).filter(r=>r.auto&&r.sym)){const n=await loadFund(r.sym);if(n)addResult({...n,name:r.name})}if(S.prices)fillPrices(siteBhav(S.prices),true);if((W.results||[]).length)applyResults("noRender");renderComp()}
+/* ---- the backup file: every report with the document's text, the scores, the watchlist and the peer sets. The PDFs stay out (they are on SEBI's
+   site), and so do the AI passcode and the private amounts of "Plan Your Money" ---- */
+const svB64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(",")[1]||"");f.onerror=()=>no(f.error);f.readAsDataURL(new Blob([b]))}),svUn64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+async function svBackup(){const say=t=>{const m=$("svMsg");if(m)m.textContent=t};say("Preparing…");
+  try{await svNow();const R=await svAll("reports"),P=['{"ipoview":"backup","v":1,"made":'+JSON.stringify(new Date().toISOString())+',"build":'+JSON.stringify(BUILD)+',"reports":['];
+    for(let i=0;i<R.length;i++){const t=await svGet("text",R[i].id),w=svRead(R[i].w)||{};if(w.lt)["amt","fall","pf"].forEach(k=>delete w.lt[k]);P.push((i?",":"")+JSON.stringify({...R[i],w:JSON.stringify(w),text:t?{reader:t.reader,z:t.z,b:await svB64(t.b)}:null}))}
+    P.push('],"scores":'+JSON.stringify(scGet())+',"watch":'+JSON.stringify(watchGet())+',"peerSets":'+JSON.stringify(peerSets())+',"anchorTrack":'+JSON.stringify(trackGet())+"}");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(P,{type:"application/json"}));a.download=`IPOView backup ${istDay()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);try{localStorage.setItem("ipoview.backup.at",new Date().toISOString())}catch(er){}svPaint();const m=$("svMsg");if(m)m.textContent=`Backup of ${R.length} report${R.length===1?"":"s"} downloaded.`}
+  catch(e){console.warn(e);say("The backup couldn’t be made.")}}
+// a file from outside: no markup is taken from it, only plain text and figures
+const svPlain=(k,x)=>typeof x==="string"&&/<\/?[a-z!]/i.test(x)?x.replace(/<\/?[a-z!][^>]*>?/gi,""):x;
+async function svRestore(file){const say=t=>{const m=$("svMsg");if(m)m.textContent=t};let j=null;try{j=JSON.parse(await file.text())}catch(e){}
+  if(!j||j.ipoview!=="backup"||!Array.isArray(j.reports)){say("That file isn’t an IPOView backup.");return}say("Restoring…");
+  try{const have=new Map((await svAll("reports")).map(r=>[r.id,r]));let n=0,k=0;
+    for(const x of j.reports){const {text,...r}=x||{};if(!r.id||!r.w||!text||!text.b)continue;const h=have.get(r.id);if(r.id===SV.id||h&&h.at>=r.at){k++;continue}
+      const cl=s=>JSON.stringify(JSON.parse(s,svPlain)),w=JSON.parse(cl(r.w));if(w.brand){["c1","c2"].forEach(q=>{if(!/^#[0-9a-f]{3,8}$/i.test(w.brand[q]||""))w.brand[q]=q==="c1"?"#0E5A5F":"#E0A030"});if(w.brand.logo&&!/^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]+$/.test(w.brand.logo))w.brand.logo=null}
+      const rec={...JSON.parse(JSON.stringify(r),(q,v2)=>q==="w"||q==="base"?v2:svPlain(q,v2)),w:JSON.stringify(w),base:cl(r.base||"{}")};
+      await svRoom(()=>svPut("text",{id:r.id,reader:text.reader,z:text.z,b:svUn64(text.b)}));await svPut("reports",rec);svLight(rec);n++}
+    const clean=x=>JSON.parse(JSON.stringify(x),svPlain);
+    if(Array.isArray(j.scores))scSet(scJoin(scGet(),clean(j.scores)));if(Array.isArray(j.watch)){const L=watchGet();clean(j.watch).forEach(w=>{if(w&&w.name&&!L.some(z=>sameName(z.name,w.name)))L.push(w)});watchSet(L.slice(0,40))}
+    if(svObj(j.peerSets))savePeerSets({...clean(j.peerSets),...peerSets()});if(j.anchorTrack&&j.anchorTrack.rows&&!trackGet()){trackSave(clean(j.anchorTrack));TRACK_IDX=null}
+    svPaint();say(`${n} report${n===1?"":"s"} restored${k?`; ${k} ${k===1?"was":"were"} already here`:""}.`);renderTracker()}
+  catch(e){console.warn(e);svPaint();say(svFull(e)?"This browser has no space left for all of them.":"The backup couldn’t be restored.")}}
+["click","input","change","drop","paste"].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(!D)return;if(SV.h0==null&&SV.done&&t&&t.closest&&t.closest("#tab-comp,#tab-bench"))SV.h0=svPeers();else if(SV.h0==null&&!SV.done&&t&&t.closest&&t.closest("#tab-comp input,#tab-comp select,#tab-comp button")&&!t.closest("[data-tab]"))W.pt=1;svSoon()},true));
+document.addEventListener("visibilitychange",()=>{if(document.hidden){svQuick();svNow()}});window.addEventListener("pagehide",svQuick);
+document.addEventListener("change",e=>{if(e.target.id==="svFile"&&e.target.files[0]){const f=e.target.files[0];e.target.value="";svRestore(f)}});
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-act]");if(!t)return;const a=t.dataset.act;if(a==="svOpen")svOpen(t.dataset.id);else if(a==="svDel")svDrop(t.dataset.id);else if(a==="svAllGo"){SV.all=!SV.all;svPaint()}else if(a==="svBackup")svBackup();else if(a==="svPick"){const f=$("svFile");if(f)f.click()}else if(a==="svHide"){SV.note="";svShow()}
+  else if(a==="svFresh"&&D&&confirm("Remove everything you typed or changed in this report?"))loadFile({name:D.file,size:0},{id:SV.id,st:null,seen:SV.seen,doc:{pdf:D.pdf,pages:D.pages,grid:D.grid}})});
+/* ================= do the scores work? =================
+   The two scores of every report are noted here with the date, one line a day, until the company lists. After that nothing is noted, so a score can never be
+   made to fit the result: the last one from before the first trading day is what counts. Issue price, first day and today's price come from the exchanges' files */
+const SCK="ipoview.scores.v1";let SCM=[],SCALL=false;const istDay=d=>new Date(d||Date.now()).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+function scGet(){try{const a=JSON.parse(localStorage.getItem(SCK)||"[]");return Array.isArray(a)?a:[]}catch(e){return SCM}}
+function scSet(a){SCM=a;try{localStorage.setItem(SCK,JSON.stringify(a.slice(0,400)));return true}catch(e){return false}}
+const scSame=(a,b)=>a.isin&&b.isin?a.isin===b.isin:sameName(a.co,b.co);
+function scJoin(a,b){const L=a.map(r=>({...r}));b.forEach(r=>{if(!r||!r.co||!Array.isArray(r.h))return;const q=L.find(z=>scSame(z,r));if(!q){L.push(r);return}const d=new Map([...r.h,...q.h].map(h=>[h.d,h]));q.h=[...d.values()].sort((x,y)=>x.d<y.d?-1:1)});return L}
+function scNote(x,R){if(!R||!fin(x.price)||x.st==null&&x.lt==null||!SITE||!IPOS||!BENCH||W.sample)return;const day=istDay(),T=listedNow();if(T&&(!T.list||T.list<=day))return;
+  const L=scGet();let r=L.find(z=>scSame(z,x));if(!r){r={co:x.co,isin:x.isin,sme:x.sme,h:[]};L.unshift(r)}r.isin=r.isin||x.isin;
+  const e={d:day,st:x.st,lt:x.lt,p:x.price,...(R.st.provisional?{pr:1}:{}),b:BUILD},i=r.h.findIndex(h=>h.d===day);if(i>=0&&svSame(r.h[i],e))return;if(i>=0)r.h[i]=e;else r.h.push(e);r.h=r.h.slice(-40);scSet(L)}
+// each noted company with the last score from before its first trading day, and what happened since
+function scRows(){const R=trackRows();return scGet().map(r=>{const o=(r.isin&&R.find(z=>z.isin===r.isin))||R.find(z=>sameName(z.name,r.co))||null,b=o?null:bseFind(r.co,r.isin),f=b&&b.first;const list=o?o.listed:f?f[0]:b?"0000":null;
+    const e=(r.h||[]).filter(h=>!list||h.d<list).slice(-1)[0]||null,iss=o&&fin(o.issue)?o.issue:e?e.p:null,g=x=>fin(x)&&fin(iss)&&iss>0?x/iss-1:null,now=o?o.now:b&&!b.act?b.price:null;
+    return {r,e,list,iss,open:list?g(o?o.open:f?f[1]:null):null,close:list?g(o?o.close:f?f[2]:null):null,now:list?g(now):null}}).filter(z=>z.e)}
+const SCB={st:[["6.5 or more",x=>x>=6.5],["4.5 to 6.4",x=>x>=4.5&&x<6.5],["Below 4.5",x=>x<4.5]],lt:[["7 or more",x=>x>=7],["5 to 6.9",x=>x>=5&&x<7],["Below 5",x=>x<5]]};
+// what can be said, and only once there is enough to say it
+function scSay(L,k,out,what){const a=L.filter(z=>z.e[k]!=null&&fin(z[out])),hi=a.filter(z=>SCB[k][0][1](z.e[k])),lo=a.filter(z=>!SCB[k][0][1](z.e[k]));if(a.length<10||hi.length<4||lo.length<4)return null;
+  const x=med(hi.map(z=>z[out])),y=med(lo.map(z=>z[out])),d=x-y;return `${a.length<20?"An early sign, from "+a.length+" IPOs":"From "+a.length+" IPOs"}: ${Math.abs(d)<0.03?`a high score has made no difference so far. Both groups ${what} about ${spt(x,0)}%.`:`those scored ${SCB[k][0][0]} ${what} ${spt(x,0)}% (the typical one), the others ${spt(y,0)}%. ${d>0?"The score has pointed the right way so far.":"The score has pointed the wrong way so far: don’t lean on it."}`}`}
+function scHTML(){const L=scRows(),D2=L.filter(z=>z.list),wait=L.filter(z=>!z.list);const head=`<h4 style="margin-top:0">Do the Scores Work?</h4>`;
+  if(!L.length)return head+`<p class="note" style="margin:0 0 20px">The two scores of every RHP you open are noted here by themselves. Once a company lists, its first-day price and today’s price are put beside them, so you can see whether a high score really did better.</p>`;
+  if(!IPOS||!SITE||!BENCH)return head+`<p class="note" style="margin:0 0 20px">Waiting for the exchanges’ price files…</p>`;
+  const cell=x=>`<td class="${tone0(x)}">${fin(x)?spt(x,0)+"%":"—"}</td>`,n1=x=>x==null?"—":nf(x,1),oldest=D2.map(z=>z.list).sort()[0],mon=oldest?Math.floor((Date.now()-new Date(oldest+"T00:00:00"))/2629800000):0;
+  const say=[D2.length?scSay(D2,"st","close","closed the first day at"):null,D2.length&&mon>=6?scSay(D2,"lt","now","stand at"):null].filter(Boolean);
+  const band=(k,out,t,o2)=>{const B=SCB[k].map(([l,f])=>[l,D2.filter(z=>z.e[k]!=null&&f(z.e[k]))]).filter(([,a])=>a.length);return B.length?`<tr class="scg"><th>${t}</th><th>IPOs</th><th>${o2?"First open":""}</th><th>${o2?"First close":"Now"}</th><th>${o2?"Closed above the issue price":"Above the issue price now"}</th></tr>${B.map(([l,a])=>`<tr><td>${l}</td><td>${a.length}</td>${o2?cell(med(a.map(z=>z.open))):"<td></td>"}${cell(med(a.map(z=>z[out])))}<td>${a.filter(z=>fin(z[out])&&z[out]>0).length} of ${a.filter(z=>fin(z[out])).length}</td></tr>`).join("")}`:""};
+  return head+`${D2.length?`<p class="ltbig" style="margin:2px 0 6px">${say.length?say.map(s=>esc(s)).join(" "):`Too early to judge: ${D2.length} of the IPOs you scored ${D2.length===1?"has":"have"} listed. It takes about 20 to see a pattern.`}</p>`:`<p class="note" style="margin:0 0 6px">None of the IPOs you scored has listed yet. Their prices appear here by themselves after the first trading day.</p>`}
+    ${D2.length>=5?`<div class="tbl"><table class="tb trs"><tbody>${band("st","close","Listing-day score",true)}${band("lt","now","Long-term score",false)}</tbody></table></div><p class="note">The typical (median) IPO of each group, on the issue price.${mon<12?` A long-term score needs a year or more to judge; the oldest listing here is ${mon<1?"under a month":mon+" month"+(mon===1?"":"s")} old.`:""}</p>`:""}
+    <div class="tbl"><table class="tb sct"><thead><tr><th>Company</th><th>Scored</th><th>Issue price</th><th>Listing-day score</th><th>First open</th><th>First close</th><th>Long-term score</th><th>Now</th><th></th></tr></thead><tbody>${[...wait,...D2.sort((a,b)=>a.list<b.list?1:-1)].slice(0,SCALL?400:12).map(z=>`<tr><td>${esc(z.r.co)}<small>${z.list?"Listed "+esc(fmtPD(z.list)):"Not listed yet"}</small></td><td>${esc(fmtPD(z.e.d))}</td><td>${nxPx(z.iss)}</td><td><b>${n1(z.e.st)}</b>${z.e.pr?`<small>early read</small>`:""}</td>${cell(z.open)}${cell(z.close)}<td><b>${n1(z.e.lt)}</b></td>${cell(z.now)}<td><button type="button" class="svx" data-act="scDel" data-co="${esc(z.r.co)}" aria-label="Remove ${esc(z.r.co)}">×</button></td></tr>`).join("")}</tbody></table></div>${L.length>12?`<button type="button" class="btn sm" data-act="scAllGo" style="margin-top:8px">${SCALL?"Show fewer":`Show all ${L.length}`}</button>`:""}
+    <p class="note" style="margin-bottom:22px">Only the last score from before the first trading day counts. Issue and first-day prices: NSE and BSE files${SITE&&SITE.prices?`, latest close ${esc(fmtPD(SITE.prices.date))}`:""}. Kept in this browser; it is in the backup file on the start page.</p>`}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest('[data-act="scDel"],[data-act="scAllGo"]');if(!t)return;if(t.dataset.act==="scAllGo"){SCALL=!SCALL;renderTracker();return}if(!confirm(`Remove ${t.dataset.co} from this record?`))return;scSet(scGet().filter(r=>r.co!==t.dataset.co));renderTracker()});
+/*SAVE-END*/
+
 /* ================= events ================= */
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
@@ -7061,8 +7270,8 @@ document.addEventListener("click",e=>{
       L.unshift({name:nm,sym:null,code:b.code,isin:b.isin,issue:null,sme:!b.main,added:iso(new Date()),eps:null,tests:[],dates:[...(b.main?[{k:"a30",l:"Half the anchor shares free to sell",d:iso(addDays(li,28))},{k:"a90",l:"Rest of the anchor shares free",d:iso(addDays(li,88))}]:[]),{k:"m6",l:"Most pre-IPO holders free to sell",d:iso(addMonths(addDays(li,-2),b.main?6:12))}]});watchSet(L);renderTracker();return}
     const L=watchGet().filter(w=>w.sym!==o.sym&&!sameName(w.name,o.name));const li=new Date(o.listed+"T00:00:00");const sme=o.board==="SME";
     L.unshift({name:o.name,sym:o.sym,issue:o.issue,sme,added:iso(new Date()),eps:fin(o.pe)&&o.pe>0?o.issue/o.pe:null,epsLab:"the RHP’s profit",tests:[{k:"rev",n:15,t:"Sales up at least 15% on the same period last year"},{k:"pat",n:15,t:"Profit up at least 15%, without one-time items"}],dates:[...(sme?[]:[{k:"a30",l:"Half the anchor shares free to sell",d:iso(addDays(li,28))},{k:"a90",l:"Rest of the anchor shares free",d:iso(addDays(li,88))}]),{k:"m6",l:"Most pre-IPO holders free to sell",d:iso(addMonths(addDays(li,-2),sme?12:6))}]});watchSet(L);renderTracker();return}
-  if(t.dataset.tab){document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b===t?"true":"false"));document.querySelectorAll(".tabpanel").forEach(p=>p.hidden=p.id!=="tab-"+t.dataset.tab);document.querySelectorAll(".tg").forEach(g=>g.classList.toggle("on",g.contains(t)));if(t.dataset.tab==="lt")renderLT();if(t.dataset.tab==="track"){renderTracker();openTracker()}if(t.dataset.tab==="score")renderScore();if(t.dataset.tab==="workbench")renderWorkbench();if(t.dataset.tab==="pulse")renderPulse();if(t.dataset.tab==="comp")renderComp();if(t.dataset.tab==="bench")renderBench();if(t.dataset.tab==="studio")renderStudio();if(t.dataset.tab==="anchor")renderAnchor();if(t.dataset.tab==="cap")renderCap();if(t.dataset.tab==="report")renderReportTab();return}
-  if(t.id==="sample"){D=null;W=JSON.parse(JSON.stringify(SAMPLE));renderAll();benchAuto();openTab("report");$("analyser").scrollIntoView({behavior:"smooth"});return}
+  if(t.dataset.tab){try{sessionStorage.setItem("ipoview.tab",t.dataset.tab)}catch(z){}document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b===t?"true":"false"));document.querySelectorAll(".tabpanel").forEach(p=>p.hidden=p.id!=="tab-"+t.dataset.tab);document.querySelectorAll(".tg").forEach(g=>g.classList.toggle("on",g.contains(t)));if(t.dataset.tab==="lt")renderLT();if(t.dataset.tab==="track"){renderTracker();openTracker()}if(t.dataset.tab==="score")renderScore();if(t.dataset.tab==="workbench")renderWorkbench();if(t.dataset.tab==="pulse")renderPulse();if(t.dataset.tab==="comp")renderComp();if(t.dataset.tab==="bench")renderBench();if(t.dataset.tab==="studio")renderStudio();if(t.dataset.tab==="anchor")renderAnchor();if(t.dataset.tab==="cap")renderCap();if(t.dataset.tab==="report")renderReportTab();return}
+  if(t.id==="sample"){svNow();SV.id=null;SV.note="";SV.msg="";try{sessionStorage.removeItem("ipoview.open")}catch(z){}D=null;W=JSON.parse(JSON.stringify(SAMPLE));renderAll();benchAuto();openTab("report");$("analyser").scrollIntoView({behavior:"smooth"});return}
   if(t.id==="qGo"){doSearch($("q").value);return}
   if(t.dataset.q){$("q").value=t.dataset.q;doSearch(t.dataset.q);return}
   if(t.dataset.rf){riskFilter=t.dataset.rf;renderRisks();return}
@@ -7102,8 +7311,8 @@ document.addEventListener("click",e=>{
   if(t.id==="aParse"){const rows=parseAnchorText($("aPaste").value);if(rows.length){W.anchor={rows,file:"Pasted table"};renderAnchor()}else $("aStatus").textContent="Couldn’t find investor rows. Each row needs a name and the amount or shares.";return}
   if(t.id==="trClear"){try{localStorage.removeItem(TRKEY)}catch(e){}TRACK_IDX=null;renderAnchor();renderReportTab();return}
   if(t.id==="aClear"){W.anchor={rows:[],file:""};renderAnchor();return}
-  if(t.id==="aAdd"){W.anchor.rows.push({name:"",amt:"",cat:"mf"});renderAnchor();return}
-  if(t.dataset.rman){W.anchor.rows.splice(+t.dataset.rman,1);renderAnchor();return}
+  if(t.id==="aAdd"){W.anchor.ed=1;W.anchor.rows.push({name:"",amt:"",cat:"mf"});renderAnchor();return}
+  if(t.dataset.rman){W.anchor.ed=1;W.anchor.rows.splice(+t.dataset.rman,1);renderAnchor();return}
   if(t.id==="logoRm"){W.brand.logo=null;renderStudio();return}
   if(t.id==="brandReset"){W.brand.c1="#0E5A5F";W.brand.c2="#E0A030";renderStudio();return}
   if(t.dataset.rmpeer){const ri=+t.dataset.rmpeer;W.peers.splice(ri,1);W.kpis.forEach(k=>k.vals.splice(ri+1,1));renderComp();return}
@@ -7133,24 +7342,27 @@ document.addEventListener("input",e=>{
   if(e.target.dataset&&e.target.dataset.lt){ltInput(e.target.dataset.lt,e.target.value);return}
   const t=e.target,d=t.dataset;
   if(d.y!=null){W.years[+d.y][d.k]=t.value;if(d.k==="label"){}renderWbOut();return}
-  if(d.qf){W.qfOpen=true;const v2=t.value;const k=d.qf;W.src=W.src||{};W.src[k]="manual";const tg=t.parentElement&&t.parentElement.querySelector(".qs");if(tg){tg.className="qs "+(v2?"man":"miss");tg.textContent=v2?"Typed by you":"Not found online: type or paste"}if(k==="lo")W.priceLow=v2;else if(k==="hi"){W.offer.price=v2}else if(k==="repay")W.debtRepay=v2;else if(k.startsWith("d_")){W.dates=W.dates||{};W.dates[k.slice(2)]=v2}else W.pulse[k]=v2;quickUpdate();return}
+  if(d.qf){W.qfOpen=true;const v2=t.value;const k=d.qf;W.src=W.src||{};W.src[k]="manual";const tg=t.parentElement&&t.parentElement.querySelector(".qs");if(tg){tg.className="qs "+(v2?"man":"miss");tg.textContent=v2?"Typed by you":"Not found online: type or paste"}if(k==="lo")W.priceLow=v2;else if(k==="hi"){W.offer.price=v2}else if(k==="repay")W.debtRepay=v2;else if(k.startsWith("d_")){W.dates=W.dates||{};W.dates[k.slice(2)]=v2}else{W.pulse[k]=v2;if(k==="unl")W.pulse.unlAt=istDay()}quickUpdate();return}
   if(d.o){W.offer[d.o]=t.value;if(d.o==="shares"){W.src=W.src||{};W.src.shares=String(t.value).trim()?"manual":null;setShares();setPromPost()}if(d.o==="price")deriveOffer();if(d.o==="fresh"){W.offer.freshDerived=false;setShares()}if(d.o==="ofs")W.offer.ofsDerived=false;if(d.o==="promPost")W.offer.promPostDerived=false;renderWbOut();renderPulseOut();return}
-  if(d.pu){W.pulse[d.pu]=t.value;if(/^(?:qib|nii|retail|total)$/.test(d.pu))W.pulse.at=new Date().toISOString();renderPulseOut();return}
+  if(d.pu){W.pulse[d.pu]=t.value;if(d.pu==="unl")W.pulse.unlAt=istDay();if(/^(?:qib|nii|retail|total)$/.test(d.pu))W.pulse.at=new Date().toISOString();renderPulseOut();return}
   if(d.adj){const k="adj"+d.adj;W[k]=num(t.value)||0;const a=$(k==="adjST"?"adjSTv":"adjLTv");if(a)a.textContent=(W[k]>0?"+":"")+nf(W[k],1);return}
   if(d.adjwhy){W.adjWhy=t.value;return}
-  if(d.an!=null){const r=W.anchor.rows[+d.an];if(d.k==="amt")r.amt=t.value;else if(d.k==="cat")r.cat=t.value;else r.name=t.value;if(d.k!=="name")renderAnchorOut();return}
+  if(d.an!=null){W.anchor.ed=1;const r=W.anchor.rows[+d.an];if(d.k==="amt")r.amt=t.value;else if(d.k==="cat")r.cat=t.value;else r.name=t.value;if(d.k!=="name")renderAnchorOut();return}
   if(d.brand){W.brand[d.brand]=t.value;renderPreview();return}
   if(d.about){W.about=t.value;return}
   if(d.top){W[d.top]=t.value;return}
   if(d.as){W.assume[d.as]=t.value;return}
   if(d.alloc){const p=t.value.split(/[\/,\s]+/).map(num).filter(fin);if(p.length===3)W.alloc={qib:p[0],nii:p[1],retail:p[2]};return}
-  if(d.pc!=null){W.peers[+d.pc][d.k]=t.value;renderCompOut();updateStickers();return}
+  if(d.pc!=null){const p=W.peers[+d.pc];p[d.k]=t.value;p._own=p._own||{};if(String(t.value).trim())p._own[d.k]=1;else delete p._own[d.k];renderCompOut();updateStickers();return}
   if(d.own!=null){W.ownPeer=W.ownPeer||{};W.ownPeer[d.own]=t.value;renderCompOut();updateStickers();return}
   if(d.mlab!=null||d.munit!=null){editMetric(d.mlab!=null?d.mlab:d.munit,m=>{if(d.mlab!=null)m[1]=t.value;else m[2]=t.value});renderCompOut();return}
   if(d.kr!=null){const kp=W.kpis[+d.kr];if(d.kk==="name")kp.name=t.value;else{const ci=+d.kk;kpiSet(kp,ci===0?{me:true}:{me:false,i:ci-1,name:(W.peers[ci-1]||{}).name},t.value)}return}
   if(d.w){W[d.w]=t.value;if(d.w==="company")renderHead();renderWbOut();return}
   if(d.view){W.view[d.view]=t.value;return}
-  if(d.fact&&D){const F=D.F;const k=d.fact;const val=t.value;if(F[k]&&typeof F[k]==="object")F[k].v=val;W.src=W.src||{};
+  if(d.fact&&D){(W.fe=W.fe||{})[d.fact]=t.value;setFact(d.fact,t.value);renderHead();return}
+});
+// an issue detail typed in the Overview: the document's own reading and the report's inputs both take it
+function setFact(k,val){const F=D.F;if(F[k]&&typeof F[k]==="object")F[k].v=val;W.src=W.src||{};
     const nums=(val.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(num).filter(fin);
     if(k==="name"){W.company=val}
     else if(k==="fresh"){F.fresh.v=nums.length?nums[0]:null;W.offer.fresh=F.fresh.v;W.offer.freshDerived=false}
@@ -7159,8 +7371,7 @@ document.addEventListener("input",e=>{
     else if(k==="lot"){F.lot.v=nums.length?nums[0]:null;W.pulse.lot=F.lot.v;W.src.lot="manual"}
     else if(k==="fv"){F.fv.v=nums.length?nums[0]:null}
     else if(k==="open"||k==="close"){W.dates=W.dates||{};W.dates[k]=val}
-    deriveOffer();renderHead();return}
-});
+    deriveOffer()}
 document.addEventListener("change",e=>{if(e.target.id==="fpInd"){W.fpInd=e.target.value;renderComp();return}if(e.target.id==="fpQ"&&/—\s*[A-Z0-9&\-_.]+\s*$/.test(e.target.value)){const b2=$("fpAdd");if(b2)b2.click();return}if(e.target.id==="pfImg"&&e.target.files.length){ocrImages(e.target.files);e.target.value="";return}if(e.target.id==="rsFile"&&e.target.files.length){loadResultsFiles(e.target.files);e.target.value="";return}if(e.target.id==="rsBasis"){W.resBasis=e.target.value;applyResults(true);return}
   if(e.target.id==="bhFile"&&e.target.files.length){loadBhav(e.target.files[0]);e.target.value="";return}
   if(e.target.id==="psName"){W.peerSetName=e.target.value;return}
@@ -7264,7 +7475,7 @@ let AIS={run:false,msg:"",left:null,words:null};
 const aiGet=()=>{try{return localStorage.getItem(AIK)||""}catch(e){return AIS.pass||""}},aiPut=x=>{AIS.pass=x;try{x?localStorage.setItem(AIK,x):localStorage.removeItem(AIK)}catch(e){}};
 const aiDoc=()=>D?`${W.company||D.file}|${D.pages.length}|${D.F&&D.F.date||""}`:"";
 function aiMem(){if(AIS.mem&&AIS.mem.doc===aiDoc())return AIS.mem;let all={};try{all=JSON.parse(localStorage.getItem(AIC)||"{}")||{}}catch(e){}return AIS.mem={doc:aiDoc(),a:{},no:{},...(all[aiDoc()]||{})}}
-function aiSave(){const m=aiMem();m.at=Date.now();try{let all=JSON.parse(localStorage.getItem(AIC)||"{}")||{};all[m.doc]={a:m.a,no:m.no,at:m.at};const k=Object.keys(all).sort((a,b)=>all[b].at-all[a].at).slice(0,8);localStorage.setItem(AIC,JSON.stringify(Object.fromEntries(k.map(x=>[x,all[x]]))))}catch(e){}}
+function aiSave(){const m=aiMem();m.at=Date.now();try{let all=JSON.parse(localStorage.getItem(AIC)||"{}")||{};all[m.doc]={a:m.a,no:m.no,...(m.w?{w:m.w}:{}),at:m.at};const k=Object.keys(all).sort((a,b)=>all[b].at-all[a].at).slice(0,8);localStorage.setItem(AIC,JSON.stringify(Object.fromEntries(k.map(x=>[x,all[x]]))))}catch(e){}}
 // every figure with its state: ok, diff (read twice, twice something else), look (read, but not clearly), calc (IPOView's own sum), wait (not asked yet)
 function aiList(){const m=aiMem(),out=[];aiRows().forEach(r=>Object.entries(r.v).forEach(([k,x])=>{if(r.more&&r.more.includes(k))return;const got=m.a[(r.same||r.id)+"~"+k]||[];const s=got.map(g=>g==null?null:aiSame(r,x,g));let st;
   if(s.includes(true))st="ok";else if(!got.length)st="wait";else if(got.length<2)st="again";else if(r.calc.includes(k)&&!got.some(g=>g!=null&&aiNum(g)!=null))st="calc";else if(s[1]===false&&(s[0]===false||s[0]==null)&&r.l!==AIP.util&&!/^All promoters together, holding/.test(r.l)&&(got[0]==null||aiNum(got[0])==null&&!r.calc.includes(k)||aiNum(got[0])===aiNum(got[1]))&&!(aiNear(r,x,got[1]))&&!(r.say&&Object.values(r.v).some(y=>y!==x&&aiSame(r,y,got[1]))))st="diff";else st="look";
@@ -7278,12 +7489,14 @@ async function aiRun(){if(!D||AIS.run||!aiGet())return;const doc=aiDoc();AIS.run
   try{for(const mode of ["one","two"]){const want=new Set(aiList().filter(x=>mode==="one"?x.st==="wait":x.st==="again").map(x=>x.r.id));const Q=aiAsk(aiRows().filter(r=>want.has(r.id)&&!r.same),mode==="two");
       for(let i=0;i<Q.length&&!stop;i+=6){AIS.msg=`${mode==="one"?"Reading the RHP pages again":"Reading the ones that differ a second time"}: ${Math.min(i+6,Q.length)} of ${Q.length}`;aiPaint();const part=Q.slice(i,i+6);const j=await aiSend({mode,pages:part.map(q=>({text:q.text,ask:q.ask,table:q.table}))});if(aiDoc()!==doc)return;
         const m=aiMem();part.forEach((q,n)=>{if(j.a[n]==null)return;const P=aiParse(q,j.a[n]);q._r.forEach((r,y)=>Object.keys(r.v).forEach(k=>{const id=r.id+"~"+k;const g=m.a[id]=m.a[id]||[];if(mode==="one")g[0]=P[y][k]??null;else{if(!g.length)g[0]=null;g[1]=P[y][k]??null}}))});aiSave();if(j.full||j.left===0)stop=true}if(stop)break}
-    if(!stop)await aiWords(true);AIS.msg=stop?"Today’s free AI allowance is used up. It starts again at 5:30 am; the rest is not checked.":""}
+    // the words are read once the peers and prices are in: page 1 speaks of them
+    for(let i=0;i<200&&!SV.done&&aiDoc()===doc;i++)await new Promise(k=>setTimeout(k,100));if(!stop&&aiDoc()===doc)await aiWords(true);AIS.msg=stop?"Today’s free AI allowance is used up. It starts again at 5:30 am; the rest is not checked.":""}
   catch(e){AIS.msg=e.message==="Failed to fetch"?"The AI relay couldn’t be reached: not checked by AI.":e.message}
-  finally{AIS.run=false;if(aiDoc()===doc){renderReportTab()}}}
+  finally{AIS.run=false;if(aiDoc()===doc){renderReportTab();svSoon()}else if(D&&aiGet())setTimeout(aiRun,50)}}
 // the words: "In One Minute" and the analyst's own note against the report's final figures
 const aiNote=()=>{const X=safeV(()=>ctx(),null);return [X?X.lines.map(l=>String(l).replace(/<[^>]+>/g,"")).join("\n"):"",String(W.view&&W.view.thesis||"")].filter(Boolean).join("\n\n")};
-async function aiWords(quiet){const t=aiNote();if(!t||!aiGet()||AIS.words&&AIS.words.t===t)return;try{const j=await aiSend({mode:"words",pages:[{text:noteFacts(),ask:t}]});const a=j.a[0];if(a==null)return;AIS.words={t,bad:a.split("\n").map(l=>l.split("||").map(s=>s.replace(/^[-•\d.\s"“]+|["”\s]+$/g,""))).filter(p=>p.length===2&&p[0].length>8&&t.replace(/\s+/g," ").includes(p[0].replace(/\s+/g," ").slice(0,40)))}}catch(e){if(!quiet)throw e}}
+const txtKey=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return (a>>>0).toString(36)+(b>>>0).toString(36)+s.length.toString(36)};
+async function aiWords(quiet){const t=aiNote();if(!t||!aiGet()||AIS.words&&AIS.words.t===t)return;const mw=aiMem().w;if(mw&&mw.k===txtKey(t)){AIS.words={t,bad:mw.bad};return}try{const j=await aiSend({mode:"words",pages:[{text:noteFacts(),ask:t}]});const a=j.a[0];if(a==null)return;AIS.words={t,bad:a.split("\n").map(l=>l.split("||").map(s=>s.replace(/^[-•\d.\s"“]+|["”\s]+$/g,""))).filter(p=>p.length===2&&p[0].length>8&&t.replace(/\s+/g," ").includes(p[0].replace(/\s+/g," ").slice(0,40)))};aiMem().w={k:txtKey(t),bad:AIS.words.bad};aiSave();svSoon()}catch(e){if(!quiet)throw e}}
 /* ---- the sums, a second time: each ratio printed in the report is worked out again from the figures printed in the same report ---- */
 function calcCheck(){const box=document.createElement("div");box.innerHTML=reportHTML();const out=[];const n=s=>{const t=String(s||"").replace(/[−–]/g,"-").replace(/[₹,\s]/g,"");const m=t.match(/^\(?-?\d+(?:\.\d+)?/);return m?parseFloat(m[0].replace("(","-")):null};
   const add=(l,shown,calc,tol)=>{if(fin(shown)&&fin(calc))out.push({l,shown,calc,ok:Math.abs(shown-calc)<=(tol??0.051)+Math.abs(calc)*1e-9})};
@@ -7295,7 +7508,7 @@ function calcCheck(){const box=document.createElement("div");box.innerHTML=repor
   const C=T.find(t=>t.matches(".cf"));if(C){const a=row(C,/^Operating/),b=row(C,/^Capex/),f=row(C,/^Free cash/);if(a&&b&&f)a.forEach((x,i)=>{if(i)add(`Free cash flow, ${cells(C.rows[0])[i]}`,n(f[i]),fin(n(b[i]))?n(x)+n(b[i]):null,0.011)})}
   // valuation at each price of its own heading
   const V=T.find(t=>/^At (?:the price band|the issue price)/.test(((t.rows[0]||{}).cells||[{}])[0].textContent||""));const S=D&&D.shares,sh=S&&S.after&&S.after.n?S.after.n/1e7:S&&S.ok&&D.F.freshShares&&fin(D.F.freshShares.v)?(S.n+D.F.freshShares.v)/1e7:num(O.shares);
-  if(V&&fin(sh)){cells(V.rows[0]).forEach((h,i)=>{const p=i&&num((h.match(/₹\s*([\d,.]+)/)||[])[1]);if(!p)return;const mc=p*sh,ev=mc+(g("debt")||0)-(g("cash")||0)-fresh;const pr=/Today/.test(h)?mc*0.004:0;const R=(re,x,d)=>{const c=row(V,re);if(c)add(`${c[0]} at ₹${nf(p,0)}`,n(c[i]),x,0.51*Math.pow(10,-d)+(pr?Math.abs(x)*0.004:Math.abs(x)*0.0006))};
+  if(V&&fin(sh)){cells(V.rows[0]).forEach((h,i)=>{const p=i&&num((h.match(/₹\s*([\d,.]+)/)||[])[1]);if(!p)return;const mc=p*sh,ev=mc+(g("debt")||0)+Math.max(0,g("nciB")||0)-(g("cash")||0)-fresh;const pr=/Today/.test(h)?mc*0.004:0;const R=(re,x,d)=>{const c=row(V,re);if(c)add(`${c[0]} at ₹${nf(p,0)}`,n(c[i]),x,0.51*Math.pow(10,-d)+(pr?Math.abs(x)*0.004:Math.abs(x)*0.0006))};
     R(/^Market capitalisation/,mc,0);if(!/twelve|TTM/i.test(V.textContent))R(/^P\/E/,g("pat")-(g("nci")||0)>0?mc/(g("pat")-(g("nci")||0)):null,1);R(/^Price \/ book/,fin(g("nw"))?mc/(g("nw")+fresh):null,2);R(/^EV \/ EBITDA/,g("ebitda")>0?ev/g("ebitda"):null,1);R(/^Market cap \/ sales/,g("rev")>0?mc/g("rev"):null,2)})}
   // the company's own row and the medians in the peer tables
   T.filter(t=>t.matches(".peer2")).forEach(t=>{const H=cells(t.rows[0]).map(x=>x.replace(/\s+/g," ")),B=[...t.rows].slice(1).filter(r=>!r.matches(".med")),me=B[0]&&cells(B[0]),md=[...t.rows].find(r=>r.matches(".med"));H.forEach((h,i)=>{if(!i)return;const k=[[/^Revenue growth/,()=>100*(g("rev")/v(P,"rev")-1)],[/^Gross margin/,()=>100*g("gp")/g("rev")],[/^EBITDA margin/,()=>100*g("ebitda")/g("rev")],[/^PBT margin/,()=>100*g("pbt")/g("rev")],[/^PAT margin/,()=>100*g("pat")/g("rev")],[/^ROE/,()=>100*(g("pat")-(g("nci")||0))/g("nw")],[/^ROCE/,()=>100*(g("ebitda")-g("dep"))/(g("nw")+(g("debt")||0))],[/^Debt/,()=>(g("debt")||0)/g("nw")]].find(z=>z[0].test(h));const d=(((me||[])[i]||"").split(".")[1]||"").length;
@@ -7319,9 +7532,10 @@ function aiPanel(){if(!D)return "";const pass=aiGet();const C=safeV(()=>calcChec
 function aiPaint(){const m=AIS.run&&$("aiMsg");if(m){m.innerHTML=`<b>${esc(AIS.msg)}</b>`;return}const b=$("aiBox");if(b)b.outerHTML=aiPanel()}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-act]");if(!t)return;const a=t.dataset.act;
   if(a==="aiPassOk"){const x=($("aiPass")||{}).value||"";if(!x)return;aiPut(x);AIS.msg="";t.disabled=true;aiSend({hello:1}).then(()=>{aiPaint();aiRun()}).catch(er=>{aiPut("");AIS.msg=er.message==="Failed to fetch"?"The AI relay couldn’t be reached.":er.message;aiPaint()})}
-  else if(a==="aiGo"){AIS.words=null;const m=aiMem();aiList().forEach(x=>{if(x.st==="look")delete m.a[x.r.id+"~"+x.k]});aiRun()}else if(a==="aiOff"){aiPut("");AIS.msg="";renderReportTab()}
+  else if(a==="aiGo"){AIS.words=null;const m=aiMem();delete m.w;aiList().forEach(x=>{if(x.st==="look")delete m.a[x.r.id+"~"+x.k]});aiRun()}else if(a==="aiOff"){aiPut("");AIS.msg="";renderReportTab()}
   else if(a==="aiMine"){aiMem().no[t.dataset.id]=1;aiSave();renderReportTab()}});
 checkBuild();
+svBoot();
 renderAll();
 })();
 </script>

@@ -34,6 +34,13 @@ RHP's own definition of EBITDA; and no two functions may share a name:
 
     python3 tests/check_facts.py FOLDER_WITH_RHP_PDFS [names]
 
+`check_facts.py` also saves every report with something typed in it, opens it again and fails unless it is the same report to the letter.
+`check_saved.py` uses the saved reports the way a visitor does: a refresh, two companies, an entry from an older version, two tabs, a full or
+blocked browser, the backup file on another computer and a foreign file with markup in it; and the score record, where a score made on or
+after the first trading day must never count:
+
+    python3 tests/check_saved.py FOLDER_WITH_RHP_PDFS
+
 `test_jobs.py` checks the data jobs without the internet: NSE's and BSE's price files, results filed as XBRL, splits, bonus and rights
 issues, SEBI's list of RHPs, live subscription and the BSE listings:
 
