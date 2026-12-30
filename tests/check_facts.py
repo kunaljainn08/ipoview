@@ -29,7 +29,7 @@ utilYearly:U&&U.scale?(Object.values(U.scale)[0]||{}).yr:null,contingent:D.cont?
 who:F.promoters.v||"",managers:F.brlms.v,uses:(D.uses&&D.uses.objects||[]).map(o=>o.label).join(" | "),lender:isLender(),
 reserved:{emp:S.emp?S.emp.cr:null,par:S.par?S.par.cr:null},money:(D.uses&&D.uses.objects||[]).map(o=>[o.label,o.amt??null,o.need??null]),repay:num(W.debtRepay),
 holders:[...(D.cap&&D.cap.holders||[]),...(D.cap&&D.cap.promoters||[])].map(h=>[h.name,h.shares]),
-plans:D.biz.strategies,noAnchor:D.noAnchor||null,peers:W.peers.map(p=>p.name),peerKpis:Object.fromEntries((D.pkpi&&D.pkpi.latest?D.pkpi.latest.rows:[]).map(r=>[r.name,["own",0,1,2,3,4,5,6].map(k=>r.vals[k]??null)])),
+plans:D.biz.strategies,noAnchor:D.noAnchor||null,peers:W.peers.map(p=>p.name),peerKpis:Object.fromEntries((D.pkpi&&D.pkpi.latest?D.pkpi.latest.rows:[]).map(r=>[r.name,["own",0,1,2,3,4,5,6,7].map(k=>r.vals[k]??null)])),
 waca:(D.cap&&D.cap.waca||[]).map(h=>[h.name,h.shares,h.cost]),oneAll:(D.one&&D.one.rows||[]).filter(o=>Math.abs(o.e)>=0.05).map(o=>o.lab),
 kpis:(D.kpi&&D.kpi.rows||[]).filter(r=>!kpiDup(r)).map(r=>[r.name,r.unit||"",Object.keys(r.vals).sort().map(k=>r.vals[k])])})})()"""
 # what a report rests on: the figures that must not move when a file is added, and the points the page itself wants settled
@@ -177,7 +177,7 @@ def compare(key, got, after):
         elif k == "peerKpis":                               # the company's own figure, then the peers in their order
             for q, x in v.items():
                 if (g.get(q) or [])[:len(x)] != x:
-                    bad.append(f"peers' KPI “{q}”: read {(g.get(q) or sorted(g))[:9]}, should be {x}")
+                    bad.append(f"peers' KPI “{q}”: read {(g.get(q) or sorted(g))[:10]}, should be {x}")
         elif k == "waca" and g != v:
             bad.append(f"what holders paid: read {g}, should be {v}")
         elif k == "own":                                    # the part of outside shareholders, and ROE on the owners' profit
@@ -311,6 +311,196 @@ is("exports as a share of all sales",PF([seg,all]),[2,45,46.67]);is("not of one 
 return JSON.stringify(bad)})()"""
 
 
+# the shapes that misread RHPs taught the page, each with made-up names and figures: a subsidiary's net worth, the 20% that promoters lock in,
+# the parts of an object, names and figures broken over several lines, and the peers' KPIs, which are used only when the company's own
+# figures in them, and the peers' revenue, are the ones already known
+SHAPES = r"""(()=>{const bad=[],is=(n,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))bad.push(n+": "+JSON.stringify(a)+", should be "+JSON.stringify(b))};
+// "760 90:Name of the company | 200:Face value": the height of a line, then each cell at its left edge
+const wd=s=>[...s].reduce((a,c)=>a+(/[0-9]/.test(c)?4.5:/[ ,.;:'’|ijlt()\[\]\/-]/.test(c)?2.7:/[A-Z%&MWmw]/.test(c)?6.2:4.2),0);
+const pg=t=>t.trim().split("\n").map(l=>{const m=l.trim().match(/^(\d+)\s(.*)$/),C=m[2].split(" | ").map(c=>{const q=c.match(/^(\d+):(.*)$/);return {s:q[2],x0:+q[1],x1:+q[1]+wd(q[2])}});C.forEach((c,i)=>{if(i&&C[i-1].x1>c.x0-1)C[i-1].x1=c.x0-1});return {y:+m[1],fs:9,cells:C}}).sort((a,b)=>b.y-a.y);
+const tx=G=>G.map(g=>g.map(r=>r.cells.map(c=>c.s).join("   ")).join("\n"));
+const keep=[W.peers,W.years,D,W.kpis,W.company];try{
+/* ---- net worth: the table of a subsidiary beside the company's own balance sheet ---- */
+{const H="790 59:Particulars | 311:June 30, 2026 | 370:March 31, 2026 | 429:March 31, 2025 | 487:March 31, 2024",T="800 59:Restated Consolidated Statement of Assets and Liabilities (₹ in million)";
+ const G=[pg(`749 99:in the future could adversely affect our business.
+725 72:We acquired our Subsidiary, Sample Resorts, in December 2025. It has made losses, as set forth in the table below.
+703 471:(₹ in millions)
+692 118:Particulars of Sample Resorts | 264:June 30, 2026 | 336:Fiscal 2026 | 403:Fiscal 2025 | 469:Fiscal 2024
+661 77:Revenue from operations | 294:89.40 | 361:93.70 | 449:- | 515:-
+650 77:Net Worth | 294:48.20 | 361:46.50 | 436:0.01 | 502:0.03`),
+ pg(`${T}
+${H}
+700 59:Equity share capital | 311:100.00 | 370:100.00 | 429:100.00 | 487:100.00
+688 59:Other equity | 311:5,500.00 | 370:5,400.00 | 429:3,900.00 | 487:3,100.00
+676 59:Total equity | 311:5,600.00 | 370:5,500.00 | 429:4,000.00 | 487:3,200.00
+640 59:Total equity and liabilities | 311:9,100.00 | 370:9,000.00 | 429:7,000.00 | 487:6,000.00`),pg(`800 59:Restated Consolidated Statement of Profit and Loss (₹ in million)
+${H}
+780 59:Revenue from operations | 311:3,000.00 | 370:11,000.00 | 429:9,000.00 | 487:7,000.00
+700 59:Financial charges | 311:30.00 | 370:110.00 | 429:90.00 | 487:70.00
+660 59:Profit before share of profit / (loss) of associates and tax | 311:210.00 | 370:800.00 | 429:600.00 | 487:400.00`)];
+ const F=extractFinancialsGrid(G,tx(G),{});is("net worth is the company's, not a subsidiary's",F.rows.map(r=>r.nw),[320,400,550]);is("financial charges are finance costs",F.rows.map(r=>r.fin),[7,9,11]);is("profit before associates and tax, when it is the only line",F.rows.map(r=>r.pbt),[40,60,80])}
+/* ---- promoters: the holding after the issue from its own column, never the 20% they lock in ---- */
+{const A=pg(`301 72:5. | 90:Details of the shareholding of our Promoters and members of the Promoter Group is as below:
+231 397:Post- Offer Equity Share
+225 236:Pre- Offer Equity Share capital
+208 86:Sr. | 145:Name of the | 243:No. of Equity | 322:% of paid- | 392:No. of Equity | 471:% of paid-
+161 78:Promoters:
+149 86:1. | 117:Asha Sample | 251:98,61,000 | 334:43.15 | 401:98,58,850 | 482:34.45
+137 86:2. | 117:Ravi Sample | 251:86,76,474 | 334:37.96 | 401:73,13,474 | 482:25.56
+77 78:Total (A) | 247:1,85,37,474 | 334:81.11 | 397:1,71,72,324 | 482:60.01
+15 470:Page 108`),B=pg(`760 397:Post- Offer Equity Share
+754 236:Pre- Offer Equity Share capital
+690 78:Promoters Group:
+678 87:1. | 117:Lata Sample | 266:60 | 324:Negligible | 416:60 | 472:Negligible
+666 78:Total (B) | 266:60 | 324:Negligible | 416:60 | 472:Negligible
+654 78:Total (A+B) | 247:1,85,37,534 | 334:81.11 | 397:1,71,72,384 | 482:60.01`),G=[A,B],P=tx(G);
+ const e=extractPromoter(P,{capital:{start:1,end:2}})||{},s=promSub(P,{capital:{start:1,end:2}})||{};is("promoters before and after the issue",[e.pre,e.post],[81.11,60.01]);is("a group of one small holder, on the next page",[s.a&&s.a.pct,s.a&&s.a.post,s.b&&s.b.sh],[81.11,60.01,60]);
+ const L=["Shareholding of our Promoters\nName Shares %\nAsha Sample 98,61,000 43.15\nTotal (A) 1,85,37,474 81.11 [●] [●]\nPromoters’ Contribution of 20% of the post-Offer Equity Share capital of our Company shall be locked in for three years."];const l=extractPromoter(L,{capital:{start:1,end:1}})||{};is("the 20% locked in is not the holding after the issue",[l.pre,l.post??null],[81.11,null])}
+/* ---- use of the money: the parts of an object are not objects ---- */
+{const G=[pg(`437 72:Utilization of Net Proceeds
+414 72:The Net Proceeds are proposed to be utilized by our Company as follows:
+391 78:S. No. | 257:Particulars | 458:Total estimated
+381 473:amount
+371 463:(in ₹ million)
+360 92:1. | 111:Part-financing the expansion of our existing | 493:600.00
+349 111:properties
+338 111:Of which:
+328 96:a. Lakeside Project | 498:100.00
+317 96:b. Hillside Project | 493:500.00
+306 92:2. | 111:Repayment of certain borrowings availed by our Company | 493:300.00
+145 92:3. | 111:Funding unidentified acquisitions and general corporate purposes | 506:[●]
+134 78:Net Proceeds | 506:[●]`)];
+ const U=extractObjects(tx(G),{objects:{start:1,end:1}},false,G);is("objects and their parts",(U&&U.objects||[]).map(o=>[o.amt,o.tbd]),[[60,false],[30,false],[null,true]])}
+/* ---- names that run over several lines around their figures ---- */
+const F0={name:{v:"SAMPLE BUILDSPACE LIMITED"}};
+{const G=[pg(`780 90:Comparison of accounting ratios with listed industry peers
+760 90:Name of the company | 200:Face value | 260:P/E | 310:EPS (Basic) | 380:RoNW (%) | 440:NAV
+740 90:Sample Buildspace Limited | 205:10 | 262:[●] | 315:9.20 | 385:25.10% | 445:36.70
+722 90:Listed Peers
+705 90:Garnet Construction
+694 90:and Engineering | 205:5 | 262:24.10 | 315:8.10 | 385:20.10% | 445:40.20
+683 90:Limited**
+666 90:Amber
+655 90:Contracts (India) | 205:2 | 262:31.20 | 315:30.12 | 385:11.30% | 445:267.11
+644 90:Limited**
+628 90:C. D. Kamath &
+617 90:Sons Ltd.** | 205:1 | 262:55.17 | 315:1.20 | 385:5.10% | 445:23.55
+600 90:Globe Civil
+589 90:Projects Limited** | 205:10 | 262:18.33 | 315:4.02 | 385:22.30% | 445:18.03
+560 90:Highest | 262:55.17
+548 90:Lowest | 262:18.33
+536 90:Average | 262:32.20`)];const R=peersFromDoc(G,tx(G),{basis:{start:1,end:1}},F0);is("peers whose names run over three lines",R.rows.map(r=>[r.name.replace(/\s+(?:Limited|Ltd\.?)$/,""),+r.pe]),[["Garnet Construction and Engineering",24.1],["Amber Contracts (India)",31.2],["C. D. Kamath & Sons",55.17],["Globe Civil Projects",18.33]])}
+is("words that head a row are no company",["Highest","Lowest","Average","Industry Composite","Decembe for Fiscal","Peer Group","Total","NAV per share"].filter(n=>!badPeerName(n)),[]);
+is("companies that begin with such a word",["Total Transport Systems Limited","High Energy Batteries (India) Limited","Source Natural Foods and Herbal Supplements Limited"].filter(n=>badPeerName(n)),[]);
+/* ---- what the holders paid: "Negligible", names over two lines, and never the face value of the share ---- */
+{const G=[pg(`700 90:Weighted average cost of acquisition of Equity Shares of our Promoters and the Selling Shareholders
+680 90:The weighted average cost of acquisition of Equity Shares of our Promoters and the Selling Shareholders is as follows:
+660 100:Name | 260:Number of Equity Shares of | 420:Weighted average cost of
+650 260:face value of ₹ 5 each held | 420:acquisition per Equity Share (in ₹)
+630 100:Vikramkumar Bishwas
+619 100:Sample | 270:45,512,400 | 450:Negligible
+603 100:Manjari Vikramkumar
+592 100:Sample | 275:9,032,100 | 450:2.50
+576 100:Rahul Vikram Sample | 270:12,746,600 | 450:Nil
+560 90:As certified by the auditors by their certificate.`)],P=tx(G),C=extractCapStructure(P,1,1)||{};
+ is("what holders paid",(wacaGrid(G,P,C,{capital:{start:1,end:1}})||[]).filter(r=>r.ok).map(r=>[r.name,r.shares,r.cost,r.neg?1:0]),[["Vikramkumar Bishwas Sample",45512400,0,1],["Manjari Vikramkumar Sample",9032100,2.5,0],["Rahul Vikram Sample",12746600,0,0]])}
+/* ---- the peers' KPIs: read by the place of every figure, used only when the company's own figures and the peers' revenue agree ---- */
+const S1={basis:{start:1,end:2}},yr=(l,o)=>({label:l,rev:"",ebitda:"",dep:"",fin:"",pat:"",nw:"",debt:"",cash:"",cfo:"",cfi:"",cff:"",capex:"",...o}),peer=(name,rev)=>({name,rev:rev||"",growth:"",gm:"",ebm:"",patm:"",roe:"",roce:"",de:"",pe:"",evE:"",mcap:"",src:""});
+D={fin:{pick:{}}};W.years=[yr("FY24",{rev:300,ebitda:30,pat:12,nw:80,debt:50}),yr("FY25",{rev:400,ebitda:48,pat:20,nw:120,debt:60}),yr("FY26",{rev:500,ebitda:65,pat:32.5,nw:150,debt:60})];
+const kp=(G,F,peers)=>{W.peers=peers;return bestPeerKpis(G,tx(G),S1,F,W.peers)},row=(K,n)=>{const r=K&&K.latest&&K.latest.rows.find(r=>r.name===n);return r?[r.unit,r.vals.own??null,...W.peers.map((p,i)=>r.vals[i]??null)]:null};
+// a block of years for every company, the unit cut in two ("in ₹" above, "Mn." below), and a part-year for the company alone
+const U=(o,p,q)=>pg(`485 88:8. | 122:Comparison of our KPI with Listed Industry Peers
+462 156:Particular | 240:Unit | 343:Sample Pharma Limited | 533:Alpha Nitrite Limited | 687:Beta Texchem Limited
+446 332:As at end for Fiscal/ period | 526:As at end for Fiscal/ period | 678:As at end for Fiscal/ period
+430 275:Three-months | 343:Fiscal 2026 | 401:Fiscal 2025 | 464:Fiscal | 513:Fiscal | 563:Fiscal | 606:Fiscal 2024 | 669:Fiscal | 718:Fiscal | 769:Fiscal
+420 277:period ended | 466:2024 | 516:2026 | 565:2025 | 671:2026 | 721:2025 | 771:2024
+409 276:June 30, 2026
+368 128:Revenue From | 234:in ₹
+363 293:1,400.00 | 352:${o[0]} | 409:4,000.00 | 458:3,000.00 | 508:${p[0]} | 558:41,000.00 | 614:38,000.00 | 662:${q[0]} | 714:22,000.00 | 763:15,000.00
+358 128:Operations | 234:Mn.
+347 234:in ₹
+342 128:EBITDA | 304:190.00 | 363:${o[1]} | 420:480.00 | 470:300.00 | 513:${p[1]} | 558:5,900.00 | 614:5,100.00 | 664:${q[1]} | 725:860.00 | 775:580.00
+336 234:Mn.
+323 128:EBITDA Margin | 234:in % | 313:13.57 | 372:${o[2]} | 429:12.00 | 479:10.00 | 524:${p[2]} | 574:14.39 | 630:13.42 | 672:${q[2]} | 734:3.91 | 784:3.87
+309 234:in ₹
+304 128:PAT | 304:95.00 | 363:${o[3]} | 420:200.00 | 470:120.00 | 513:${p[3]} | 562:3,300.00 | 619:2,700.00 | 668:${q[3]} | 725:480.00 | 775:300.00
+299 234:Mn.
+255 128:Return on Capital
+250 234:in % | 313:8.98 | 368:${o[4]} | 425:12.54 | 474:14.05 | 524:${p[4]} | 574:14.31 | 630:21.98 | 670:${q[4]} | 734:18.30 | 779:19.04
+245 128:Employed
+233 234:In
+228 128:Debt to Equity Ratio | 313:0.41 | 372:0.40 | 429:0.50 | 479:0.63 | 528:0.28 | 578:0.23 | 635:0.06 | 672:1.71 | 734:1.23 | 784:1.54
+223 234:Times
+37 429:214`),Fu={name:{v:"SAMPLE PHARMA LIMITED"}},own=["5,000.00","650.00","13.00","325.00","19.05"],al=["44,000.00","6,400.00","14.55","3,600.00","10.43"],be=["27,000.00","1,300.00","4.81","770.00","12.76"];
+{const K=kp([U(own,al,be)],Fu,[peer("Alpha Nitrite Limited",4400),peer("Beta Texchem Limited",2700)]);is("KPIs in a block of years for every company",[row(K,"Revenue From Operations"),row(K,"EBITDA"),row(K,"EBITDA Margin"),row(K,"Return on Capital Employed"),row(K,"Debt to Equity Ratio"),K&&K.latest&&K.latest.yr],
+  [["₹ million","5,000.00","44,000.00","27,000.00"],["₹ million","650.00","6,400.00","1,300.00"],["%","13.00","14.55","4.81"],["%","19.05","10.43","12.76"],["x","0.40","0.28","1.71"],2026]);
+ // the same table with the companies' figures in one another's place
+ const X=kp([U(al,be,own)],Fu,[peer("Alpha Nitrite Limited",4400),peer("Beta Texchem Limited",2700)]);is("a table that contradicts the company's own figures is left out",X&&X.latest?X.latest.rows.length:X,{out:1})}
+// one year to a table, names of up to nine lines, a KPI's name over several lines with its figures beside the first
+{const G=[pg(`489 72:As at, and for the financial year ended, March 31, 2026
+467 243:As at, and for the financial year ended, March 31, 2026
+456 436:Lotus
+446 433:Palaces
+435 242:The | 430:Hotels & | 482:Ashoka
+430 188:Hotel | 384:Mango
+425 237:Bharat | 293:RTC | 433:Resorts | 477:Surya
+420 93:KPI | 143:Unit | 190:Sample | 341:OIH | 389:Tree
+414 238:Hotels | 288:Hotels | 430:(formerly | 488:Park
+409 184:Towers | 334:Limited | 386:Hotels
+404 231:Company | 285:Limited | 429:known as | 485:Hotels
+399 183:Limited | 383:Limited
+394 235:Limited | 431:“Castle | 482:Limited
+383 427:Mysore
+373 429:Limited”)
+362 78:Financial
+352 78:Metrics
+341 78:Revenue | 135:₹ million | 187:5,000.00 | 235:96,800.00 | 284:41,300.00 | 332:29,300.00 | 381:14,400.00 | 430:15,200.00 | 486:7,000.00
+331 78:from
+321 78:operations
+310 78:Revenue | 148:% | 198:25.00 | 251:16.25 | 299:16.28 | 352:7.16 | 396:12.32 | 446:17.43 | 498:12.01
+299 78:growth
+289 78:Revenue | 135:₹ million | 194:522.60 | 235:28,200.00 | 284:15,300.00 | 332:10,900.00 | 385:2,700.00 | 435:5,400.00 | 486:3,000.00
+278 78:from food &
+268 78:beverages
+215 78:EBITDA | 135:₹ million | 194:650.00 | 235:34,700.00 | 284:14,200.00 | 332:11,800.00 | 385:6,900.00 | 435:8,100.00 | 486:2,100.00
+204 78:EBITDA | 148:% | 198:13.00 | 251:35.85 | 299:34.38 | 348:40.27 | 396:47.92 | 446:53.29 | 498:30.00
+194 78:margin
+38 290:163`)];const K=kp(G,{name:{v:"HOTEL SAMPLE TOWERS LIMITED"}},["The Bharat Hotels Company Limited","RTC Hotels Limited","OIH Limited","Mango Tree Hotels Limited","Lotus Palaces Hotels & Resorts Limited","Ashoka Surya Park Hotels Limited"].map((n,i)=>peer(n,[9680,4130,2930,1440,1520,700][i])));
+ is("KPIs under names of up to nine lines",[row(K,"Revenue from operations"),row(K,"Revenue growth"),row(K,"Revenue from food & beverages"),row(K,"EBITDA margin")],[["₹ million","5,000.00","96,800.00","41,300.00","29,300.00","14,400.00","15,200.00","7,000.00"],["%","25.00","16.25","16.28","7.16","12.32","17.43","12.01"],["₹ million","522.60","28,200.00","15,300.00","10,900.00","2,700.00","5,400.00","3,000.00"],["%","13.00","35.85","34.38","40.27","47.92","53.29","30.00"]])}
+// sixteen columns, and figures broken over two lines ("4,40,00" / "0.00")
+{const c=[121,166,210,254,299,343,387,431],hd=c.map((x,i)=>`${x}:${[["2026","2025","2024"][i%4-1]||"June 30, 2026"][0]}`).join(" | ");
+ const G=[pg(`503 390:(₹ in Lakhs)
+487 157:Sample Rubber Limited | 356:Kaveri Tyres Limited
+477 121:For the | 299:For the
+467 121:Period | 166:Fiscal | 210:Fiscal | 254:Fiscal | 299:Period | 343:Fiscal | 387:Fiscal | 431:Fiscal
+457 20:Particulars | 121:Ended | 299:Ended
+453 166:2026 | 210:2025 | 254:2024 | 343:2026 | 387:2025 | 431:2024
+448 121:June 30, | 299:June 30,
+438 121:2026 | 299:2026
+428 166:50,000. | 210:40,000. | 299:1,31,800. | 343:4,40,00 | 387:4,10,00 | 431:3,80,00
+423 20:Revenue from Operations | 121:14,000.00 | 254:30,000.00
+418 166:00 | 210:00 | 299:00 | 343:0.00 | 387:0.00 | 431:0.00
+403 20:EBITDA | 121:1,900.00 | 166:6,500.00 | 210:4,800.00 | 254:3,000.00 | 299:19,000.00 | 343:64,000.00 | 387:59,000.00 | 431:51,000.00
+383 20:PAT | 121:950.00 | 166:3,250.00 | 210:2,000.00 | 254:1,200.00 | 299:9,400.00 | 343:36,000.00 | 387:33,000.00 | 431:27,000.00
+363 20:EBITDA Margin | 121:13.57% | 166:13.00% | 210:12.00% | 254:10.00% | 299:14.42% | 343:14.55% | 387:14.39% | 431:13.42%
+346 20:Return on Capital
+341 121:4.34% | 166:15.41% | 210:18.22% | 254:9.65% | 299:NA | 343:19.90% | 387:13.67% | 431:18.90%
+336 20:Employed`)];const K=kp(G,{name:{v:"SAMPLE RUBBER LIMITED"}},[peer("Kaveri Tyres Limited",4400)]);
+ is("figures broken over two lines",[row(K,"Revenue from Operations"),row(K,"PAT"),row(K,"Return on Capital Employed")],[["₹ lakh","50,000.00","4,40,000.00"],["₹ lakh","3,250.00","36,000.00"],["%","15.41%","19.90%"]])}
+/* ---- a listed company that the RHP's own comparison names is not left out in silence; a foreign or a private one is no peer ---- */
+{const sym=Object.keys(SITE&&SITE.fund&&SITE.fund.items||{})[0],n=sym?SITE.fund.items[sym].n:null;if(n){W.peers=[peer("Alpha Nitrite Limited")];const PK={miss:[{n,p:7},{n:"Sample Overseas Holdings Inc Limited",p:7},{n:"Sample Private Limited",p:7}]};is("a missed peer",[missedPeers(PK).map(z=>z.n),addMissed(PK),W.peers.length],[[n],1,2])}}
+/* ---- two names run into one are found out, whatever listed company one half of them is; a slip of the pen in the document is not ---- */
+is("names run into one",["Star Business Finance SBFC Finance Limited","Sons Ltd. Globe Civil","Finance Limited SBFC Finance"].filter(n=>listedAs(n)!==false),[]);
+is("names spelled a little differently",["Aparmeya Engineering Limited","Dharmraj Crop Guard Ltd","Garuda Construction","Dr. Reddy’s Laboratories Limited"].filter(n=>listedAs(n)!==true),[]);
+{const T=keep[2],n="Sons Ltd. Globe Civil";if(T&&T.prom){D={...T,peerImport:{page:9,rows:[{name:n}]},prom:{...T.prom,post:T.prom.pre-60},pkpi:null};W.peers=[peer(n)];W.years=keep[1];const q=W.offer.promPost;W.offer.promPost=D.prom.post;const M=mustFix().map(m=>m.t);W.offer.promPost=q;
+ is("both are said before the report leaves",[M.some(t=>t.includes(n)),promPostCalc()?M.some(t=>/share counts give/.test(t)):true],[true,true])}}
+/* ---- the name on the cover with a page number glued to it, and in a sentence ---- */
+is("the name with a page number glued to it",[(extractFacts([`RED HERRING PROSPECTUS\nSAMPLE CABLES LIMITED24\nCorporate Identity Number: U31300DL2005PLC138822\nOur Company was incorporated as a private limited company`,""],{})||{name:{}}).name.v],["Sample Cables Limited"]);
+is("a long name loses whole words",[cutWords("Transformers & Rectifiers (India)",40),kpLab("Operating Cash Flows before Working Capital Changes (₹ cr, FY26)",62)],["Transformers & Rectifiers (India)","Operating Cash Flows before Working Capital… (₹ cr, FY26)"]);
+}finally{[W.peers,W.years,D,W.kpis,W.company]=keep}
+return JSON.stringify(bad)})()"""
+
+
 # today's price stands rounded in the heading of the valuation table: whatever the price, the page's second sum must not call the figures below it wrong
 PRICES = r"""(()=>{const T=listedNow(),k=T&&T.sym&&SITE.prices.prices[T.sym];if(!k)return JSON.stringify(null);const c=k.c,bad=[];
 for(const p of [16.44,68.35,99.96,100.5,108.55,143.38,1085.7,2400.45]){k.c=p;LNC=null;const t=listedNow();if(!t||t.px!==p||calcCheck().some(x=>!x.ok))bad.push(p)}k.c=c;LNC=null;return JSON.stringify(bad)})()"""
@@ -436,6 +626,9 @@ def main():
                 failed += bool(wrong)
                 wrong = json.loads(pg.evaluate("s=>window.__ev(s)", TABLES))
                 print(f"tables     {'OK' if not wrong else '; '.join(wrong)}", flush=True)
+                failed += bool(wrong)
+                wrong = json.loads(pg.evaluate("s=>window.__ev(s)", SHAPES))
+                print(f"shapes     {'OK' if not wrong else '; '.join(wrong)}", flush=True)
                 failed += bool(wrong)
                 pg2 = b.new_page()
                 pg2.goto(url)
