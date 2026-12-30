@@ -1,5 +1,5 @@
 {
- "_how": "Facts checked by hand in each RHP (page numbers are PDF pages) and, for dates, against NSE's list of past issues. ₹ crore. check_facts.py loads each RHP in the page and compares. \"note\" holds words the PDF note must print, \"never\" words it must not. \"stake\" is what the balance sheet leaves to outside shareholders of subsidiaries, year by year; \"evx\" the EV/EBITDA worked out by hand at a price.",
+ "_how": "Facts checked by hand in each RHP (page numbers are PDF pages) and, for dates, against NSE's list of past issues. ₹ crore. check_facts.py loads each RHP in the page and compares. \"note\" holds words the PDF note must print, \"never\" words it must not. \"stake\" is what the balance sheet leaves to outside shareholders of subsidiaries, year by year; \"evx\" the EV/EBITDA worked out by hand at a price. \"plans\", \"peers\", \"peerKpis\" and \"waca\" are lists as the RHP prints them; \"cx2\" is capital spending on lines of its own beside property, plant and equipment.",
  "supreet": {
   "file": "supreet.pdf", "company": "Supreet Chemicals Limited",
   "dates": ["2026-12-22", "2026-12-24", "2026-12-28", "2026-12-30"], "fv": 2, "listing": "BSE and NSE",
@@ -51,5 +51,20 @@
   "clash": [["At 6.09x earnings with promoters holding only 22.35% after the issue, on a market cap of 36.7 crore.", 3], ["At 12.95x its FY26 earnings, against 19x for companies of its size, with promoters at 38.33% after the issue.", 0]],
   "note": ["ASM Technologies 529 83.0 76.4 19.1 15.9 11.5", "Market cap (upper) ₹78.10 cr", "Lot size 1,600 shares", "Smallest application 2 lots, 3,200 shares", "₹2,59,200", "NSE Emerge (SME)", "Market maker ₹1.1 cr", "(₹46.80 cr needed in all) 9.90 47.0%", "0.31x → 0.01x", "₹7.93 cr", "No peer-implied value", "Work done but not yet billed rose from ₹1.66 cr in FY24 to ₹10.33 cr in FY26"],
   "never": ["ASM Technologies 537", "222.1%", "253.0%", "₹817", "pay 6.1x", "This IPO 6.1x", "₹18.00", "₹1,29,600", "Lean cycle", "Some of them are mentioned", "converted into a public limited", "For the period ended on June 30 0.58"]
+ },
+ "shriram": {
+  "file": "shriram.pdf", "company": "Shriram Food Industry Limited",
+  "dates": ["2026-12-28", "2026-12-30", "2026-12-31", "2027-01-04"], "fv": 10, "listing": "BSE and NSE",
+  "years": {"rev": [666.05, 1359.45, 1346.15], "fin": [4.59, 13.38, 12.02], "dep": [2.8, 2.81, 3.05], "pbt": [20.43, 57.36, 42.1], "pat": [14.48, 42.76, 32.35], "gp": [100.76, 228.67, 123.47], "cfo": [61.31, -155.34, 88.68], "cfi": [-9.68, -27.36, -16.51], "cff": [-51.72, 184.95, -72.36], "capex": [-0.11, -0.2, -1.57], "cx2": [0, -18.19, -27.68], "nw": [102.96, 145.69, 177.45], "debt": [24.03, 222.36, 162.83], "rec": [31.22, 208.84, 457.08], "invb": [54.11, 99.77, 36.18], "pay": [27.65, 25.19, 277.76]},
+  "part": {"lab": "Q1 FY27", "rev": 507.22, "ebitda": 22.68, "pbt": 17.74, "pat": 13.76, "cfo": -69.81, "nw": 191.36, "debt": 254.51}, "one": {},
+  "freshShares": 21200000, "ofsShares": 5200000, "promoters": [93.45, 100], "price": 57, "after": {"promoters": [69.67, 74.9], "roe": 10.36}, "evx": [57, 11.17],
+  "per": {"cust10": [76.87, 67.59, 66.52, 71.01], "cust5": [54.96, 56.56, 49.31, 44.7], "supp10": [48.48, 46.34, 16.57, 15.74], "exp": [84.46, 86.66, 74.99, 93.69]},
+  "contingent": 2.4, "noAnchor": 37, "money": [["Repayment", 70, null], ["General corporate purposes", null, null]], "repay": 70,
+  "who": ["Anup Ramavtar Goyal", "Nitesh Chaudhari", "Aman Anup Goyal", "Orient Dealtrade Private Limited", "Greta Industries Pte Limited"],
+  "plans": ["Expanding our global presence and drive growth in domestic market", "Augmenting processing capacity through Kachchh Facility", "Focus on cost optimization", "Focus on deleveraging and enhance financial flexibility"],
+  "peers": ["Sarveshwar Foods", "Chaman Lal Setia Exports", "GRM Overseas"],
+  "peerKpis": {"Revenue from Operations": ["1,34,614.73", "1,34,560.14", "1,43,957.73", "1,76,919.60"], "EBITDA": ["5,718.37", "7,106.97", "16,745.08", "12,695.37"], "Return on Net Worth (in %)": ["20.02%", "8.14%", "14.61%", "14.22%"], "Return on Capital Employed (in %)": ["15.11%", "10.40%", "18.29%", "13.96%"], "Days Working Capital": ["67", "193", "159", "174"], "Debtors": ["90", "79", "59", "109"], "Creditors": ["48", "80", "4", "8"]},
+  "waca": [["Anup Ramavtar Goyal", 25900, 2.88], ["Aman Anup Goyal", 350, 0], ["Orient Dealtrade Private Limited", 29365000, 2.86], ["Greta Industries Pte Limited", 49106715, 2.86]],
+  "note": ["Debtors Days", "Other capex (CWIP, intangibles, land)"], "never": ["one-time charge", "anchor shares", "presented on a consolidated basis"]
  }
 }
