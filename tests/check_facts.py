@@ -7,7 +7,8 @@ Reads every RHP named in tests/facts.json with the page itself and compares what
 Needs Playwright (pip install playwright; playwright install chromium). The RHPs are large and are not stored here: they are on
 SEBI's website, and facts.json gives the file name each one is expected under. PDFJS_DIR points at a folder with pdf.mjs and
 pdf.worker.mjs when the machine has no internet access; otherwise the page loads PDF.js from its usual address.
-Run it before publishing any change to index.html: every line must say OK.
+A document of which only the text is at hand can stand in the folder as NAME.json ({"pages": […], "grid": […]}, what the page itself reads
+from the PDF). Run it before publishing any change to index.html: every line must say OK.
 It then reads the whole PDF note of each document the way a reader would, and names anything that should never be printed: an empty
 value, a word split by a printed line, the same sentence twice, or, once the share trades, words meant for people who still apply.
 """
@@ -20,7 +21,7 @@ ROOT = os.path.dirname(HERE)
 READ = r"""(()=>{const F=D.F,I=x=>{const d=parseDate(x);return d?[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"):null};
 const w=D.when||{},h=holding(),P=D.part,U=D.per&&D.per.util;const cols=k=>D.per&&D.per[k]?D.per[k].order.map(l=>D.per[k].vals[l]):null;
 const S=F.split||{};return JSON.stringify({company:W.company,dates:[I(F.open.v),I(F.close.v),I(w.allot),I(w.list)],fv:F.fv.v,listing:String(F.listing.v||"").replace(/ \(.*/,""),
-own:(()=>{const y=W.years[W.years.length-1]||{},A=analyse(),r=A.rows[A.rows.length-1]||{};return [y.nci??0,r.roe!=null?+(r.roe*100).toFixed(2):null]})(),nciOpen:D.fin&&D.fin.nciOpen||null,stake:W.years.map(y=>y.nciB??0),stakeOpen:D.fin&&D.fin.nciBOpen||null,years:Object.fromEntries(["rev","gp","fin","dep","pat","cfo","cfi","cff","nw","debt","capex","rec","invb","pay","unb","nci"].map(k=>[k,(D.fin&&D.fin.rows||[]).map(r=>r[k])])),
+own:(()=>{const y=W.years[W.years.length-1]||{},A=analyse(),r=A.rows[A.rows.length-1]||{};return [y.nci??0,r.roe!=null?+(r.roe*100).toFixed(2):null]})(),nciOpen:D.fin&&D.fin.nciOpen||null,stake:W.years.map(y=>y.nciB??0),stakeOpen:D.fin&&D.fin.nciBOpen||null,years:Object.fromEntries(["rev","gp","fin","dep","pat","cfo","cfi","cff","nw","debt","capex","rec","invb","pay","unb","nci","pbt","cx2"].map(k=>[k,(D.fin&&D.fin.rows||[]).map(r=>r[k])])),
 part:P?{lab:P.lab,...P.cur}:null,prev:P&&P.prev?{lab:P.plab,...P.prev}:null,one:Object.fromEntries((D.one&&D.one.rows||[]).map(o=>[o.lab,o.e])),
 fresh:num(W.offer.fresh),ofs:num(W.offer.ofs),ofsOnly:!!F.ofsOnly,ofsShares:F.ofsShares.v,freshShares:F.freshShares.v,shares:num(W.offer.shares),
 promoters:h?[h.own?h.own[0]:h.pre,h.pre]:null,per:Object.fromEntries(["cust10","cust5","supp10","exp","util"].map(k=>[k,cols(k)])),
@@ -28,6 +29,8 @@ utilYearly:U&&U.scale?(Object.values(U.scale)[0]||{}).yr:null,contingent:D.cont?
 who:F.promoters.v||"",managers:F.brlms.v,uses:(D.uses&&D.uses.objects||[]).map(o=>o.label).join(" | "),lender:isLender(),
 reserved:{emp:S.emp?S.emp.cr:null,par:S.par?S.par.cr:null},money:(D.uses&&D.uses.objects||[]).map(o=>[o.label,o.amt??null,o.need??null]),repay:num(W.debtRepay),
 holders:[...(D.cap&&D.cap.holders||[]),...(D.cap&&D.cap.promoters||[])].map(h=>[h.name,h.shares]),
+plans:D.biz.strategies,noAnchor:D.noAnchor||null,peers:W.peers.map(p=>p.name),peerKpis:Object.fromEntries((D.pkpi&&D.pkpi.latest?D.pkpi.latest.rows:[]).map(r=>[r.name,["own",0,1,2,3,4,5,6].map(k=>r.vals[k]??null)])),
+waca:(D.cap&&D.cap.waca||[]).map(h=>[h.name,h.shares,h.cost]),oneAll:(D.one&&D.one.rows||[]).filter(o=>Math.abs(o.e)>=0.05).map(o=>o.lab),
 kpis:(D.kpi&&D.kpi.rows||[]).filter(r=>!kpiDup(r)).map(r=>[r.name,r.unit||"",Object.keys(r.vals).sort().map(k=>r.vals[k])])})})()"""
 # what a report rests on: the figures that must not move when a file is added, and the points the page itself wants settled
 FIGS = r"""(()=>{const X=ctx(),Z=deep(X.A,X.S,X.R,X.M,X.CD),b=Z.bands.hi||{},h=holding(),q=x=>x==null||!isFinite(x)?null:+(+x).toFixed(4);
@@ -126,6 +129,8 @@ def compare(key, got, after):
         elif k in ("one", "reserved"):
             for q, x in v.items():
                 num(f"{k} {q}", (g or {}).get(q), x)
+            if k == "one":
+                bad += [f"a one-time item is read for {q}, where there is none" for q in got["oneAll"] if q not in v]
         elif k == "promoters":
             nums("promoters before the issue", g, v)
         elif k == "after":
@@ -161,6 +166,20 @@ def compare(key, got, after):
                     bad.append(f"KPI not found: {n}")
                 elif vals and m[2] != vals:
                     bad.append(f"KPI “{n}”: read {m[2]}, should be {vals}")
+        elif k == "plans":
+            if len(g) != len(v) or any(x.lower() not in y.lower() for x, y in zip(v, g)):
+                bad.append(f"what the company plans: read {g}, should be {v}")
+        elif k == "noAnchor" and g != v:
+            bad.append(f"the page that says there is no anchor portion: read {g}, should be {v}")
+        elif k == "peers":
+            if len(g) != len(v) or any(x.lower() not in y.lower() for x, y in zip(v, g)):
+                bad.append(f"listed peers: read {g}, should be {v}")
+        elif k == "peerKpis":                               # the company's own figure, then the peers in their order
+            for q, x in v.items():
+                if (g.get(q) or [])[:len(x)] != x:
+                    bad.append(f"peers' KPI “{q}”: read {(g.get(q) or sorted(g))[:9]}, should be {x}")
+        elif k == "waca" and g != v:
+            bad.append(f"what holders paid: read {g}, should be {v}")
         elif k == "own":                                    # the part of outside shareholders, and ROE on the owners' profit
             nums("outside shareholders' profit and ROE", got["own"], v)
         elif k == "stake":                                  # what the balance sheet leaves to outside shareholders of subsidiaries
@@ -264,6 +283,39 @@ const f=pages=>{const grid=pages,txt=grid.map(g=>g.map(r=>r.cells.map(c=>c.s).jo
 return JSON.stringify([f([[],bs,pl,bs]),f([bs,pl]),f([pl])])})()"""
 
 
+# layouts that were once misread, as small made-up tables: columns that show the change between two years, a figure printed on a line of its own,
+# numbering with no space after it, "Profit (Before Tax)" in brackets, the share of associates between two profit lines, a percentage of one line
+# of business, and an EBITDA that the profit read doesn't come near
+TABLES = r"""(()=>{let y=800;const row=(t,...v)=>({y:y-=12,fs:9,cells:[...(t?[{s:t,x0:40,x1:40+t.length*4}]:[]),...v.filter(z=>z).map(([s,x])=>({s,x0:x-s.length*4,x1:x}))]});
+const X=[300,380,460,540],R=(t,...v)=>row(t,...v.map((s,i)=>s==null?null:[s,X[i]])),txt=G=>G.map(g=>g.map(r=>r.cells.map(c=>c.s).join("   ")).join("\n"));
+const H=()=>[R("(₹ in lakhs)"),R("Particulars","Q1 FY27","Fiscal 2026","Fiscal 2025","Fiscal 2024")],HC=()=>[R("(₹ in lakhs)"),R("Particulars","Fiscal 2026","Fiscal 2025","Change in lakhs","Change in %")];
+const rev=()=>R("I. Revenue from operations","500.00","2,000.00","1,500.00","1,000.00"),vals=(F,k)=>(F&&F.cand[k]||[]).map(c=>Object.keys(c.vals).sort().map(z=>c.vals[z]));
+const read=(...G)=>extractFinancialsGrid(G,txt(G),{}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),bad=[];const is=(n,a,b)=>{if(!same(a,b))bad.push(n+": "+JSON.stringify(a)+", should be "+JSON.stringify(b))};
+is("change columns with a heading",vals(read([...H(),rev()],[...HC(),R("Profit before tax","210.00","160.00","50.00","31.25")]),"pbt"),[[160,210]]);
+is("change columns with no heading",vals(read([...H(),rev()],[R("(₹ in lakhs)"),R("Particulars","Fiscal 2026","Fiscal 2025"),R("Profit before tax","210.00","160.00","50.00","31.25")]),"pbt"),[[160,210]]);
+is("a fall in brackets",vals(read([...H(),rev()],[...HC(),R("Profit before tax","118.00","160.00","(42.00)","(26.25%)")]),"pbt"),[]);
+is("three years stay three years",vals(read([...H(),rev(),R("Profit before tax","40.00","210.00","160.00","90.00")]),"pbt"),[[90,160,210]]);
+is("a figure on the next line",vals(read([...H(),rev(),R("Profit before tax","40.00","210.00","160.00"),R("",null,null,null,"90.00")]),"pbt"),[[160,210]]);
+is("profit before tax and associates",vals(read([...H(),rev(),R("Profit Before Tax & Associates","40.00","211.00","161.00","91.00")]),"pbt"),[]);
+const st=(as,ex)=>[...H(),rev(),R("II. Other income","-","-","-","-"),R("III.Total Income","500.00","2,000.00","1,500.00","1,000.00"),R("IV. Expenses"),R("Cost of materials consumed","300.00","1,200.00","900.00","600.00"),R("Employee benefits expense","50.00","200.00","150.00","100.00"),R("Finance costs","10.00","40.00","30.00","20.00"),R("Depreciation and amortisation expense","5.00","20.00","15.00","10.00"),R("Other expenses","65.00","260.00","195.00","130.00"),
+ R("V.Total expenses","430.00","1,720.00","1,290.00","860.00"),R("VI. Restated Profit before exceptional items and tax","70.00","280.00","210.00","140.00"),...(as?[R("Share of loss of associates","-","(30.00)","-","-")]:[]),R("VII. Exceptional items",...(ex?["-","(30.00)","-","-"]:["-","-","-","-"])),
+ R("VIII.Restated Profit (Before Tax) for the Year","70.00","250.00","210.00","140.00"),R("Current tax","20.00","60.00","50.00","40.00"),R("IX. Restated Profit (after tax) for the year","50.00","190.00","160.00","100.00"),R("Employee count"),R("Restated Statement of Profit and Loss")];
+const full=(...G)=>{const P=txt(G),F=extractFinancialsGrid(G,P,{});provenGP(F,G,P);settlePBT(F);return [F,P]};
+{const [F,P]=full(st(true,false));is("the statement that adds up",[F.proven.slice().sort(),F.rows.map(r=>r.pbt),F.rows.map(r=>r.gp)],[["dep","fin","pat","pbt"],[1.4,2.1,2.5],[4,6,8]]);is("the share of associates is no one-time item",oneTime(F,null,P),null)}
+{const [F,P]=full(st(false,true));is("a one-time charge",(oneTime(F,null,P)||{rows:[]}).rows.map(o=>[o.lab,+o.e.toFixed(2),+o.pbe.toFixed(2)]),[["FY26",-0.3,2.8]])}
+{const g=[...H(),rev(),R("Profit before tax","70.00","250.00","210.00","140.00")],h=[...H(),R("Profit before exceptional items and tax","70.00","280.00","210.00","140.00")];const [F,P]=full(g,h);is("two lines of two tables are no one-time item",oneTime(F,null,P),null)}
+const eb=(p,proven)=>{const F={years:[2025,2026],proven,checks:{ok:false},src:{pbt:9},rows:[{rev:900,fin:10,dep:20,pbt:p[0]},{rev:1000,fin:12,dep:22,pbt:p[1]}],pick:{pbt:{unit:1,page:9,vals:{2025:p[0],2026:p[1]}},pbe:{unit:1,page:7,vals:{2025:60,2026:70}},ebitda:{unit:1,page:3,vals:{2025:90,2026:104}}}};settlePBT(F);return [F.rows.map(r=>r.pbt??null),!!F.pick.pbe,F.pbtOut?F.pbtOut.page:0,F.ebOdd?F.ebOdd.page:0,F.checks.ok]};
+is("a profit far from EBITDA is left out",eb([-5,-40],[]),[[null,null],false,9,0,false]);is("unless the statement proves it",eb([-5,-40],["pbt"]),[[-5,-40],true,0,3,false]);is("a profit that fits stays",eb([60,70],[]),[[60,70],true,0,0,true]);
+const seg=["Set out below is the revenue of our trading business","Particulars Fiscal 2026 Fiscal 2025","Exports 900.00 90.00% 700.00 87.50%"].join("\n"),all=["Particulars Fiscal 2026 Fiscal 2025","Export Revenue (in %) 45.00% 46.67%"].join("\n"),PF=x=>{const r=periodFacts(x,{},{years:[2025,2026],rows:[{rev:15},{rev:20}]},null);return r&&r.exp?[r.exp.page,r.exp.vals.FY26,r.exp.vals.FY25]:null};
+is("exports as a share of all sales",PF([seg,all]),[2,45,46.67]);is("not of one line of business",PF([seg]),null);
+return JSON.stringify(bad)})()"""
+
+
+# today's price stands rounded in the heading of the valuation table: whatever the price, the page's second sum must not call the figures below it wrong
+PRICES = r"""(()=>{const T=listedNow(),k=T&&T.sym&&SITE.prices.prices[T.sym];if(!k)return JSON.stringify(null);const c=k.c,bad=[];
+for(const p of [16.44,68.35,99.96,100.5,108.55,143.38,1085.7,2400.45]){k.c=p;LNC=null;const t=listedNow();if(!t||t.px!==p||calcCheck().some(x=>!x.ok))bad.push(p)}k.c=c;LNC=null;return JSON.stringify(bad)})()"""
+
+
 def uploads(pg):
     """The made-up files in tests/samples: two results PDFs, one XBRL file and a price file, read the way a visitor uploads them."""
     ev = lambda s: pg.evaluate("s=>window.__ev(s)", s)  # noqa: E731
@@ -300,7 +352,8 @@ def main():
             if only and name not in only:
                 continue
             f = os.path.join(pdfs, key["file"])
-            if not os.path.exists(f):
+            text = os.path.splitext(f)[0] + ".json"
+            if not os.path.exists(f) and not os.path.exists(text):
                 print(f"{name:10} no file {key['file']}")
                 missing += 1
                 continue
@@ -310,6 +363,10 @@ def main():
                 pg.add_script_tag(type="module", content="import * as p from '/pdfjs/pdf.mjs'; p.GlobalWorkerOptions.workerSrc='/pdfjs/pdf.worker.mjs'; window.pdfjsLib=p;")
                 pg.route("**/*pdf.worker*", lambda r: r.fulfill(path=os.path.join(os.environ["PDFJS_DIR"], "pdf.worker.mjs"), content_type="text/javascript"))
             pg.wait_for_function("!!(window.pdfjsLib&&window.pdfjsLib.getDocument)", timeout=60000)
+            if not os.path.exists(f):
+                pg.evaluate("d=>{window.__doc=d}", json.load(open(text, encoding="utf-8")))
+                pg.evaluate("s=>window.__ev(s)", "readPdf=async()=>({pdf:null,pages:window.__doc.pages,grid:window.__doc.grid})")
+                f = {"name": key["file"], "mimeType": "application/pdf", "buffer": b"%PDF-1.4 the text of " + name.encode()}
             pg.set_input_files("#file", f)
             pg.wait_for_function("/^Done|could|Couldn|scan/.test(document.getElementById('readText').textContent)", timeout=900000)
             got = json.loads(pg.evaluate("s=>window.__ev(s)", READ))
@@ -374,6 +431,12 @@ def main():
                 want = [[[1.2, 3.1], 4, None], [[None, None], None, 1], [[None, None], None, None]]
                 print(f"stake      {'OK' if stake == want else f'{stake}, should be {want}'}", flush=True)
                 failed += stake != want
+                wrong = json.loads(pg.evaluate("s=>window.__ev(s)", PRICES))
+                print(f"prices     {'not tried: the first document has no closing price' if wrong is None else 'OK' if not wrong else f'the second sum fails at {wrong}'}", flush=True)
+                failed += bool(wrong)
+                wrong = json.loads(pg.evaluate("s=>window.__ev(s)", TABLES))
+                print(f"tables     {'OK' if not wrong else '; '.join(wrong)}", flush=True)
+                failed += bool(wrong)
                 pg2 = b.new_page()
                 pg2.goto(url)
                 if os.environ.get("PDFJS_DIR"):

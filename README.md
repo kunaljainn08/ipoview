@@ -8,6 +8,8 @@ IPOView helps you read an Indian IPO offer document (RHP, DRHP or prospectus) in
 
 Upload the RHP or DRHP. IPOView reads it, fills every tab, and builds the IPO note as a PDF. Each figure links to the page it came from.
 
+Five main tabs, each with its own pages below it: **Report** (Report & Checks, Long-Term Case, Rating & Crux, Report Studio), **Document** (Overview, Warnings, Risk Factors, Capital Structure, Sections & Search), **Numbers** (Workbench, Peers, Benchmarks), **Listing** (Market Pulse, Anchor Book) and **Tracker**.
+
 - **Overview, sections, risk factors:** issue details, dates, price, use of the money, promoters, and a search over the whole document.
 - **Warnings:** cases, penalties, accidents and auditor remarks the RHP reports, the serious ones first, each with its page.
 - **Workbench, Peers, Benchmarks:** restated figures in ₹ crore, the peers the RHP names, and every NSE-listed company in the same business.
@@ -20,10 +22,10 @@ Upload the RHP or DRHP. IPOView reads it, fills every tab, and builds the IPO no
 
 ## Peer data from NSE (automatic, for any IPO)
 
-The Competitive tab fills the peer comparison from results filed with NSE, so peer figures are not typed by hand.
+The Peers tab fills the peer comparison from results filed with NSE, so peer figures are not typed by hand.
 
 - **Company figures for the whole market:** a scheduled GitHub Action (`.github/workflows/peer-data.yml`) runs every two hours and at 7:15 pm IST on weekdays. It downloads NSE's closing-price file into `data/prices.json`, and checks listed companies in turns: for each, it reads the latest two year-end results (FY26 and FY25 where filed) from NSE's XBRL, on both bases where the company files both, and writes the figures to `data/fund/SYMBOL.json`. `data/fund/index.json` lists every company with its name and industry (from NSE's Nifty Total Market list). The first full pass takes about a day; after that each company is rechecked daily.
-- **In the Competitive tab:** when an RHP names its listed peers, IPOView matches them to NSE companies and loads their figures and prices automatically (also the **Load the Peers Named in the RHP** button). Otherwise pick companies by **business** (NSE's own classification, SMEs marked), or type any company's name or NSE symbol under **Company**. Growth, margins, ROE, ROCE, debt/equity, P/E, EV/EBITDA and market cap are worked out from consolidated results wherever the company files them (a share price values the whole group), else standalone.
+- **In the Peers tab:** when an RHP names its listed peers, IPOView matches them to NSE companies and loads their figures and prices automatically (also the **Load the Peers Named in the RHP** button). Otherwise pick companies by **business** (NSE's own classification, SMEs marked), or type any company's name or NSE symbol under **Company**. Growth, margins, ROE, ROCE, debt/equity, P/E, EV/EBITDA and market cap are worked out from consolidated results wherever the company files them (a share price values the whole group), else standalone.
 - **Upload filings:** a peer's results PDF or XBRL from nseindia.com or bseindia.com can still be uploaded (useful for BSE-only companies), and the day's bhavcopy for prices.
 - **Ready-made and saved sets:** `data/peers.json` holds ready-made sets; sets can also be saved in the browser and downloaded or uploaded.
 
@@ -54,6 +56,6 @@ Automatic extraction uses pattern matching, so detected values depend on each PD
 
 Once an IPO has listed, IPOView values it at the last closing price (NSE's, or BSE's for a share listed only there) and shows the issue price beside it. For documents from before April 2025 it stays with the issue price, because later splits and bonus issues of those shares aren't tracked.
 
-Before a change is published, `tests/check_facts.py` reads every RHP of the test set again and compares it with facts checked by hand, and `tests/test_aicheck.js` checks how the AI check reads its answers, and `tests/test_jobs.py` checks the data jobs (see `tests/README.md`).
+Before a change is published, `tests/check_facts.py` reads every RHP of the test set again and compares it with facts checked by hand, `tests/check_page.py` opens every tab on a laptop and a phone, `tests/test_aicheck.js` checks how the AI check reads its answers, and `tests/test_jobs.py` checks the data jobs (see `tests/README.md`).
 
 Built by [Kunal Jain](https://www.linkedin.com/in/kunaljainkj/), CA Finalist. Also see [CapView](https://kunaljainn08.github.io/cap-table-test/), a cap table and fundraise simulator.
