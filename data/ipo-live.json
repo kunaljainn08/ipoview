@@ -1,7 +1,7 @@
 {
-"checked": "2026-12-30T17:05+05:30",
+"checked": "2026-12-31T00:35+05:30",
 "source": "NSE public IPO pages",
-"past": "2026-12-30",
+"past": "2026-12-31",
 "issues": [
 {
 "sym": "OSWALCABLE",
@@ -14,19 +14,20 @@
 "lo": 100.0,
 "hi": 106.0
 },
-"status": "open",
+"status": "closed",
 "sub": {
 "qib": 1.44,
 "nii": 14.01,
 "bnii": 14.3,
-"snii": 13.43,
-"retail": 4.88,
+"snii": 13.44,
+"retail": 4.89,
 "total": 5.89
 },
-"subAt": "2026-12-30T17:05+05:30",
+"subAt": "2026-12-31T00:35+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "lot": 141,
-"anchor": "OSWALCABLE.pdf"
+"anchor": "OSWALCABLE.pdf",
+"final": true
 },
 {
 "sym": "SFIL",
@@ -39,19 +40,20 @@
 "lo": 52.0,
 "hi": 57.0
 },
-"status": "open",
+"status": "closed",
 "sub": {
 "qib": 23.03,
 "nii": 24.68,
 "bnii": 29.97,
 "snii": 14.1,
-"retail": 7.33,
+"retail": 7.34,
 "emp": 9.24,
 "total": 12.51
 },
-"subAt": "2026-12-30T17:05+05:30",
+"subAt": "2026-12-31T00:35+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
-"lot": 260
+"lot": 260,
+"final": true
 },
 {
 "sym": "TRANSLINE",
@@ -64,19 +66,20 @@
 "lo": 252.0,
 "hi": 265.0
 },
-"status": "open",
+"status": "closed",
 "sub": {
 "qib": 1.64,
 "nii": 36.42,
 "bnii": 42.58,
-"snii": 24.11,
-"retail": 7.84,
-"total": 12.19
+"snii": 24.12,
+"retail": 7.86,
+"total": 12.2
 },
-"subAt": "2026-12-30T17:05+05:30",
+"subAt": "2026-12-31T00:35+05:30",
 "subSrc": "NSE, bids on NSE and BSE combined",
 "lot": 56,
-"anchor": "TRANSLINE.pdf"
+"anchor": "TRANSLINE.pdf",
+"final": true
 },
 {
 "sym": "CONCEPTIA",
@@ -89,7 +92,7 @@
 "lo": 77.0,
 "hi": 81.0
 },
-"status": "open",
+"status": "closed",
 "sub": {
 "total": 964.43
 },
