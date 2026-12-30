@@ -31,7 +31,9 @@ printed twice and, for a share that has listed, any page that still values it at
 `data/ipos.json` has to find its own share by name, and nothing at all when it is taken out as if it had not listed yet; the made-up
 results and price files in `samples/` have to be read as a visitor uploads them; a result filed after listing has to be marked on the
 RHP's own definition of EBITDA; layouts that were once misread are kept as small made-up tables (columns of change beside the years, a figure
-on a line of its own, brackets and numbering in a label); and no two functions may share a name:
+on a line of its own, brackets and numbering in a label; and what RHPs read for the first time brought up: a subsidiary's net worth beside the
+company's, the 20% that promoters lock in, the parts of an object, names and figures broken over several lines, and a table of the peers' KPIs
+that contradicts the company's own figures, which has to be left out); and no two functions may share a name:
 
     python3 tests/check_facts.py FOLDER_WITH_RHP_PDFS [names]
 
