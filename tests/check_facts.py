@@ -34,7 +34,9 @@ FIGS = r"""(()=>{const X=ctx(),Z=deep(X.A,X.S,X.R,X.M,X.CD),b=Z.bands.hi||{},h=h
 return JSON.stringify({shares:q(num(W.offer.shares)),mcap:q(b.mc),pe:q(b.pe),pre:q(num(W.offer.promPre)),post:q(num(W.offer.promPost)),group:h?[q(h.pre),q(h.post)]:null,fresh:q(num(W.offer.fresh)),repay:q(num(W.debtRepay)),
 uses:(D.uses&&D.uses.objects||[]).map(o=>[o.label,o.amt??null]),scores:[q(X.R.st.value),q(X.R.lt.value)]})})()"""
 PROOF = r"""(()=>JSON.stringify({ok:!!(D.shares&&D.shares.ok),by:D.shares&&D.shares.by?D.shares.by.length:0,not:D.shares&&D.shares.not||[],costs:(D.fin&&D.fin.costs||[]).length,lines:D.fin&&D.fin.proven||[],
-lay:[...document.querySelectorAll("#rptPrev .rep2>.rp:not(.p1)")].flatMap((p,i,A)=>{const lim=p.querySelector(":scope>.r-foot").offsetTop-10,K=[...p.children].filter(c=>!c.matches(".r-top,.r-h,.r-foot,.wm,style")),b=Math.max(0,...K.map(c=>c.offsetTop+c.offsetHeight)),o=[];if(b>lim+2)o.push(`page ${i+2} runs into its foot`);if(i<A.length-1&&b<lim*0.6)o.push(`page ${i+2} is ${Math.round(b/lim*100)}% full`);const t=p.querySelector(":scope>table[data-split]");if(t&&t.previousElementSibling&&A[i-1]&&(()=>{const z=[...A[i-1].querySelectorAll(":scope>table")].pop();return z&&z.tBodies[0].rows.length+t.tBodies[0].rows.length<=9})())o.push(`a table of nine rows or fewer is cut between pages ${i+1} and ${i+2}`);return o}),
+sums:calcCheck().filter(x=>!x.ok).map(x=>`${x.l}: printed ${x.shown}, again ${x.calc}`),
+  ai:(()=>{const R=aiRows(),o={n:0,own:0,blind:[]};R.forEach(r=>Object.entries(r.v).forEach(([k,x])=>{if(!x||r.calc.includes(k))return;const u=r.u==="cr"?aiUnits(r):new Set([1]);const f=[...u].find(f=>aiSame(r,x,(x/f).toFixed(4)));if(!f)return;const raw=(x/f).toFixed(4);o.n++;if(!aiSame(r,x,raw))o.own++;[x*1.05,x*2].forEach(y=>{if(aiSame(r,y,raw)&&Math.abs(y-x)>0.02&&r.u!=="cr")o.blind.push(r.l+" "+k)})}));return {n:o.n,own:o.own,blind:o.blind.slice(0,3)}})(),
+  lay:[...document.querySelectorAll("#rptPrev .rep2>.rp:not(.p1)")].flatMap((p,i,A)=>{const lim=p.querySelector(":scope>.r-foot").offsetTop-10,K=[...p.children].filter(c=>!c.matches(".r-top,.r-h,.r-foot,.wm,style")),b=Math.max(0,...K.map(c=>c.offsetTop+c.offsetHeight)),o=[];if(b>lim+2)o.push(`page ${i+2} runs into its foot`);if(i<A.length-1&&b<lim*0.6)o.push(`page ${i+2} is ${Math.round(b/lim*100)}% full`);const t=p.querySelector(":scope>table[data-split]");if(t&&t.previousElementSibling&&A[i-1]&&(()=>{const z=[...A[i-1].querySelectorAll(":scope>table")].pop();return z&&z.tBodies[0].rows.length+t.tBodies[0].rows.length<=9})())o.push(`a table of nine rows or fewer is cut between pages ${i+1} and ${i+2}`);return o}),
 gp:(D.fin&&D.fin.rows||[]).map(r=>r.gp??null),nd:!!(D.fin&&D.fin.noDirect),must:mustFix().map(m=>m.t),digits:(e=>e?getComputedStyle(e).fontVariantNumeric:"")(document.querySelector("#rptPrev .rep2 td"))}))()"""
 # the separate "Capital Structure" file from NSE is a chapter of the RHP. It is put through the page's own upload, first the document's own
 # chapter, then a made-up company's, then one with nothing but a lock-in sentence (whose count was once taken for the whole company's)
@@ -184,6 +186,9 @@ def prove(p, key):
     if p["must"]:
         bad += [f"the page wants this settled: {m}" for m in p["must"]]
     bad += [f"layout: {x}" for x in p.get("lay", [])]
+    bad += [f"second sum: {x}" for x in p["sums"]]
+    if p["ai"]["n"] < 30 or p["ai"]["own"] or p["ai"]["blind"]:
+        bad.append(f"AI check: {p['ai']}")
     if p["digits"] not in ("normal", ""):
         bad.append(f"figures are set with “{p['digits']}”, which leaves gaps in the PDF")
     return bad

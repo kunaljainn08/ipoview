@@ -2,7 +2,7 @@
 
 **Live tool:** https://kunaljainn08.github.io/ipoview/
 
-IPOView helps you read an Indian IPO offer document (RHP, DRHP or prospectus) in a structured way. Everything runs in the browser: the PDF is never uploaded anywhere.
+IPOView helps you read an Indian IPO offer document (RHP, DRHP or prospectus) in a structured way. The PDF is read in the browser and the file is not uploaded. The optional AI tools send only the pages or figures they check to a relay on Cloudflare Workers AI.
 
 ## What it does
 
@@ -53,6 +53,6 @@ Automatic extraction uses pattern matching, so detected values depend on each PD
 
 Once an IPO has listed, IPOView values it at the last closing price (NSE's, or BSE's for a share listed only there) and shows the issue price beside it. For documents from before April 2025 it stays with the issue price, because later splits and bonus issues of those shares aren't tracked.
 
-Before a change is published, `tests/check_facts.py` reads every RHP of the test set again and compares it with facts checked by hand, and `tests/test_jobs.py` checks the data jobs (see `tests/README.md`).
+Before a change is published, `tests/check_facts.py` reads every RHP of the test set again and compares it with facts checked by hand, and `tests/test_aicheck.js` checks how the AI check reads its answers, and `tests/test_jobs.py` checks the data jobs (see `tests/README.md`).
 
 Built by [Kunal Jain](https://www.linkedin.com/in/kunaljainkj/), CA Finalist. Also see [CapView](https://kunaljainn08.github.io/cap-table-test/), a cap table and fundraise simulator.
