@@ -44,7 +44,9 @@ sums:calcCheck().filter(x=>!x.ok).map(x=>`${x.l}: printed ${x.shown}, again ${x.
       const last=K(p).pop();if(last&&last.matches("h3,.mh"))o.push(`page ${i+2} ends with a heading`);
       const t=p.querySelector(":scope>table[data-split]");if(t&&P[i-1]){const z=[...P[i-1].querySelectorAll(":scope>table")].pop();if(z&&z.tBodies[0].rows.length+t.tBodies[0].rows.length<=9)o.push(`a table of nine rows or fewer is cut between pages ${i+1} and ${i+2}`)}
       const k=p.querySelector(".r-num");if(k)(S[k.textContent]=S[k.textContent]||[]).push([i+2,b-top(p),foot(p)-26-top(p)])});
-    Object.entries(S).forEach(([k,L])=>{const need=L.reduce((a,x)=>a+x[1],0)/L[0][2];if(L.length>1&&need<(L.length-1)*0.98)o.push(`section ${k} takes ${L.length} pages for ${Math.round(need*100)}% of a page`);if(L.some((x,i)=>i&&x[0]!==L[i-1][0]+1))o.push(`section ${k} is torn apart`)});return o})(),
+    Object.entries(S).forEach(([k,L])=>{const need=L.reduce((a,x)=>a+x[1],0)/L[0][2];if(L.length>1&&need<(L.length-1)*0.98)o.push(`section ${k} takes ${L.length} pages for ${Math.round(need*100)}% of a page`);if(L.some((x,i)=>i&&x[0]!==L[i-1][0]+1))o.push(`section ${k} is torn apart`)});
+    [...document.querySelectorAll("#rptPrev .rep2>.rp")].forEach((p,i)=>{const R=p.getBoundingClientRect(),z=R.width/p.offsetWidth,lim=R.right-parseFloat(getComputedStyle(p).paddingRight)*z+2,e=[...p.querySelectorAll("td,th,p,li,h3,h4,svg,table")].find(e=>{if(e.closest(".wm"))return false;const r=e.getBoundingClientRect(),b=e.closest(".box2,.ch,.callout2");return r.width&&(r.right>lim||b&&r.right>b.getBoundingClientRect().right+1.5)});
+      if(e)o.push(`page ${i+1}: “${e.textContent.trim().slice(0,40)}” sticks out to the right`)});return o})(),
 gp:(D.fin&&D.fin.rows||[]).map(r=>r.gp??null),nd:!!(D.fin&&D.fin.noDirect),must:mustFix().map(m=>m.t),digits:(e=>e?getComputedStyle(e).fontVariantNumeric:"")(document.querySelector("#rptPrev .rep2 td"))}))()"""
 # the separate "Capital Structure" file from NSE is a chapter of the RHP. It is put through the page's own upload, first the document's own
 # chapter, then a made-up company's, then one with nothing but a lock-in sentence (whose count was once taken for the whole company's)
@@ -657,6 +659,45 @@ Quantitative factors`],{basis:{start:1,end:1}});is("strengths without their sub-
 399 54:Expanding dealer network
 376 54:We sell our products through a network of dealers across fourteen states, and through our own website as well.`;
  const G=[pg(T)],H=stratHeads(G,{business:{start:1,end:1}});is("plans, each with its whole heading",H&&H.list.map(h=>h.t),["Capturing market opportunities in the growing sample industry and increasing our share in value added products by enhancing our capacities","Increasing market share in our existing appliances business","Focus on deleveraging"])}
+/* ---- what holders paid: a group's heading is no part of a name, a footnote glued to a figure, and a row that can't be read stays apart from the one above ---- */
+{const G=[pg(`740 72:Weighted average cost of acquisition of the Promoters and the Selling Shareholders
+720 72:Name | 300:Number of Equity Shares | 420:Average cost of acquisition
+709 420:per Equity Share (in ₹)
+690 72:Individual Selling Shareholder
+675 72:Vidya Sample | 300:1,50,000 | 420:12.50
+660 72:Investor Selling Shareholders
+645 72:Eight Lakes Ventures India III LP | 300:12,34,567 | 420:101.20
+630 72:Opal Finance Limited | 300:2,34,567(3) | 420:see note
+615 72:Garnet Growth Fund | 300:4,50,000(3) | 420:95.10(4)
+600 72:Ravi Sample | 300:5,00,000 | 420:3.10`)];
+ const L=wacaGrid(G,tx(G),{},{capital:{start:1,end:1}});is("holders and what they paid",L&&L.map(r=>[r.name,r.shares,r.cost]),[["Vidya Sample",150000,12.5],["Eight Lakes Ventures India III LP",1234567,101.2],["Garnet Growth Fund",450000,95.1],["Ravi Sample",500000,3.1]])}
+/* ---- who sells, when the cover's sentence names nobody: the front page's ten largest are not all of them, the annexure is ---- */
+{const cov=pg(`360 57:DETAILS OF THE OFFER FOR SALE BY THE TOP 2 SELLING SHAREHOLDERS
+345 24:NAME OF SELLING SHAREHOLDER | 192:TYPE | 254:NUMBER OF SHARES OFFERED | 443:WEIGHTED AVERAGE COST
+325 68:Asha Sample | 164:Promoter | 220:Selling Up to 3,000,000 Equity Shares of face value | 502:0.28
+313 164:Shareholder | 254:of ₹ 5 each aggregating up to ₹ [●] million
+300 68:Ravi Sample HUF | 164:Promoter | 222:Group Up to 1,000,000 Equity Shares of face value | 502:1.27
+288 164:Selling Shareholder | 254:₹ 5 each aggregating up to ₹ [●] million
+270 25:For a complete list of the Selling Shareholders, see “Annexure A” on page 4.
+200 25:INITIAL PUBLIC OFFER OF UP TO 6,000,500 EQUITY SHARES THROUGH AN OFFER FOR SALE BY THE SELLING SHAREHOLDERS`);
+ const an=pg(`530 296:ANNEXURES TO THIS RED HERRING PROSPECTUS
+510 387:ANNEXURE A
+490 36:The details of the Selling Shareholders and the maximum number of Equity Shares offered by each of them are set forth below:
+470 44:Sr. | 72:Name of the Selling Shareholders | 217:Number of Equity Shares offered | 569:Date of consent
+450 39:Promoter Selling Shareholders
+438 43:1. | 66:Asha Sample | 211:Up to 3,000,000 Equity Shares of face value of ₹5 each May 12, 2026 | 566:August 10, 2026 | 787:0.28
+426 211:aggregating to ₹ [●] million
+414 39:Promoter Group Selling Shareholders
+402 43:2. | 66:Ravi Sample HUF | 211:Up to 1,000,000 Equity Shares of face value of ₹5 each May 12, 2026 | 566:August 10, 2026 | 787:1.27
+390 211:aggregating to ₹ [●] million
+378 39:Investor Selling Shareholders
+366 43:3. | 66:Garnet Investments (Mauritius) Pte Up to 2,000,000 Equity Shares of face value of ₹5 each | 566:May 21, 2026 | 787:62.38`),bn=pg(`530 44:Sr. | 72:Name of the Selling Shareholders | 217:Number of Equity Shares offered | 569:Date of consent
+510 66:Ltd | 211:aggregating to ₹ [●] million
+498 43:4. | 66:Mahesh Opal | 211:Up to 500 Equity Shares of face value of ₹5 each | 566:May 13, 2026 | 778:18.85
+486 211:aggregating to ₹ [●] million
+474 39:Total | 211:Up to 6,000,500 Equity Shares`);
+ const G=[cov,[],an,bn],f={cover:{ofs:{sh:6000500,cr:null}}},T=sellerTable(G,tx(G),f);is("sellers from the annexure",T&&[T.page,T.list.map(x=>[x.name,x.sh,x.kind])],[3,[["Asha Sample",3000000,"P"],["Ravi Sample HUF",1000000,"PG"],["Garnet Investments (Mauritius) Pte Ltd",2000000,"X"],["Mahesh Opal",500,"X"]]]);
+ is("a list that doesn't add up names nobody",sellerTable([cov],tx([cov]),f),null)}
 is("a KPI's unit, one word for each",[kpiShow({name:"Net Debt to Equity",unit:"Ratio",vals:{FY25:"1.41x",FY26:"-1.44x"}},["FY25","FY26"]),kpiShow({name:"Net Working Capital Days",unit:"Days",vals:{FY25:"27",FY26:"48"}},["FY25","FY26"])].map(k=>[k.n,k.u,...k.c]),[["Net Debt to Equity","times","1.41","−1.44"],["Net Working Capital Days","Days","27","48"]]);
 is("customers counted in millions are no rupees",[["Total Customer Base",true],["Revenue per customer",false],["Capital employed per user",false]].map(([n])=>KCOUNT.test(n)&&!KMONEY.test(n)),[true,false,false]);
 }finally{[W.peers,W.years,D,W.kpis,W.company]=keep}
