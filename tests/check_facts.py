@@ -712,7 +712,7 @@ Quantitative factors`],{basis:{start:1,end:1}});is("strengths without their sub-
 342 52:Holdings Pte. Ltd.
 336 142:Shareholder | 195:million
 326 40:As certified by Sample & Co., Chartered Accountants.`),M=sellerTable([mid],tx([mid]),{cover:{ofs:{sh:null,cr:2830}}});is("names beside the middle of their lines",M&&M.list.map(x=>[x.name,x.cr,x.cost,x.kind]),[["Mehul Sample",1830,0.08,"P"],["Frontier Garnet Holdings Pte. Ltd.",1000,199.31,"X"]])}
-is("a KPI's unit, one word for each",[kpiShow({name:"Net Debt to Equity",unit:"Ratio",vals:{FY25:"1.41x",FY26:"-1.44x"}},["FY25","FY26"]),kpiShow({name:"Net Working Capital Days",unit:"Days",vals:{FY25:"27",FY26:"48"}},["FY25","FY26"])].map(k=>[k.n,k.u,...k.c]),[["Net Debt to Equity","times","1.41","−1.44"],["Net Working Capital Days","Days","27","48"]]);
+is("a KPI's unit, one word for each",[kpiShow({name:"Net Debt to Equity",unit:"Ratio",vals:{FY25:"1.41x",FY26:"-1.44x"}},["FY25","FY26"]),kpiShow({name:"Net Working Capital Days",unit:"Days",vals:{FY25:"27",FY26:"48"}},["FY25","FY26"])].map(k=>[k.n,k.u,...k.c]),[["Net Debt to Equity","times","1.41","−1.44"],["Net Working Capital Days","days","27","48"]]);
 is("customers counted in millions are no rupees",[["Total Customer Base",true],["Revenue per customer",false],["Capital employed per user",false]].map(([n])=>KCOUNT.test(n)&&!KMONEY.test(n)),[true,false,false]);
 }finally{[W.peers,W.years,D,W.kpis,W.company]=keep}
 return JSON.stringify(bad)})()"""

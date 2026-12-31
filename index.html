@@ -1780,7 +1780,7 @@ async function loadDoc(file,re){
   // the cover's sentence says only "by the selling shareholders", or names three of them in one breath: then its table, or the annexure, tells them apart.
   // Where both name them, the table says what kind of holder each one is
   safe(()=>{const S0=F.cover&&F.cover.sellers,T=S0||num(W.offer.ofs)>0||F.ofsShares&&F.ofsShares.v>0?sellerTable(grid,pages,F):null;if(!T)return;
-    if(S0&&S0.length>=T.list.length){S0.forEach(s=>{const t=T.list.filter(x=>x.sh===s.sh&&x.cr===s.cr&&x.kind);if(!s.kind&&t.length&&(t.length===1||t.every(x=>x.kind===t[0].kind)))s.kind=t[0].kind});return}
+    if(S0&&S0.length>=T.list.length){S0.forEach(s=>{const t=T.list.filter(x=>x.sh===s.sh&&x.cr===s.cr&&x.kind);if(!s.kind&&t.length&&(t.length===1||t.every(x=>x.kind===t[0].kind)))s.kind=t[0].kind;const n=T.list.filter(x=>x.sh===s.sh&&x.cr===s.cr);if(n.length===1&&whoKey(n[0].name)!==whoKey(s.name))s.alias=n[0].name});return}
     F.cover=F.cover||{page:T.page};F.cover.sellers=T.list.map(({cost,neg,...x})=>x);F.cover.sellPage=T.page;
     // the same table says what they paid: used when the capital structure doesn't
     const c=T.list.filter(x=>x.cost!=null);if(c.length>=T.list.length*0.7&&!(D.cap&&D.cap.waca&&D.cap.waca.length)){D.cap=D.cap||{};D.cap.waca=c.map(x=>({name:x.name,shares:null,cost:x.cost,...(x.neg?{neg:1}:{})}));D.cap.wacaAll=c.length;D.cap.wacaPage=T.page}});
@@ -6901,7 +6901,7 @@ function kpiShow(r,ys){let n=String(r.name||"").replace(/(?<=[a-z)])\s+%$/,""),u
   if(/^(?:times|x)$/i.test(u))n=n.replace(/\s*\(\s*(?:in\s+)?times\s*\)$/i,"");
   if(/^ratios?$/i.test(u))u="times";if(u&&!/^days$/i.test(u)&&n.length>u.length+4&&n.toLowerCase().endsWith(" "+u.toLowerCase())&&!/\b(?:per|of|in|and|or|to)$/i.test(n.slice(0,-u.length).trim()))n=n.slice(0,-u.length).trim();
   // one word for each unit: "1.39x" under "Ratio" is 1.39 times
-  u=u.replace(/^number,\s*(?=[a-z])/i,"").replace(/^x$|^times$/i,"times").replace(/^(?:nos?\.?|numbers?|count)$/i,"number");
+  u=u.replace(/^number,\s*(?=[a-z])/i,"").replace(/^x$|^times$/i,"times").replace(/^(?:nos?\.?|numbers?|count)$/i,"number").replace(/^days$/i,"days");
   const f=crFactor(r.unit),raw=ys.map(y=>u==="times"?String(r.vals[y]||"").replace(/\s*x\s*(?=\)?$)/i,""):r.vals[y]),whole=f==null&&!/%|times|ratio|^x$/i.test(u+" "+n)&&raw.some(Boolean)&&raw.every(s=>!s||/^\(?-?[\d,]+(?:\.0+)?\)?$/.test(String(s).trim())||/^NA$/i.test(s));
   return {n,u,c:raw.map(s=>{const t=!s?null:kpiCell(r.unit,whole?String(s).replace(/\.0+(?=\)?$)/,""):s);return t==null?t:String(t).replace(/^-(?=[\d.])/,"−")})}}
 const LINKEDIN="https://www.linkedin.com/in/kunaljainkj/";
@@ -7255,7 +7255,7 @@ function reportHTML(){
       // every holder the RHP lists: one table up to 14 rows, two side-by-side half tables beyond that (up to 40 holders)
       const all=C.waca.slice(0,40);const two=all.length>14;
       // what each of them sells now, from the cover, as a share of what they hold
-      const SL=D&&D.sellers?D.sellers:[];const used=new Set();const sel=all.map(r=>{const k=whoKey(r.name);let i=SL.findIndex((x,j)=>!used.has(j)&&whoKey(x.name)===k);if(i<0&&k.length>=10){const c=SL.map((x,j)=>j).filter(j=>!used.has(j)&&!all.some(z=>z!==r&&whoKey(z.name)===whoKey(SL[j].name))&&(whoKey(SL[j].name).startsWith(k)||k.startsWith(whoKey(SL[j].name))));if(c.length===1)i=c[0]}if(i<0)return null;used.add(i);const x=SL[i];const n=x.sh!=null?x.sh:fin(x.cr)&&fin(P)&&P>0?x.cr*1e7/P:null;return fin(n)&&r.shares>0?n/r.shares:null});
+      const SL=D&&D.sellers?D.sellers:[];const used=new Set();const sel=all.map(r=>{const k=whoKey(r.name);let i=SL.findIndex((x,j)=>!used.has(j)&&(whoKey(x.name)===k||x.alias&&whoKey(x.alias)===k));if(i<0&&k.length>=10){const c=SL.map((x,j)=>j).filter(j=>!used.has(j)&&!all.some(z=>z!==r&&whoKey(z.name)===whoKey(SL[j].name))&&(whoKey(SL[j].name).startsWith(k)||k.startsWith(whoKey(SL[j].name))));if(c.length===1)i=c[0]}if(i<0)return null;used.add(i);const x=SL[i];const n=x.sh!=null?x.sh:fin(x.cr)&&fin(P)&&P>0?x.cr*1e7/P:null;return fin(n)&&r.shares>0?n/r.shares:null});
       const rest=SL.filter((x,j)=>!used.has(j)&&x.kind!=="P"),hs=SL.length>0&&sel.some(fin);
       const tb=(rows,o)=>`<table class="t3" style="${two?"font-size:10.5px;flex:1;min-width:0":""}"><tr><th>Holder</th>${two?"":"<th>Shares, cr</th>"}<th>Avg cost (₹)</th>${px?`<th>${pxl?pxl+" ÷ cost":two?"Price ÷ cost":"Issue price ÷ cost"}</th>`:""}${hs?`<th>${two?"Sells":"Sells now"}</th>`:""}</tr>${rows.map((r,i)=>`<tr><td${two?' style="white-space:normal"':""}>${esc(two?cutWords(r.name.replace(/\s+(?:Private\s+|Pvt\.?\s+)?(?:Limited|Ltd\.?)$/i,""),38):cutWords(r.name,70))}</td>${two?"":`<td>${!(r.shares>0)?"—":r.shares<5e4?"&lt;0.01":nf(r.shares/1e7,2)}</td>`}<td>${r.neg?"Negligible":r.cost===0?"Nil":nf(r.cost,2)}</td>${px?`<td>${r.cost>0?nf(px/r.cost,px/r.cost>=100?0:1)+"x":"—"}</td>`:""}${hs?`<td>${fin(sel[o+i])?pct(Math.min(1,sel[o+i]),0)+(two?"":" of its shares"):"—"}</td>`:""}</tr>`).join("")}</table>`;
       const h=Math.ceil(all.length/2);
