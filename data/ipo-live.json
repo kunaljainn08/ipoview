@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-31T00:35+05:30",
+"checked": "2026-12-31T17:26+05:30",
 "source": "NSE public IPO pages",
 "past": "2026-12-31",
 "issues": [
@@ -362,7 +362,8 @@
 "hi": 120.0
 },
 "status": "closed",
-"lot": 1200
+"lot": 1200,
+"tries": 1
 },
 {
 "sym": "SVATANTRA",
