@@ -76,6 +76,13 @@ def two(p):
     p.pg.wait_for_timeout(2500)
     got = json.loads(p.ev("JSON.stringify([W.peers.map(x=>x.name),(W.results||[]).map(x=>x.name)])"))
     ok("the second document has its own peers and no others", n > 0 and first and not set(first) & set(want) and got[0] == want and all(x in want for x in got[1]), [n, first, want, got])
+    got = json.loads(p.ev(EARLY))
+    ok("a PDF asked for before the peers and prices are in waits for them", got == [["Loading prices and peers…", True, False], ["Download", False, True]], got)
+
+
+# the download button pressed while the site's data is still on its way (another document opened meanwhile ends the wait)
+EARLY = r"""(async()=>{const keep=[window.html2canvas,window.jspdf,SV.done,D],b=document.createElement("button"),rest=t=>new Promise(k=>setTimeout(k,t));b.textContent="Download";window.html2canvas=()=>{};window.jspdf={jsPDF:function(){}};SV.done=false;let ended=false;
+downloadPdf(b).then(()=>{ended=true});await rest(500);const a=[b.textContent,b.disabled,ended];D={};await rest(400);const z=[b.textContent,b.disabled,ended];[window.html2canvas,window.jspdf,SV.done,D]=keep;return JSON.stringify([a,z])})()"""
 
 
 # made-up sections: a short one, one of a page and a half, one a few lines too long, a long table, a block taller than a page

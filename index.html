@@ -5375,13 +5375,16 @@ function outsideStake(FIN,grid,pages){if(!FIN||!FIN.rows||!FIN.pick||!FIN.years)
   const NC=new RegExp(LN+"(?:Non[- ]*controlling|Minority)\\s+interests?\\b(?!\\s+(?:share|in\\s+(?:profit|loss)))","i"),RS=new RegExp(LN+"(?:Other\\s+equity|Reserves?\\s*(?:and|&)\\s*surplus)\\b","i"),SC=new RegExp(LN+"(?:Equity\\s+)?share\\s+capital\\b","i"),TE=new RegExp(LN+"Total\\s+(?:shareholders?[’']?\\s+)?(?:equity|funds?)\\b(?!\\s+(?:and|&)\\s+liab)","i");
   const at=(r,c)=>{let b=null;numCells(r,true).forEach(z=>{const d=Math.min(Math.abs(z.x1-c.x1),Math.abs((z.x0+z.x1-c.x0-c.x1)/2));if(d<16&&(!b||d<b.d))b={d,s:z.s}});return b?NILRE.test(b.s)?0:pnumS(b.s):0};
   // no total of equity is printed, but the whole side of the balance sheet adds up: equity, this stake, and every liability down to the "Total", which can
-  // stand on the next page. A sub-total closes the lines it adds up, whether or not it has a label
-  const balances=(p,i,c,eq,dec)=>{const tol=dec?0.05:3.01,L=grid[p-1].slice(i+1).map(r=>r).concat(grid[p]||[]);let done=0,cur=[],n=0;
-    for(const r of L){if(++n>70)return false;const l=lab(r);if(!numCells(r,true).length)continue;const v=at(r,c),T=/^\W*(?:grand\s+)?total\b\W*(?:(?:shareholders?[’']?\s+)?(?:equity|funds?)\s+(?:and|&)\s+liabilit\w+|liabilit\w+\s+(?:and|&)\s+.*(?:equity|funds?)|assets)?\W*$/i.test(l);
-      const s=cur.reduce((a,x)=>a+x,0);if(T&&v>0&&Math.abs(eq+done+s-v)<=tol*2)return true;
-      if(cur.length&&Math.abs(s-v)<=tol&&(!l||/total|liabilit/i.test(l))){done+=s;cur=[];continue}
-      if(T||/^\W*(?:[IVX]+\W+)?ASSETS\b/.test(l))return false;cur.push(v||0)}
-    return false};
+  // stand on the next page. The sum of a group stands above its lines ("Current liabilities 9,227.81") or below them, with a label or without
+  const balances=(p,i,c,eq,dec)=>{const tol=dec?0.05:3.01,L=grid[p-1].slice(i+1).concat(grid[p]||[]),X=[],near=(a,b,n)=>Math.abs(a-b)<=tol*Math.max(1,n/3);let tot=null;
+    for(const r of L.slice(0,80)){const l=lab(r).replace(/\([IVXA-F+\s]+\)/g," ").trim();if(!numCells(r,true).length)continue;const v=at(r,c)||0;if(/^\W*(?:grand\s+)?total\b\W*(?:(?:shareholders?[’']?\s+)?(?:equity|funds?)\s+(?:and|&)\s+liabilit\w+|liabilit\w+\s+(?:and|&)\s+.*(?:equity|funds?)|assets)?\W*$/i.test(l)&&v>0){tot=v;break}X.push({l,v})}
+    if(!(tot>0)||X.length>40)return false;let s=eq;
+    for(let k=0;k<X.length;){const x=X[k];let a=0,j=k+1,hit=0;for(;j<X.length&&j<=k+14;j++){a+=X[j].v;if(x.v>0&&near(a,x.v,j-k)&&(j-k>1||/liabilit/i.test(x.l))){hit=j;break}}
+      if(hit){s+=x.v;k=hit+1;continue}
+      a=x.v;for(j=k+1;j<X.length&&j<=k+14;j++){if(a>0&&near(a,X[j].v,j-k)&&(!X[j].l||/total|liabilit/i.test(X[j].l))){hit=j;break}a+=X[j].v}
+      if(hit){s+=X[hit].v;k=hit+1;continue}
+      s+=x.v;k++}
+    return near(s,tot,X.length)};
   const raw=(k,y)=>K[k]&&K[k].vals[y]!=null?K[k].vals[y]:null,key=K.oe?"oe":K.nw?"nw":"te",u=(K[key]||{}).unit;let best=null;const all=[];if(!u)return;
   for(let p=1;p<=grid.length&&!best;p++){const G=grid[p-1];if(!G||!NCIRE.test(pages[p-1]||"")||!/other\s+equity|reserves?\s*(?:and|&)\s*surplus/i.test(pages[p-1]||""))continue;
     for(let i=1;i<G.length&&!best;i++){if(!NC.test(lab(G[i])))continue;const nc=numCells(G[i],true);if(!nc.length)continue;let o=-1;for(let j=i-1;j>=Math.max(0,i-7);j--)if(RS.test(lab(G[j]))&&numCells(G[j],true).length){o=j;break}if(o<0)continue;
@@ -6913,6 +6916,8 @@ function stampWatermark(pdf,color){try{const ang=32,rad=ang*Math.PI/180,cx=397,c
 async function downloadPdf(btn){
   const JP=window.jspdf&&window.jspdf.jsPDF;
   if(!window.html2canvas||!JP){alert("The PDF maker needs an internet connection. Reload the page and try again.");return}
+  // the peers' filings, the bids and today's prices come in a few seconds after the document: a report made before them would carry other scores
+  if(D&&!SV.done){const doc=D,was=btn?btn.textContent:"";if(btn){btn.disabled=true;btn.textContent="Loading prices and peers…"}for(let i=0;i<250&&!SV.done&&D===doc;i++)await new Promise(k=>setTimeout(k,100));if(btn){btn.disabled=false;btn.textContent=was}if(D!==doc)return}
   if(D&&aiGet()){if(AIS.run&&!confirm("The AI check of this report is still running.\n\nOK: download without waiting.\nCancel: wait for it."))return;if(!AIS.run){await aiWords(true)}
     const w=AIS.words,L=safeV(()=>aiList(),[]),k=L.filter(x=>x.st==="wait"||x.st==="again").length,q=[...(w&&w.t===aiNote()?w.bad.map(b=>`The AI doubts these words: “${b[0]}” (${b[1]})`):[]),...(k&&!AIS.run?[`${k} of ${L.length} figures have not been checked by AI`]:[]),...(safeV(()=>calcCheck(),[])||[]).filter(x=>!x.ok).map(b=>`${b.l}: printed ${nf(b.shown,2)}, worked out again ${nf(b.calc,2)}`)];
     if(q.length&&!confirm("Before you share this report:\n\n"+q.slice(0,8).map(x=>"• "+x).join("\n\n")+"\n\nDownload it anyway?")){openTab("report");return}}

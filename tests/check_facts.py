@@ -289,7 +289,9 @@ const pl=[row("(b) Reserves and Surplus transferred","4,200.50","2,900.25"),row(
 const f=pages=>{const grid=pages,txt=grid.map(g=>g.map(r=>r.cells.map(c=>c.s).join(" ")).join("\\n"));const F={years:[2025,2026],rows:[{ebitda:12},{ebitda:15}],src:{},pick:{nw:{unit:100,vals:{2025:3900.25,2026:5200.5}}}};outsideStake(F,grid,txt);return [F.rows.map(r=>r.nciB??null),F.src.nciB||null,F.nciBOpen||null]};
 // no total of equity at all: the whole side of the balance sheet, down to the total on the next page, proves the stake; with one line missing it does not
 const b1=[...bs,row("(b) Deferred tax liabilities","100.00","80.00"),row("","1,000.00","880.00")],b2=[row("(4) Current liabilities"),row("(a) Trade payables","700.00","600.00"),row("(b) Other current liabilities","300.00","250.00"),row("","1,000.00","850.00"),row("TOTAL","7,510.90","5,750.35"),row("ASSETS"),row("Non-current assets","4,000.00","3,000.00")];
-return JSON.stringify([f([[],bs,pl,bs]),f([bs,pl]),f([pl]),f([b1,b2]),f([b1,b2.filter((r,i)=>i!==2)])])})()"""
+// (the sum of each group beside its heading, its lines below)
+const b3=[row("(3) Non-current liabilities","1,000.00","880.00"),row("(a) Long-term borrowings","900.00","800.00"),row("(b) Deferred tax liabilities","100.00","80.00"),row("(4) Current liabilities","1,000.00","850.00"),row("(a) Trade payables","700.00","600.00"),row("(b) Other current liabilities","300.00","250.00"),row("TOTAL (I+II+III)","7,510.90","5,750.35")];
+return JSON.stringify([f([[],bs,pl,bs]),f([bs,pl]),f([pl]),f([b1,b2]),f([b1,b2.filter((r,i)=>i!==2)]),f([bs.slice(0,4),b3])])})()"""
 
 
 # layouts that were once misread, as small made-up tables: columns that show the change between two years, a figure printed on a line of its own,
@@ -833,7 +835,7 @@ def main():
                 print(f"marks      {'OK' if marks == want else f'{marks}, should be {want}'}", flush=True)
                 failed += marks != want
                 stake = json.loads(pg.evaluate("s=>window.__ev(s)", STAKE))
-                want = [[[1.2, 3.1], 4, None], [[None, None], None, 1], [[None, None], None, None], [[1.2, 3.1], 1, None], [[None, None], None, 1]]
+                want = [[[1.2, 3.1], 4, None], [[None, None], None, 1], [[None, None], None, None], [[1.2, 3.1], 1, None], [[None, None], None, 1], [[1.2, 3.1], 1, None]]
                 print(f"stake      {'OK' if stake == want else f'{stake}, should be {want}'}", flush=True)
                 failed += stake != want
                 wrong = json.loads(pg.evaluate("s=>window.__ev(s)", PRICES))
