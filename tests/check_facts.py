@@ -39,7 +39,12 @@ uses:(D.uses&&D.uses.objects||[]).map(o=>[o.label,o.amt??null]),scores:[q(X.R.st
 PROOF = r"""(()=>JSON.stringify({ok:!!(D.shares&&D.shares.ok),by:D.shares&&D.shares.by?D.shares.by.length:0,not:D.shares&&D.shares.not||[],costs:(D.fin&&D.fin.costs||[]).length,lines:D.fin&&D.fin.proven||[],
 sums:calcCheck().filter(x=>!x.ok).map(x=>`${x.l}: printed ${x.shown}, again ${x.calc}`),
   ai:(()=>{const R=aiRows(),o={n:0,own:0,blind:[]};R.forEach(r=>Object.entries(r.v).forEach(([k,x])=>{if(!x||r.calc.includes(k))return;const u=r.u==="cr"?aiUnits(r):new Set([1]);const f=[...u].find(f=>aiSame(r,x,(x/f).toFixed(4)));if(!f)return;const raw=(x/f).toFixed(4);o.n++;if(!aiSame(r,x,raw))o.own++;[x*1.05,x*2].forEach(y=>{if(aiSame(r,y,raw)&&Math.abs(y-x)>0.02&&r.u!=="cr")o.blind.push(r.l+" "+k)})}));return {n:o.n,own:o.own,blind:o.blind.slice(0,3)}})(),
-  lay:[...document.querySelectorAll("#rptPrev .rep2>.rp:not(.p1)")].flatMap((p,i,A)=>{const lim=p.querySelector(":scope>.r-foot").offsetTop-10,K=[...p.children].filter(c=>!c.matches(".r-top,.r-h,.r-foot,.wm,style")),b=Math.max(0,...K.map(c=>c.offsetTop+c.offsetHeight)),o=[];if(b>lim+2)o.push(`page ${i+2} runs into its foot`);if(i<A.length-1&&b<lim*0.6)o.push(`page ${i+2} is ${Math.round(b/lim*100)}% full`);const t=p.querySelector(":scope>table[data-split]");if(t&&t.previousElementSibling&&A[i-1]&&(()=>{const z=[...A[i-1].querySelectorAll(":scope>table")].pop();return z&&z.tBodies[0].rows.length+t.tBodies[0].rows.length<=9})())o.push(`a table of nine rows or fewer is cut between pages ${i+1} and ${i+2}`);return o}),
+  lay:(()=>{const P=[...document.querySelectorAll("#rptPrev .rep2>.rp:not(.p1)")],o=[],K=p=>[...p.children].filter(c=>!c.matches(".r-top,.r-h,.r-foot,.wm,style")),low=p=>Math.max(0,...K(p).map(c=>c.offsetTop+c.offsetHeight)),foot=p=>p.querySelector(":scope>.r-foot").offsetTop,top=p=>{const h=p.querySelector(":scope>.r-h");return h?h.offsetTop+h.offsetHeight:0},S={};
+    P.forEach((p,i)=>{const n=p.querySelectorAll(".r-h").length,b=low(p);if(n!==1)o.push(`page ${i+2} carries ${n} numbered headings`);if(b>foot(p)-18)o.push(`page ${i+2} runs into its foot`);if(b<foot(p)*0.4)o.push(`page ${i+2} is nearly empty`);
+      const last=K(p).pop();if(last&&last.matches("h3,.mh"))o.push(`page ${i+2} ends with a heading`);
+      const t=p.querySelector(":scope>table[data-split]");if(t&&P[i-1]){const z=[...P[i-1].querySelectorAll(":scope>table")].pop();if(z&&z.tBodies[0].rows.length+t.tBodies[0].rows.length<=9)o.push(`a table of nine rows or fewer is cut between pages ${i+1} and ${i+2}`)}
+      const k=p.querySelector(".r-num");if(k)(S[k.textContent]=S[k.textContent]||[]).push([i+2,b-top(p),foot(p)-26-top(p)])});
+    Object.entries(S).forEach(([k,L])=>{const need=L.reduce((a,x)=>a+x[1],0)/L[0][2];if(L.length>1&&need<(L.length-1)*0.98)o.push(`section ${k} takes ${L.length} pages for ${Math.round(need*100)}% of a page`);if(L.some((x,i)=>i&&x[0]!==L[i-1][0]+1))o.push(`section ${k} is torn apart`)});return o})(),
 gp:(D.fin&&D.fin.rows||[]).map(r=>r.gp??null),nd:!!(D.fin&&D.fin.noDirect),must:mustFix().map(m=>m.t),digits:(e=>e?getComputedStyle(e).fontVariantNumeric:"")(document.querySelector("#rptPrev .rep2 td"))}))()"""
 # the separate "Capital Structure" file from NSE is a chapter of the RHP. It is put through the page's own upload, first the document's own
 # chapter, then a made-up company's, then one with nothing but a lock-in sentence (whose count was once taken for the whole company's)
@@ -339,6 +344,50 @@ ${H}
 700 59:Financial charges | 311:30.00 | 370:110.00 | 429:90.00 | 487:70.00
 660 59:Profit before share of profit / (loss) of associates and tax | 311:210.00 | 370:800.00 | 429:600.00 | 487:400.00`)];
  const F=extractFinancialsGrid(G,tx(G),{});is("net worth is the company's, not a subsidiary's",F.rows.map(r=>r.nw),[320,400,550]);is("financial charges are finance costs",F.rows.map(r=>r.fin),[7,9,11]);is("profit before associates and tax, when it is the only line",F.rows.map(r=>r.pbt),[40,60,80])}
+/* ---- borrowings: the balance sheet under the title "Statements of Assets and Liabilities", never the table that moves from an opening to a closing balance;
+        a profit line whose name breaks before "exceptional items" is no exceptional item, and the charge is the gap between the two profit lines ---- */
+{const H="790 59:Particulars | 311:March 31, 2026 | 391:March 31, 2025 | 471:March 31, 2024";
+ const G=[pg(`800 59:Restated Consolidated Summary Statements of Assets and Liabilities (Rs. in Millions)
+${H}
+740 59:Equity share capital | 311:100.00 | 391:100.00 | 471:100.00
+730 59:Other equity | 311:9,900.00 | 391:7,900.00 | 471:6,900.00
+720 59:Total equity (D) | 311:10,000.00 | 391:8,000.00 | 471:7,000.00
+700 59:Non-current liabilities
+690 59:Borrowings | 311:700.00 | 391:2,500.00 | 471:1,900.00
+680 59:Total non-current liabilities (E) | 311:700.00 | 391:2,500.00 | 471:1,900.00
+670 59:Current liabilities
+660 59:Borrowings | 311:3,200.00 | 391:2,900.00 | 471:500.00
+650 59:Total equity and liabilities (H) | 311:15,000.00 | 391:14,000.00 | 471:12,000.00`),pg(`800 59:Restated Consolidated Summary Statement of Profit and Loss (Rs. in Millions)
+${H}
+780 59:Revenue from operations | 311:9,000.00 | 391:8,000.00 | 471:7,000.00
+770 59:Finance costs | 311:250.00 | 391:160.00 | 471:70.00
+760 59:Depreciation and amortisation expense | 311:530.00 | 391:430.00 | 471:380.00
+740 59:Profit before tax and share of profit/(loss) of the joint venture,
+732 59:exceptional items (C)=(A-B) | 311:1,600.00 | 391:1,500.00 | 471:1,300.00
+724 59:Share of profit / (loss) of Joint venture (D) | 311:- | 391:- | 471:-
+716 59:Profit before tax and exceptional items (E= (C+D)) | 311:1,600.00 | 391:1,500.00 | 471:1,300.00
+708 59:Exceptional items (F)
+700 59:Impact of the new wages code | 311:90.00 | 391:- | 471:-
+690 59:Profit before tax for the year (G=(E-F)) | 311:1,510.00 | 391:1,500.00 | 471:1,300.00
+670 59:Profit for the year (I= (G-H)) | 311:1,100.00 | 391:1,000.00 | 471:900.00
+50 59:The notes form part of this statement.
+40 59:As the wages code took effect, the Group recognised an exceptional cost of Rs. 90.00 million towards gratuity and leave encashment. 318`),pg(`800 59:Restated Consolidated Summary Statement of Cash Flows
+780 59:Reconciliation of liabilities arising from financing activities
+770 312:Opening | 373:Cash | 435:Non Cash | 504:Closing
+766 59:March 31, 2026
+762 313:balance | 372:Flows | 436:Changes | 503:Balance
+750 59:Long-term borrowings | 311:2,500.00 | 380:(1,800.00) | 440:- | 510:700.00
+740 59:Total borrowings | 311:5,400.00 | 380:(1,549.00) | 440:49.00 | 510:3,900.00`)];
+ const P=tx(G),F=extractFinancialsGrid(G,P,{}),O=oneTime(F,null,P);is("borrowings from the balance sheet",F.rows.map(r=>r.debt),[240,540,390]);is("one-time charge from the two profit lines",O&&O.rows.map(o=>[o.lab,o.e,o.pbt,o.pbe]),[["FY26",-9,151,160]]);
+ is("no page number after the RHP's own words",O&&/encashment\.$/.test(O.rows[0].why||""),true);
+ is("a table from opening to closing balance",[moveTable(["balance Flows Changes Balance","March 31, 2026","Opening Cash Non Cash Closing"]),moveTable(["Particulars March 31, 2026 March 31, 2025"]),moveTable(["Opening stock Closing stock"])],[true,false,false])}
+/* ---- the report's words: a KPI's unit, counts without decimals, what a supplier's share is a share of, amounts below zero ---- */
+{const k=(name,unit,...v)=>{const r=kpiShow({name,unit,vals:{FY25:v[0],FY26:v[1]}},["FY25","FY26"]);return [r.n,r.u,...r.c]};
+ is("a unit at the end of a KPI's name",[k("Installed Capacity MVA p.a","","8,500.00","9,000.00"),k("Net Debt/ EBITDA (times)","times","1.37","2.51"),k("Number of API DMFs","Number","64.00","66.00"),k("Net Working Capital Days","","20","132"),k("Sales Volume (kHL)","","5,216.15","5,880.62")],
+  [["Installed Capacity","MVA p.a.","8,500","9,000"],["Net Debt/ EBITDA","times","1.37","2.51"],["Number of API DMFs","Number","64","66"],["Net Working Capital Days","","20","132"],["Sales Volume","kHL","5,216.15","5,880.62"]]);
+ const f=t=>{D={per:{supp10:{text:t}}};return suppOf("supp10")};is("what the suppliers' share is a share of",[f("Our top ten suppliers accounted for 25.50% and 18.41% of our total expenses in Fiscals 2026 and 2025"),f("Our top 10 suppliers contributed 46.91% and 59.35% of our Raw Material Cost"),f("Purchases from our top ten suppliers were 70% and 74% of our total purchases")],["total expenses","material costs","purchases"]);
+ const PF=x=>{const r=periodFacts([x],{},{years:[2025,2026],rows:[{rev:15},{rev:20}]},null);return r&&r.supp10?[r.supp10.vals.FY26,r.supp10.vals.FY25]:null};
+ is("foreign suppliers among the top ten are not the top ten",PF("Purchases from foreign suppliers among our top ten suppliers accounted for 89.37% and 87.82% of our total purchases in Fiscal 2026 and Fiscal 2025. Our top ten suppliers accounted for 95.82% and 92.83% of our total purchases in Fiscal 2026 and Fiscal 2025."),[95.82,92.83]);D=keep[2]}
 /* ---- promoters: the holding after the issue from its own column, never the 20% they lock in ---- */
 {const A=pg(`301 72:5. | 90:Details of the shareholding of our Promoters and members of the Promoter Group is as below:
 231 397:Post- Offer Equity Share

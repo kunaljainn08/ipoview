@@ -18,7 +18,7 @@ Five main tabs, each with its own pages below it: **Report** (Report & Checks, L
 - **Tracker:** whether the scores work (the two scores of each report as they stood before its listing, beside the first-day and latest prices from the exchanges' files), a watchlist kept in the browser (price against issue, coming dates, each new result marked against its tests), and how every IPO listed on NSE since April 2025 has done.
 - **Market Pulse and Anchor Book:** subscription and the anchor letter come from NSE by themselves; the unlisted price is typed in.
 - **Scores:** one for listing day, one for the long term, each with its reasons.
-- **IPO note (PDF):** a one-page summary first, then the long-term case, the numbers, what has gone wrong, the case for and against, the business, its industry, valuation, and the sources. A lender gets bad loans and capital in place of EBITDA; a draft gets a watch-list in place of the price pages.
+- **IPO note (PDF):** a one-page summary first, then the long-term case, the numbers, what has gone wrong, the case for and against, the business, its industry, valuation, debt and working capital, and the sources. Every numbered point starts on a page of its own; one that needs more than a page is shared out evenly. A lender gets bad loans and capital in place of EBITDA; a draft gets a watch-list in place of the price pages.
 
 ## Peer data from NSE (automatic, for any IPO)
 
