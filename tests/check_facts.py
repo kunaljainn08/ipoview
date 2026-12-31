@@ -696,8 +696,20 @@ Quantitative factors`],{basis:{start:1,end:1}});is("strengths without their sub-
 498 43:4. | 66:Mahesh Opal | 211:Up to 500 Equity Shares of face value of ₹5 each | 566:May 13, 2026 | 778:18.85
 486 211:aggregating to ₹ [●] million
 474 39:Total | 211:Up to 6,000,500 Equity Shares`);
- const G=[cov,[],an,bn],f={cover:{ofs:{sh:6000500,cr:null}}},T=sellerTable(G,tx(G),f);is("sellers from the annexure",T&&[T.page,T.list.map(x=>[x.name,x.sh,x.kind])],[3,[["Asha Sample",3000000,"P"],["Ravi Sample HUF",1000000,"PG"],["Garnet Investments (Mauritius) Pte Ltd",2000000,"X"],["Mahesh Opal",500,"X"]]]);
- is("a list that doesn't add up names nobody",sellerTable([cov],tx([cov]),f),null)}
+ const G=[cov,[],[],[],an,bn],f={cover:{ofs:{sh:6000500,cr:null}}},T=sellerTable(G,tx(G),f);is("sellers from the annexure",T&&[T.page,T.list.map(x=>[x.name,x.sh,x.kind])],[5,[["Asha Sample",3000000,"P"],["Ravi Sample HUF",1000000,"PG"],["Garnet Investments (Mauritius) Pte Ltd",2000000,"X"],["Mahesh Opal",500,"X"]]]);
+ is("a list that doesn't add up names nobody",sellerTable([cov],tx([cov]),f),null);
+ const mid=pg(`431 220:DETAILS OF THE OFFER FOR SALE
+420 51:NAMES OF THE | 197:NUMBER OF EQUITY SHARES | 338:WEIGHTED AVERAGE COST
+399 48:SHAREHOLDERS | 152:TYPE | 241:MILLION)
+389 147:Promoter | 195:Up to [●] Equity Shares of face value
+378 39:Mehul Sample | 151:Selling | 195:of ₹1 each aggregating up to ₹18,300 | 437:0.08
+368 142:Shareholder | 195:million
+357 149:Investor | 195:Up to [●] Equity Shares of face value
+352 49:Frontier Garnet
+347 151:Selling | 195:of ₹1 each aggregating up to ₹10,000 | 433:199.31
+342 52:Holdings Pte. Ltd.
+336 142:Shareholder | 195:million
+326 40:As certified by Sample & Co., Chartered Accountants.`),M=sellerTable([mid],tx([mid]),{cover:{ofs:{sh:null,cr:2830}}});is("names beside the middle of their lines",M&&M.list.map(x=>[x.name,x.cr,x.cost,x.kind]),[["Mehul Sample",1830,0.08,"P"],["Frontier Garnet Holdings Pte. Ltd.",1000,199.31,"X"]])}
 is("a KPI's unit, one word for each",[kpiShow({name:"Net Debt to Equity",unit:"Ratio",vals:{FY25:"1.41x",FY26:"-1.44x"}},["FY25","FY26"]),kpiShow({name:"Net Working Capital Days",unit:"Days",vals:{FY25:"27",FY26:"48"}},["FY25","FY26"])].map(k=>[k.n,k.u,...k.c]),[["Net Debt to Equity","times","1.41","−1.44"],["Net Working Capital Days","Days","27","48"]]);
 is("customers counted in millions are no rupees",[["Total Customer Base",true],["Revenue per customer",false],["Capital employed per user",false]].map(([n])=>KCOUNT.test(n)&&!KMONEY.test(n)),[true,false,false]);
 }finally{[W.peers,W.years,D,W.kpis,W.company]=keep}

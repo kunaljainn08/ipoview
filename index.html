@@ -1279,25 +1279,31 @@ function coverOffer(pages){
 // who sells, from the table on the front page ("Name of Selling Shareholder | Type | Number of shares offered") or, when that shows the ten largest only, from
 // the annexure with all of them. Read when the cover's sentence names nobody, and kept only when the parts add up to the whole offer for sale
 function sellerTable(grid,pages,F){const C=F&&F.cover||{},tot=C.ofs&&C.ofs.sh!=null?C.ofs.sh:F&&F.ofsShares&&fin(F.ofsShares.v)?F.ofsShares.v:null,cr=C.ofs&&C.ofs.cr!=null?C.ofs.cr:F&&F.ofs&&fin(F.ofs.v)?F.ofs.v:null;if(!grid||!(tot>0)&&!(cr>0))return null;
-  const tx=r=>r.cells.map(c=>c.s).join(" ").replace(/\s+/g," ").trim(),Q=/(?:^|\s)(?:up\s*to\s+)?(\[\s*[●•]?\s*\]|\d[\d,]+)\s*[*#^]*\s*equity\s+shares\b/i,TY=/^(?:promoters?|investor|corporate|individual|other|public|non-?\s*promoter|group|existing|selling)\b/i;
-  const from=[1,2,3,4].filter(p=>/selling\s+shareholders?/i.test(pages[p-1]||""));for(let p=Math.floor(pages.length*0.6);p<=pages.length;p++){const t=String(pages[p-1]||"").slice(0,700);if(/^\s*annexure[\s–-]*(?:a|i|1)\b/im.test(t)&&/selling\s+shareholders?/i.test(t))from.push(p)}
-  // (a long name can run into the next column: "Aranda Investments (Mauritius) Pte Up to 11,246,336 Equity Shares")
-  const part=c=>{const m=c.s.match(/^(.*\S)\s+(up\s*to\s+(?:\[|\d).*)$/i);if(!m||m[1].length<2)return [c];const x=c.x0+(c.x1-c.x0)*(m[1].length+1)/c.s.length;return [{...c,s:m[1],x1:x-4},{...c,s:m[2],x0:x}]},HD=/^(?:name\b|names?\s+of|selling\s+shareholders?|shareholders?\b|type\b|number|maximum|weighted|average|cost\b|acquisition|date\s+of|consent|(?:sr|sl)\.?(?:\s|$)|s\.?\s*no\b|no\.?$|per\s+equity|the\s+offer\s+for)/i,GR=/^((?:[\w-]+\s+){1,3})selling\s+shareholders?\W*$/i;
-  for(const p0 of from){const L=[];let cur=null,tyx=null,open=true,grp="";for(let p=p0;p<=Math.min(pages.length,p0+12)&&open;p++){const R=(grid[p-1]||[]).map(r=>({...r,cells:r.cells.flatMap(part)}));let n=0,last=null;
-      for(let i=0;i<R.length;i++){const r=R[i],t=tx(r),m=t.match(Q);
-        if(m&&m.index<=95&&!/\b(?:issue|offer(?:ing)?)\s+(?:size|of|comprising|for\s+sale)\b|public\s+(?:offer|issue)|fresh\s+issue|\bin\s+the\s+offer\b/i.test(t.slice(0,m.index+m[0].length+40))){if(/^\W*(?:\d{1,3}[.)]\s*)?(?:sub-?\s*)?total\b/i.test(t)){cur=null;continue}const k=r.cells.findIndex(c=>/^up\s*to\b|equity\s+shares|^\[|^\d[\d,]+$/i.test(c.s.trim())&&!/^\d{1,3}$/.test(c.s.trim())),ty=r.cells.findIndex((c,j)=>j&&j<=k&&TY.test(c.s.trim()));const x=ty>0?r.cells[ty].x0:k>0?r.cells[k].x0:null;if(x==null)continue;tyx=x;
-          const z=String(r.cells[r.cells.length-1].s).trim().replace(/[*#^]+$/,"").replace(/^₹\s*/,"");
-          cur={nm:r.cells.filter(c=>c.x1<=x+3&&c.x0<x-2).map(c=>c.s).join(" "),ty:"",g:grp,tx:t,cost:/^\d[\d,]*\.\d{1,2}$/.test(z)?num(z):/^(?:nil|negligible)$/i.test(z)?0:null,neg:/^neg/i.test(z),sh:/\[/.test(m[1])?null:num(m[1]),y:r.y,p,xs:k>=0?r.cells[k].x0:x};cur.ty=r.cells.filter(c=>c.x0>=x-3&&(c.x0<cur.xs-2||TY.test(c.s.trim()))).map(c=>c.s.replace(/\s*up\s*to\b.*$/i,"")).join(" ");L.push(cur);n++;last=r.y;continue}
-        {const g=r.cells.length<=2&&t.match(GR);if(g&&!HD.test(t)){grp=t;cur=null;continue}}
-        if(!cur||cur.p!==p&&n)continue;if(cur.p!==p&&HD.test(t))continue;
-        // the rest of a name, of its type and of the amount stand on the lines below, or at the head of the next page
-        if(cur.p===p?last-r.y>30:i>3){if(cur.p===p&&n)cur=null;continue}if(t.length>150||/^\W*(?:\(?\d\)|\*|as\s+certified|for\s+a\s+complete|risks?\s+in|notes?\b|total\b)/i.test(t)){cur=null;continue}
-        last=r.y;const a=r.cells.filter(c=>c.x1<=tyx+3&&c.x0<tyx-2).map(c=>c.s).join(" ");if(a&&!/^[*#^$†\d()\s]+$/.test(a)&&!HD.test(a))cur.nm+=" "+a;cur.ty+=" "+r.cells.filter(c=>c.x0>=tyx-3&&c.x0<cur.xs-2||/^(?:selling|shareholders?|group)\b/i.test(c.s.trim())).map(c=>c.s).join(" ");cur.tx+=" "+t}
-      if(!n&&p>p0)open=false;if(p0<=4)open=p<4&&p<p0+1}
-    const O=L.map(x=>{const a=x.tx.match(/aggregating\s*(?:up\s*to|upto|to)?\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)\s*(millions?|crores?|lakhs?|lacs?)/i),ty=(x.ty+" "+x.g).replace(/\s+/g," ");return {name:x.nm.replace(/[*#^@$†‡]+/g," ").replace(/\(\d{1,2}\)/g," ").replace(/^\s*\d{1,3}[.)]\s+/,"").replace(/\s+/g," ").trim(),sh:x.sh,cr:a?toCr(a[1],a[2].toLowerCase()):null,...(x.cost!=null?{cost:x.cost,...(x.neg?{neg:1}:{})}:{}),kind:/promoters?\s+group/i.test(ty)?"PG":/promoter/i.test(ty)&&!/non/i.test(ty)?"P":/investor|corporate|individual|other|public|non|existing/i.test(ty)?"X":null}}).filter(x=>/[A-Za-z]{3}/.test(x.name)&&!/selling\s+shareholder|^name\b/i.test(x.name));
-    // the same table can stand on the first pages twice
-    const U=O.filter((x,i)=>O.findIndex(z=>whoKey(z.name)===whoKey(x.name)&&z.sh===x.sh&&z.cr===x.cr)===i),S=k=>U.reduce((a,x)=>a+(x[k]||0),0);
-    if(U.length&&(tot>0&&U.every(x=>x.sh!=null)&&Math.abs(S("sh")-tot)<=U.length||cr>0&&U.every(x=>x.cr!=null)&&Math.abs(S("cr")-cr)<0.02))return {list:U,page:p0}}
+  const tx=c=>c.map(z=>z.s).join(" ").replace(/\s+/g," ").trim(),KD="(?:promoters?(?:\\s+group)?|investors?|corporate|individual|other|public|existing|non-?\\s*promoter)",TY=new RegExp("^"+KD+"(?:\\s+selling)?(?:\\s+shareholders?)?$|^(?:group\\s+)?selling(?:\\s+shareholders?)?$|^(?:group|shareholders?)$","i");
+  const NO=/^(?:up\s*to|upto)\b\s*(?:\[|\d|$)|^(?:\[\s*[●•]?\s*\]|\d[\d,]{2,})\s*[*#^]*\s*equity\b/i,CO=/^(?:₹\s*)?(\d[\d,]*\.\d+|nil|negligible)\b\s*(?:per\s+share)?\W*$/i,FT=/^[\s*#^@$†‡()\d.,]*$/;
+  // one cell can hold two columns: a name and its type ("Equity Investor Selling Shareholder"), a type or a name and the number ("Pte Up to 11,246,336 Equity Shares")
+  const cut=(c,k)=>{const x=c.x0+(c.x1-c.x0)*k/c.s.length;return [{...c,s:c.s.slice(0,k).trim(),x1:x-3},{...c,s:c.s.slice(k).trim(),x0:x}]};
+  const part=c=>{let L=[c],m=c.s.match(/^(.*\S)\s+(?=(?:up\s*to|upto)\s*(?:\[|\d))/i);if(m)L=cut(c,m[0].length);m=L[0].s.match(new RegExp("^(.*\\S)\\s+(?="+KD+"\\s+selling\\b)","i"));if(m&&!/^(?:non-?|promoters?)$/i.test(m[1]))L=[...cut(L[0],m[0].length),...L.slice(1)];return L};
+  const HD=/^(?:name\b|names?\s+of|type\b|number|maximum|weighted|average|cost\b|acquisition|date\s+of|consent|(?:sr|sl)\.?(?:\s|$)|s\.?\s*no\b|no\.?(?:\s|$)|per\s+equity|the\s+offer\s+for|offered\b|\(in\b|shareholders?$|selling$|of\s+acquisition)/i,END=/^\W*(?:risks?\s+in\s+relation|as\s+certified|for\s+a\s+complete|notes?\b|general\s+risk|annexure\s+[b-z]\b)|^\W*\d?\)?\s*(?:as\s+certified|for\s+a\s+complete)/i,GR=new RegExp("^(?:[\\w-]+\\s+){0,2}"+KD+"\\s+selling\\s+shareholders?\\W*$","i");
+  const from=[];for(let p=1;p<=Math.min(4,pages.length);p++)(grid[p-1]||[]).forEach((r,i)=>{if(/^details\s+of\s+(?:the\s+)?(?:offer\s+for\s+sale|selling\s+shareholders?)|^offer\s+for\s+sale\s+by\s+(?:the\s+)?(?:\w+\s+){0,2}selling\s+shareholders?\b/i.test(tx(r.cells))&&tx(r.cells).length<130)from.push({p,i,last:p+1})});
+  for(let p=Math.max(5,Math.floor(pages.length*0.6));p<=pages.length;p++){const R=grid[p-1]||[],i=R.slice(0,8).findIndex(r=>/^annexure[\s–-]*(?:a|i|1)\b/i.test(tx(r.cells)));if(i>=0&&/selling\s+shareholders?/i.test(R.slice(0,14).map(r=>tx(r.cells)).join(" ")))from.push({p,i,last:p+14})}
+  for(const f of from){const L=[];let done=false,seen=false;
+    for(let p=f.p;p<=Math.min(f.last,pages.length)&&!done;p++){const R=grid[p-1]||[];let any=false;for(let i=p===f.p?f.i+1:0;i<R.length;i++){const c=R[i].cells.flatMap(part).filter(z=>!FT.test(z.s)||CO.test(z.s)),t=tx(R[i].cells);if(END.test(t)&&seen){done=true;break}if(!c.length)continue;
+        const no=c.some(z=>NO.test(z.s));if(no)any=seen=true;if(!no&&HD.test(tx(c)))continue;if(/^\W*(?:sub-?\s*)?total\b/i.test(tx(c))){if(no)continue;else continue}
+        L.push({y:R[i].y-1000*(p-f.p),c,t:tx(c),no,g:!no&&c.length<=2&&GR.test(tx(c))&&(p>4||c[0].x0<60)})}
+      if(p>f.p&&!any)done=true}
+    const A=L.filter(l=>l.no);if(!A.length)continue;
+    // the columns: where the numbers start, and where the types do
+    const med=v=>v.sort((x,y)=>x-y)[Math.floor(v.length/2)],nx=med(A.map(l=>l.c.find(z=>NO.test(z.s)).x0)),ty=L.filter(l=>!l.g&&l.y<=A[0].y+14).flatMap(l=>l.c.filter(z=>z.x0<nx-10&&TY.test(z.s))).map(z=>z.x0).sort((x,y)=>x-y),
+      // (the words of a heading, "Shareholders", can stand over the names: the column of the types is where most of them start)
+      tyx=ty.find(x=>ty.filter(z=>z>=x&&z<=x+16).length>=A.length*0.7)??nx;
+    let grp="",cur=null;const B=[];L.forEach(l=>{if(l.g){grp=l.t;cur=null;return}if(l.no){cur={top:l.y,bot:l.y,g:grp,n:[],nm:[],ty:[],cost:null};B.push(cur)}const q=z=>NO.test(z.s)||z.x0>=nx-6&&!CO.test(z.s);if(cur&&l.c.some(q)){cur.bot=l.y;cur.n.push(l.c.find(q).s)}});
+    // a name, a type and a cost belong to the seller whose lines they stand beside
+    L.forEach(l=>{if(l.g)return;const k=B.findIndex((b,i)=>l.y>(i<B.length-1?(b.bot+B[i+1].top)/2:b.bot-20));if(k<0||!k&&l.y>B[0].top+20)return;const b=B[k];l.c.forEach(z=>{if(NO.test(z.s))return;if(z.x0<tyx-4&&!TY.test(z.s)){if(z.x1<=tyx+14)b.nm.push(z.s)}else if(z.x0<nx-6)b.ty.push(z.s);else{const m=z.x0>nx+40&&z.s.match(CO);if(m&&!b.cost)b.cost=/\d/.test(m[1])?{v:num(m[1])}:{v:0,neg:/^neg/i.test(m[1])}}})});
+    const U0=B.map(b=>{const t=b.n.join(" ").replace(/\s+/g," "),q=t.match(/(\[\s*[●•]?\s*\]|\d[\d,]*)\s*[*#^]*\s*equity\b/i),a=t.match(/aggregating\s*(?:up\s*to|upto|to)?\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)\s*(millions?|crores?|lakhs?|lacs?)/i),k=(b.ty.join(" ")+" "+b.g).replace(/\s+/g," ");
+      return {name:b.nm.join(" ").replace(/[*#^@$†‡]+/g," ").replace(/\(\d{1,2}\)/g," ").replace(/^\s*\d{1,3}[.)]\s+/,"").replace(/\s+/g," ").trim(),sh:q&&!/\[/.test(q[1])?num(q[1]):null,cr:a?toCr(a[1],a[2].toLowerCase()):null,...(b.cost?{cost:b.cost.v,...(b.cost.neg?{neg:1}:{})}:{}),kind:/promoters?\s+group/i.test(k)?"PG":/promoter/i.test(k)&&!/non/i.test(k)?"P":/investor|corporate|individual|other|public|non|existing/i.test(k)?"X":null}});
+    const U=U0.filter(x=>/[A-Za-z]{2}/.test(x.name)),S=k=>U.reduce((a,x)=>a+(x[k]||0),0);if(!U.length||U.length<U0.length)continue;
+    if(tot>0&&U.every(x=>x.sh!=null)&&Math.abs(S("sh")-tot)<=U.length||cr>0&&U.every(x=>x.cr!=null)&&Math.abs(S("cr")-cr)<0.02)return {list:U,page:f.p}}
   return null}
 // promoters (A) and promoter group (B) from the table's own sub-totals, kept only when A and B add up to the total printed
 function promSub(pages,sec){
@@ -1771,8 +1777,11 @@ async function loadDoc(file,re){
     if(B&&B.waca&&B.waca.length){D.cap.waca=B.waca;D.cap.wacaAll=B.wacaAll;D.cap.wacaPage=B.wacaPage;break}}
   if(D.cap)safe(()=>mendHolders(D.cap,grid));
   if(D.cap)safe(()=>{const L=wacaGrid(grid,pages,D.cap,sec);if(!L)return;const G=L.filter(r=>r.ok&&!r.none);if(!G.length)return;const seen=new Set();D.cap.waca=G.filter(r=>{const k=whoKey(r.name)+"|"+r.shares;if(seen.has(k))return false;seen.add(k);return true}).map(r=>({name:r.name,shares:r.shares,cost:r.cost,...(r.neg?{neg:1}:{})})).slice(0,60);D.cap.wacaAll=L.length;D.cap.wacaPage=L[0].page},null);
-  // the cover's sentence says only "by the selling shareholders": then its table, or the annexure, names them
-  if(!(F.cover&&F.cover.sellers))safe(()=>{const T=sellerTable(grid,pages,F);if(!T)return;F.cover=F.cover||{page:T.page};F.cover.sellers=T.list.map(({cost,neg,...x})=>x);F.cover.sellPage=T.page;
+  // the cover's sentence says only "by the selling shareholders", or names three of them in one breath: then its table, or the annexure, tells them apart.
+  // Where both name them, the table says what kind of holder each one is
+  safe(()=>{const S0=F.cover&&F.cover.sellers,T=S0||num(W.offer.ofs)>0||F.ofsShares&&F.ofsShares.v>0?sellerTable(grid,pages,F):null;if(!T)return;
+    if(S0&&S0.length>=T.list.length){S0.forEach(s=>{const t=T.list.filter(x=>x.sh===s.sh&&x.cr===s.cr&&x.kind);if(!s.kind&&t.length&&(t.length===1||t.every(x=>x.kind===t[0].kind)))s.kind=t[0].kind});return}
+    F.cover=F.cover||{page:T.page};F.cover.sellers=T.list.map(({cost,neg,...x})=>x);F.cover.sellPage=T.page;
     // the same table says what they paid: used when the capital structure doesn't
     const c=T.list.filter(x=>x.cost!=null);if(c.length>=T.list.length*0.7&&!(D.cap&&D.cap.waca&&D.cap.waca.length)){D.cap=D.cap||{};D.cap.waca=c.map(x=>({name:x.name,shares:null,cost:x.cost,...(x.neg?{neg:1}:{})}));D.cap.wacaAll=c.length;D.cap.wacaPage=T.page}});
   D.sellers=safe(()=>sellerKinds(F.cover&&F.cover.sellers,F,D.cap),null);
