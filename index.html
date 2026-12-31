@@ -11,7 +11,7 @@
 <meta charset="utf-8">
 <script>try{if("scrollRestoration" in history)history.scrollRestoration="manual";if(location.hash)history.replaceState(null,"",location.pathname+location.search);}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ipoview-build" content="2026-12-30.4">
+<meta name="ipoview-build" content="2026-12-31.1">
 <title>IPOView: RHP & DRHP Analyser, IPO Rating, Peer Comparison & Unlisted Price Tracker</title>
 <meta name="description" content="Upload an Indian DRHP or RHP. Map its sections, list risk factors, scan for red flags, then analyse financials, valuation and offer structure in one workbench.">
 <meta property="og:title" content="IPOView: DRHP & RHP Analyser, IPO Rating and Unlisted Price Tracker">
@@ -5052,7 +5052,8 @@ function finalizeFin(cand){
   const DB=(()=>{const P=pick.debt,S=pick.ltb||pick.stb,sum=y=>get0("ltb",y)!=null||get0("stb",y)!=null?sum2("ltb","stb",y):null,com=years.filter(y=>get0("debt",y)!=null&&sum(y)!=null);
     const same=com.length>0&&com.every(y=>Math.abs(get0("debt",y)-sum(y))<=Math.max(0.06,Math.abs(sum(y))*0.01)),bs=!!(pick.ltb&&pick.stb&&pick.ltb.st===1&&pick.stb.st===1);
     const useSum=!!S&&(!P||P.st!==1&&bs&&(same||!com.length||!(P.ag>=1&&!(pick.ltb.ag>=1||pick.stb.ag>=1))));
-    return {useSum,same,clash:com.length>0&&!same,at:y=>useSum?(sum(y)??get0("debt",y)):(get0("debt",y)??sum(y))}})();
+    const off=com.filter(y=>Math.abs(get0("debt",y)-sum(y))>Math.max(0.06,Math.abs(sum(y))*0.01)),near2=!same&&com.length-off.length>=2&&!off.includes(com[com.length-1]);
+    return {useSum,same,near2,clash:com.length>0&&!same&&!near2,at:y=>useSum?(sum(y)??get0("debt",y)):(get0("debt",y)??sum(y))}})();
   // new shares: equity, preference shares and exercised options are lines of their own on the cash flow statement, so what came in is their sum.
   // One line read twice (once with its columns shifted) shares a number with itself and counts once
   const newSh=[];if(pick.shiss){const nz=c=>years.map(y=>Math.abs(c.vals[y]||0)).filter(x=>x>0),P=pick.shiss;[P,...(cand.shiss||[]).filter(c=>c!==P&&c.page===P.page&&c.unit===P.unit).sort((a,b)=>(b.g||0)-(a.g||0)||b.n-a.n)].forEach(c=>{if(!newSh.some(o=>o===c||nz(o).some(x=>nz(c).includes(x))||!nz(c).length))newSh.push(c)})}
@@ -5088,6 +5089,7 @@ function finalizeFin(cand){
   if(recon&&recon.cf&&recon.cf.ok)["cfo","cfi","cff"].forEach(k=>{if(pick[k])ver[k]={ok:true,why:"adds up: operating + investing + financing = net change in cash"}});
   {const sumOk=(a,b,t)=>pick[a]&&pick[b]&&pick[t]&&years.every(y=>{const x=pick[a].vals[y],z=pick[b].vals[y],w=pick[t].vals[y];return x==null||z==null||w==null||Math.abs(x/pick[a].unit+z/pick[b].unit-w/pick[t].unit)<=Math.max(0.06,Math.abs(w/pick[t].unit)*0.002)});
    if(pick.ltb&&pick.stb&&pick.debt&&sumOk("ltb","stb","debt"))ver.debt={ok:true,why:"adds up: non-current + current borrowings = total"};
+   else if(DB.near2)ver.debt={ok:true,why:`the balance sheet’s borrowings (p. ${(pick.stb||pick.ltb).page}) and the total on p. ${pick.debt.page} agree for the latest years`};
    else if(DB.clash&&!agr(pick.debt))ver.debt={ok:false,why:`the balance sheet’s borrowings (p. ${(pick.stb||pick.ltb).page}) and the total on p. ${pick.debt.page} differ; check them there`};}
   // a line from the same restated statement page whose totals were checked (cash flow identity for capex) counts as checked
   const cfPage=recon&&recon.cf&&recon.cf.ok&&pick.cfo?pick.cfo.page:null;

@@ -32,8 +32,10 @@ printed twice and, for a share that has listed, any page that still values it at
 results and price files in `samples/` have to be read as a visitor uploads them; a result filed after listing has to be marked on the
 RHP's own definition of EBITDA; layouts that were once misread are kept as small made-up tables (columns of change beside the years, a figure
 on a line of its own, brackets and numbering in a label; and what RHPs read for the first time brought up: a subsidiary's net worth beside the
-company's, the 20% that promoters lock in, the parts of an object, names and figures broken over several lines, and a table of the peers' KPIs
-that contradicts the company's own figures, which has to be left out); and no two functions may share a name:
+company's, the 20% that promoters lock in, the parts of an object, names and figures broken over several lines, a table of the peers' KPIs
+that contradicts the company's own figures, which has to be left out, and a table that moves from an opening to a closing balance, whose cash
+flows were once printed as borrowings); every numbered point of the report has to start on a page of its own, with space above the foot and no
+page nearly empty; and no two functions may share a name:
 
     python3 tests/check_facts.py FOLDER_WITH_RHP_PDFS [names]
 
@@ -45,7 +47,8 @@ after the first trading day must never count:
     python3 tests/check_saved.py FOLDER_WITH_RHP_PDFS
 
 `check_page.py` opens each of the 15 pages through the five main tabs, looks at the tabs on six screen widths, and opens a second RHP while the
-peers of the first are still loading, when nothing of the first may end up in the second:
+peers of the first are still loading, when nothing of the first may end up in the second. It also lays out a report of made-up points (a short one,
+one of a page and a half, one a few lines too long, a long table, a block taller than a page) and checks the pages:
 
     python3 tests/check_page.py FOLDER_WITH_RHP_PDFS
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-The tabs on a laptop and on a phone, and two documents opened one right after the other.
+The tabs on a laptop and on a phone, two documents opened one right after the other, and the pages of the report.
 
     python3 tests/check_page.py FOLDER_WITH_RHP_PDFS
 
@@ -78,6 +78,32 @@ def two(p):
     ok("the second document has its own peers and no others", n > 0 and first and not set(first) & set(want) and got[0] == want and all(x in want for x in got[1]), [n, first, want, got])
 
 
+# made-up sections: a short one, one of a page and a half, one a few lines too long, a long table, a block taller than a page
+PAGES = r"""(()=>{const foot='<div class="r-foot"><span>a</span><span>b</span><span>1 / 9</span></div>',sec=(n,h)=>`<div class="rp"><div class="r-top"><span class="r-mini"><b>Sample</b></span><span>IPO Note</span></div><div class="r-h"><span class="r-num">0${n}</span><div><span class="r-kick">k</span><h2>Point ${n}</h2></div></div>${h}${foot}</div><div class="html2pdf__page-break"></div>`;
+const tb=(n,k)=>`<table class="t2"><thead><tr><th>Item</th><th>FY26</th></tr></thead><tbody>${Array.from({length:n},(_,i)=>`<tr><td>${k}${i+1}</td><td>${i}</td></tr>`).join("")}</tbody></table>`,h3=t=>`<h3 class="mh">${t}</h3>`,note=t=>`<p class="small2">${t}</p>`,li=n=>Array.from({length:n},(_,i)=>`<li>Risk ${i+1}: ${"words of a risk that runs over the line ".repeat(3)}</li>`).join("");
+const root=document.createElement("div");root.className="report r2wrap";root.style.cssText="position:absolute;left:0;top:0;width:794px";document.body.appendChild(root);
+root.innerHTML='<div class="rep2">'+[sec(2,note("One line.")),sec(3,h3("A")+tb(14,"a")+note("n1")+h3("B")+tb(8,"b")+note("n2")+h3("C")+tb(9,"c")+note("n3")),sec(4,h3("W")+tb(21,"w")+h3("R")+`<ol class="rk2" data-min="5">${li(8)}</ol>`),sec(5,h3("L")+tb(70,"l")+note("end")),sec(6,'<div class="box2" style="height:1500px">tall</div>'),sec(7,note("Notes."))].join("")+"</div>";
+const n=paginateReport(root),out=[...root.querySelectorAll(".rep2>.rp")].map(p=>{const K=[...p.children].filter(c=>!c.matches(".r-top,.r-h,.r-foot,.wm,style")),b=Math.max(0,...K.map(c=>c.offsetTop+c.offsetHeight)),f=p.querySelector(".r-foot").offsetTop,rows=[...p.querySelectorAll("tbody td:first-child")].map(c=>c.textContent);return {no:[...p.querySelectorAll(".r-num")].map(x=>x.textContent).join("+"),b,f,h:K.filter(c=>c.matches("h3")).map(c=>c.textContent).join(""),last:K[K.length-1].tagName,rows,th:p.querySelectorAll("thead").length,li:p.querySelectorAll("li").length,no2:p.querySelector(".r-foot span:last-child").textContent}});
+root.remove();return JSON.stringify({n,out})})()"""
+
+
+def pages(p):
+    r = json.loads(p.ev(PAGES))
+    P, by = r["out"], {}
+    for x in P:
+        by.setdefault(x["no"], []).append(x)
+    ok("every numbered point starts on a page of its own", sorted(by) == ["02", "03", "04", "05", "06", "07"] and len(by["02"]) == 1, [x["no"] for x in P])
+    ok("space stays above the foot of every page, and no page ends with a heading", all(x["b"] <= x["f"] - 24 and x["last"] != "H3" for x in P), [[x["no"], x["b"], x["f"], x["last"]] for x in P])
+    a = by["03"]
+    ok("a point of a page and a half is shared out evenly, its tables whole and its headings with them",
+       len(a) == 2 and [x["h"] for x in a] in (["A", "BC"], ["AB", "C"]) and [q for x in a for q in x["rows"]] == [f"{k}{i}" for k, n in (("a", 14), ("b", 8), ("c", 9)) for i in range(1, n + 1)], [[x["h"], x["b"]] for x in a])
+    ok("a few lines too many: at most three risks go, never below five, and the point stays on one page", len(by["04"]) == 1 and 5 <= by["04"][0]["li"] <= 8, [[x["b"], x["li"]] for x in by["04"]])
+    a = by["05"]
+    ok("a long table goes on under its heading row, and no row is lost", len(a) >= 2 and all(x["th"] == 1 for x in a) and [q for x in a for q in x["rows"]] == [f"l{i}" for i in range(1, 71)], [[x["th"], len(x["rows"]), x["b"]] for x in a])
+    ok("a block taller than a page is printed smaller", len(by["06"]) == 1, [x["b"] for x in by["06"]])
+    ok("the pages are numbered", [x["no2"] for x in P] == [f"{i + 1} / {r['n']}" for i in range(r["n"])], [x["no2"] for x in P])
+
+
 def main():
     from playwright.sync_api import sync_playwright
     if len(sys.argv) != 2:
@@ -85,7 +111,7 @@ def main():
     pdfs = sys.argv[1]
     with served(pdfs) as url, sync_playwright() as pw:
         b = pw.chromium.launch()
-        for f in (tabs, two):
+        for f in (tabs, two, pages):
             p = Page(b.new_context(viewport={"width": 1366, "height": 800}), url, pdfs)
             f(p)
             ok(f"no error on the page ({f.__name__})", not p.errs, p.errs[:3])
