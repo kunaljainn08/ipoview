@@ -638,6 +638,25 @@ o Largest maker of sample cables in the west of India
 • Two integrated plants o One in Pune, one in Surat
 • Experienced promoters and management team
 Quantitative factors`],{basis:{start:1,end:1}});is("strengths without their sub-bullets",Q&&Q.list,["Leading maker of sample cables with a wide product range","Two integrated plants","Experienced promoters and management team"])}
+/* ---- the plans under "Our Strategies": headings over two lines, one that ends with a full stop, a sub-heading, and the end of the chapter ---- */
+{const T=`700 54:OUR STRATEGIES
+677 54:Capturing market opportunities in the growing sample industry and increasing our share in value added
+665.5 54:products by enhancing our capacities.
+642.5 54:In India, the sample industry has grown steadily, and demand for our products follows the demand of our end
+631 54:customers in the sectors that they serve.
+608 54:Increasing market share in our existing appliances business
+585 54:1. Home appliances
+562 54:We have added three products in this category in the last two years, and we intend to add more of them in the
+550.5 54:next years, as our customers ask for them.
+527.5 54:Product-led growth
+504.5 54:The table below sets forth the products that we have introduced in the last three years, and the revenue that
+493 54:each of them has brought.
+470 54:Focus on deleveraging
+447 54:We intend to repay certain borrowings out of the proceeds of the Offer, which will reduce our finance costs.
+424 54:DESCRIPTION OF OUR BUSINESS
+401 54:Expanding dealer network
+378 54:We sell our products through a network of dealers across fourteen states, and through our own website as well.`;
+ const G=[pg(T)],H=stratHeads(G,{business:{start:1,end:1}});is("plans, each with its whole heading",H&&H.list.map(h=>h.t),["Capturing market opportunities in the growing sample industry and increasing our share in value added products by enhancing our capacities","Increasing market share in our existing appliances business","Focus on deleveraging"])}
 is("a KPI's unit, one word for each",[kpiShow({name:"Net Debt to Equity",unit:"Ratio",vals:{FY25:"1.41x",FY26:"-1.44x"}},["FY25","FY26"]),kpiShow({name:"Net Working Capital Days",unit:"Days",vals:{FY25:"27",FY26:"48"}},["FY25","FY26"])].map(k=>[k.n,k.u,...k.c]),[["Net Debt to Equity","times","1.41","−1.44"],["Net Working Capital Days","Days","27","48"]]);
 is("customers counted in millions are no rupees",[["Total Customer Base",true],["Revenue per customer",false],["Capital employed per user",false]].map(([n])=>KCOUNT.test(n)&&!KMONEY.test(n)),[true,false,false]);
 }finally{[W.peers,W.years,D,W.kpis,W.company]=keep}
