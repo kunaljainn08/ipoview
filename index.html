@@ -5088,7 +5088,7 @@ function finalizeFin(cand){
   if(recon&&recon.cf&&recon.cf.ok)["cfo","cfi","cff"].forEach(k=>{if(pick[k])ver[k]={ok:true,why:"adds up: operating + investing + financing = net change in cash"}});
   {const sumOk=(a,b,t)=>pick[a]&&pick[b]&&pick[t]&&years.every(y=>{const x=pick[a].vals[y],z=pick[b].vals[y],w=pick[t].vals[y];return x==null||z==null||w==null||Math.abs(x/pick[a].unit+z/pick[b].unit-w/pick[t].unit)<=Math.max(0.06,Math.abs(w/pick[t].unit)*0.002)});
    if(pick.ltb&&pick.stb&&pick.debt&&sumOk("ltb","stb","debt"))ver.debt={ok:true,why:"adds up: non-current + current borrowings = total"};
-   else if(DB.clash)ver.debt={ok:false,why:`the balance sheet’s borrowings (p. ${(pick.stb||pick.ltb).page}) and the total on p. ${pick.debt.page} differ; check them there`};}
+   else if(DB.clash&&!agr(pick.debt))ver.debt={ok:false,why:`the balance sheet’s borrowings (p. ${(pick.stb||pick.ltb).page}) and the total on p. ${pick.debt.page} differ; check them there`};}
   // a line from the same restated statement page whose totals were checked (cash flow identity for capex) counts as checked
   const cfPage=recon&&recon.cf&&recon.cf.ok&&pick.cfo?pick.cfo.page:null;
   if(pick.capex&&!ver.capex&&pick.capex.st===1&&cfPage&&[pick.cfo,pick.cfi,pick.cff].some(c=>c&&c.page===pick.capex.page))ver.capex={ok:true,why:`on the restated cash flow statement (p. ${pick.capex.page}), whose totals add up`};
@@ -5996,6 +5996,10 @@ function extractKPIs(grid,pages,sec,F,peers){
     const by={};anchors.forEach(a=>(by[a.b]=by[a.b]||[]).push(mine(a)));Object.entries(by).forEach(([b,L])=>{const k=L.filter(x=>x!=null);if(k.length&&k.every(x=>!x))off.add(+b);else if(k.some(Boolean))off.delete(+b)});
     for(let i=series.length-1;i>=0;i--){if(off.has(series[i].b))series.splice(i,1);else delete series[i].b}}
   kpiMend(series,grid);for(let i=series.length-1;i>=0;i--)if(KPIJ.test(String(series[i].name).trim()))series.splice(i,1);
+  // the comparison with peers repeats the company's KPIs, with fewer years or with figures cut by a narrow column ("6,147.6" for 6,147.69): same name, same figures, one row
+  {const W1=n=>String(n).toLowerCase().replace(/\([^)]*\)/g," ").replace(/[^a-z ]+/g," ").trim().split(/\s+/).filter(x=>!/^(?:the|of|from|to|and|in|no|number)$/.test(x)),q=s=>String(s||"").replace(/[\s,%]/g,"");
+   const same=(a,b)=>{const Y=Object.keys(a.vals).filter(y=>/\d/.test(q(a.vals[y])));if(Y.length<2||!Y.every(y=>{const x=q(a.vals[y]),z=q(b.vals[y]);return z&&(x===z||/\.\d*$/.test(x)&&z.startsWith(x))}))return false;const A=W1(a.name),B=W1(b.name),n=A.filter(x=>B.includes(x)).length;return n>0&&n>=Math.min(A.length,B.length)*0.6};
+   for(let i=series.length-1;i>0;i--)if(series.some((b,j)=>j<i&&b.page<=series[i].page&&same(series[i],b)))series.splice(i,1)}
   const yrs=[...new Set(series.flatMap(r=>Object.keys(r.vals)))].sort();
   // newest full-year peer table
   peerTabs=peerTabs.filter(t=>t.rows.length>=2);peerTabs.sort((a,b)=>((b.yr%1===0?b.yr:0)-(a.yr%1===0?a.yr:0))||((b.yr||0)-(a.yr||0)));
@@ -6010,7 +6014,7 @@ function extractGroupedPeerKpis(grid,pages,sec,F,peers){
   const pk=n=>pkey(String(n||"").replace(/\((?:Standalone|Consolidated)\)/gi,""));
   const ids=[{id:"own",k:pk(F.name.v||"")},...peers.map((p2,i)=>({id:i,k:pk(p2.name)}))].filter(x=>x.k&&x.k.length>=4);
   const who=t=>{const k=pk(t);if(!k||k.length<4)return null;const x=ids.find(c=>k.startsWith(c.k.slice(0,7))||c.k.startsWith(k.slice(0,7)));return x?x.id:null};
-  const mid=c=>(c.x0+c.x1)/2;const rows={},miss=[];let yrMax=0,pg=null,n=0;const CUT=/^\(?\d[\d,]*\.$/;
+  const mid=c=>(c.x0+c.x1)/2;const rows={},miss=[],eaten=new Set();let yrMax=0,pg=null,n=0;const CUT=/^\(?\d[\d,]*\.$/;
   for(let p=s.start;p<=end;p++){const R=(grid[p-1]||[]).map(r=>r.cells.some(c=>CUT.test(c.s))?{...r,cells:r.cells.map(c=>CUT.test(c.s)?{...c,s:c.s+"0",cut:1}:c)}:r);let T=null;
     for(let i=0;i<R.length;i++){const row=R[i];const txt=row.cells.map(c=>c.s).join(" ");
       // a block header: two or more company names on one line, the periods on the lines below
@@ -6026,16 +6030,18 @@ function extractGroupedPeerKpis(grid,pages,sec,F,peers){
           let best=null,by=0;fis.forEach(c=>{let y=+((c.s.match(/20\d{2}/)||[])[0]||0);if(!y){const u=yrs.find(z=>z!==c&&z.x0<=mid(c)+12&&z.x1>=mid(c)-12&&!/three|six|nine|months|june|september|december/i.test(z.s));if(u)y=+(u.s.match(/20\d{2}/)||[])[0]}if(y>by){by=y;best=c}});
           if(!best&&fis.length){best=fis.sort((a,b)=>a.x0-b.x0)[0]}b.x=best?mid(best):null;b.y=by;if(by>yrMax)yrMax=by});
         T=blocks.filter(b=>b.id!=null&&b.x!=null).length>=2?blocks:null;continue}
-      if(!T)continue;if(/^(?:Source|Notes?)\b/i.test(txt.trim()))T=null;if(!T)continue;
+      if(!T||eaten.has(row))continue;if(/^(?:Source|Notes?)\b/i.test(txt.trim()))T=null;if(!T)continue;
       const nc=numCells(row).filter(c=>!/^(?:19|20)\d{2}$/.test(c.s));if(nc.length<2)continue;
       const lc=row.cells.filter(c=>c.x1<=nc[0].x0+2&&!nc.includes(c));if(!lc.length)continue;
       let name=lc.map(c=>c.s).join(" ");const fs=row.fs||9;
       // narrow columns break a figure over two lines ("1,34,61" / "4.73"), and a figure can stand alone a little lower than its row
       const nv=nc.map(c=>({...c,s:c.cut?c.s.slice(0,-1):c.s})),okN=s=>/^\(?-?(?:\d{1,3}(?:,\d{2,3})*,\d{3}|\d{1,3})(?:\.\d{1,2})?\)?%?$/.test(s),bare=r2=>!r2.cells.some(c=>c.x1<nc[0].x0-4&&!/^[(\[]?[\da-z*#]{1,3}[)\]]?$/i.test(c.s.trim()));
-      for(let k=i+1;k<=Math.min(R.length-1,i+3)&&row.y-R[k].y<=fs*2.1;k++){if(!bare(R[k])){if(numCells(R[k]).length>=2)break;continue}R[k].cells.forEach(c=>{const s=c.s.trim();if(!/^\.?[\d,]*\.?\d*%?\)?$/.test(s)||!s||c.x1<nc[0].x0-4)return;const m=nv.find(o=>Math.abs(mid(o)-mid(c))<=9||Math.abs(o.x1-c.x1)<=6);
+      const ends=r2=>{const t=r2.cells.filter(c=>c.x1<nc[0].x0-4).map(c=>c.s).join(" ").trim(),q=numCells(r2);return /^(?:[a-z(&]|Employed\b|Operations?\b|Margin\b|Ratio\b|Worth\b|Equity\b|Tax\b)/.test(t)&&q.length>1&&q.every(c=>{const m=nv.find(o=>Math.abs(mid(o)-mid(c))<=9||Math.abs(o.x1-c.x1)<=6);return !!m&&/^\d{1,2}$/.test(c.s.trim())&&/\.\d?$/.test(m.s)})};
+      const goesOn=R.slice(i+1,i+2).filter(r2=>row.y-r2.y<=fs*2.1&&ends(r2))[0]||null;if(goesOn)eaten.add(goesOn);
+      for(let k=i+1;k<=Math.min(R.length-1,i+3)&&row.y-R[k].y<=fs*2.1;k++){if(!bare(R[k])&&R[k]!==goesOn){if(numCells(R[k]).length>=2)break;continue}R[k].cells.forEach(c=>{const s=c.s.trim();if(!/^\.?[\d,]*\.?\d*%?\)?$/.test(s)||!s||c.x1<nc[0].x0-4)return;const m=nv.find(o=>Math.abs(mid(o)-mid(c))<=9||Math.abs(o.x1-c.x1)<=6);
           if(m){const j=m.s+s;if(okN(j)&&(!okN(m.s)||/^[.%]/.test(s)||/\.\d?$/.test(m.s)))m.s=j}else if(okN(s)&&/\d/.test(s)&&!nv.some(o=>Math.abs(mid(o)-mid(c))<16))nv.push({...c,s})})}
       // the label wrapped onto the next line or two ("Revenue from" / "Operations (1)(a)"), past footnote marks and past the rest of broken figures
-      for(let k=i+1,y0=row.y;k<=Math.min(R.length-1,i+3);k++){const r2=R[k];if(y0-r2.y>fs*2.1)break;const pieces=numCells(r2).filter(c=>!/^\(?\d{1,2}\)?$|^\*$/.test(c.s));if(pieces.length&&!bare(r2))break;const t=r2.cells.filter(c=>c.x1<nc[0].x0-4).map(c=>c.s).join(" ").trim();if(!t||/^(?:\s*(?:\(\s*[\da-z]{1,3}\s*\)|[\d*#]{1,3}))+\s*$/i.test(t))continue;if(t.length<40&&!/^(Notes?|Source|\*|Particulars|Unit)\b/i.test(t)&&!r2.cells.some(c=>who(c.s)!=null))name+=" "+t;break}
+      for(let k=i+1,y0=row.y;k<=Math.min(R.length-1,i+3);k++){const r2=R[k];if(y0-r2.y>fs*2.1)break;const pieces=numCells(r2).filter(c=>!/^\(?\d{1,2}\)?$|^\*$/.test(c.s));if(r2!==goesOn&&!bare(r2)&&(pieces.length||numCells(r2).length>2))break;const t=r2.cells.filter(c=>c.x1<nc[0].x0-4).map(c=>c.s).join(" ").trim();if(!t||/^(?:\s*(?:\(\s*[\da-z]{1,3}\s*\)|[\d*#]{1,3}))+\s*$/i.test(t))continue;if(t.length<40&&!/^(Notes?|Source|\*|Particulars|Unit)\b/i.test(t)&&!r2.cells.some(c=>who(c.s)!=null))name+=" "+t;break}
       let unit="";name=name.replace(/(?:₹|\bRs\b\.?|\bINR\b)\s*(?:in\s*)?(million|crore|lakh|billion)?/gi,(m,u)=>{unit="₹ "+(u||"million").toLowerCase();return " "}).replace(/\b(million|crore|lakh|billion)\b/gi,(m,u)=>{unit="₹ "+u.toLowerCase();return " "});
       if(/(?:^|\s)%(?=\s|$)/.test(name)){unit=unit||"%";name=name.replace(/(?:^|\s)%(?=\s|$)/g," ")}
       // a "GAAP / Non-GAAP / Operational" column and unit words (Times, Days, Count) sit between the label and the figures
@@ -6161,7 +6167,8 @@ function kpiGeo(grid,pages,sec,F,peers){
     const OKF=/^\(?-?(?:\d{1,3}(?:,\d{2,3})*,\d{3}|\d{1,3}|\d{4,}(?=\.))(?:\.\d{1,2})?\)?%?$/,lt=r=>r.cells.filter(c=>c.x1<C[0].x0-4&&/[A-Za-z]{2}/.test(c.s)&&!UN.test(c.s.trim())).map(c=>c.s).join(" ").trim();
     for(let q=1;q<D.length;q++){const A=V[D[q-1]],Bq=V[D[q]];if(A.y-Bq.y>2.2*A.fs)continue;const ca=vals(A).map(c=>({c,j:col(c)})),cb=vals(Bq).map(c=>({c,j:col(c)})),J=cb.map(x=>{const o=ca.find(z=>z.j===x.j&&z.j>=0);return o?[o.c.s.trim(),x.c.s.trim()]:null}).filter(Boolean),la=lt(A),lb=lt(Bq);
       const fit=J.filter(([a1,b1])=>OKF.test((a1+b1).replace(/\s/g,""))&&(!OKF.test(a1)||/^[.%]/.test(b1)||/\.\d?$/.test(a1)));
-      if(!lb&&J.length&&fit.length>=J.length*0.6||!J.length&&A.y-Bq.y<=1.7*A.fs&&(!la||!lb||/^(?:[a-z(&]|Employed\b|Operations?\b|Margin\b|Ratio\b|Worth\b|Equity\b|Tax\b)/.test(lb)||/\b(?:on|of|from|to|and|capital|for|the)$/i.test(la))){A.cells=A.cells.concat(Bq.cells.map(c=>({...c})));Bq.cells=[];dat[D[q]]=null;D.splice(q,1);q--}}
+      const goesOn=/^(?:[a-z(&]|Employed\b|Operations?\b|Margin\b|Ratio\b|Worth\b|Equity\b|Tax\b)/.test(lb)&&J.length>1&&fit.length===J.length&&J.every(([a1,b1])=>/\.\d?$/.test(a1)&&/^\d{1,2}$/.test(b1));
+      if((!lb||goesOn)&&J.length&&fit.length>=J.length*0.6||!J.length&&A.y-Bq.y<=1.7*A.fs&&(!la||!lb||/^(?:[a-z(&]|Employed\b|Operations?\b|Margin\b|Ratio\b|Worth\b|Equity\b|Tax\b)/.test(lb)||/\b(?:on|of|from|to|and|capital|for|the)$/i.test(la))){A.cells=A.cells.concat(Bq.cells.map(c=>({...c})));Bq.cells=[];dat[D[q]]=null;D.splice(q,1);q--}}
     D.forEach(k=>vals(V[k]).forEach(c=>{const j=col(c);if(j>=0){C[j].x0=Math.min(C[j].x0,c.x0);C[j].x1=Math.max(C[j].x1,c.x1)}}));
     const L0=C[0].x0,K=C.length,B=C.map((c,j)=>[j?(C[j-1].x1+c.x0)/2:c.x0-30,j<K-1?(c.x1+C[j+1].x0)/2:c.x1+40]);
     // the heading, cell by cell, over the columns it covers
