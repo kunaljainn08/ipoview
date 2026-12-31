@@ -3813,7 +3813,9 @@ function oneTimeHTML(rep){const O=D&&D.one;if(!O||!O.rows.length)return "";const
   return `<ul class="${rep?"onel":"onel2"}">${R.slice(0,4).map((o,i)=>`<li><b>${esc(o.lab)}: ${o.sure?(o.e>0?"one-time gain of ":"one-time charge of "):"one-time items of "}${cr(Math.abs(o.e))}.</b> ${fin(o.pbe)&&fin(o.pbt)?`Profit before tax was ${o.pbt<0?"a loss of "+cr(-o.pbt):cr(o.pbt)} with it and ${o.pbe<0?"a loss of "+cr(-o.pbe):cr(o.pbe)} without it. `:""}${(()=>{const e=onceIn(o.lab);if(!e||isLender())return "";const P=D.part||{},y=W.years.find(z=>z.label===o.lab),c=y?null:P.lab===o.lab?P.cur:P.prev,rev=y?v(y,"rev"):c&&c.rev,eb=y?v(y,"ebitda"):c&&c.ebitda;return rev>0&&fin(eb)&&Math.abs(e)/rev>=0.005?`The RHP’s EBITDA has it inside: a margin of ${pm(eb/rev,1)} with it, ${pm((eb-e)/rev,1)} without. `:""})()}${o.why&&R.slice(0,i).some(q=>q.why===o.why)?"":o.why?`<span class="rq">“${esc(o.why)}”</span> `:o.what?`<span class="rq">${esc(o.what.join("; "))}.</span> `:""}${rep?lk("p. "+(o.page||O.page),o.page||O.page):pgBtn(o.page||O.page)}</li>`).join("")}</ul>`}
 // the figures the RHP gives period by period: customers, suppliers, exports, capacity
 const perTitle=()=>{const P=D&&D.per||{};const c=P.cust1||P.cust5||P.cust10||P.supp10;return c&&P.util?"Who It Depends On, and How Full It Is":c?"Who It Depends On":P.util?"How Full Its Plants Are":"Sales Abroad"};
-function perTable(rep){const P=D&&D.per;if(!P||!["cust1","cust5","cust10","supp10","util"].some(k=>P[k])&&!(P.exp&&Object.values(P.exp.vals).some(x=>x>=10)))return "";const lab=[["cust1","Largest customer, % of sales"],["cust5","Top 5 customers, % of sales"],["cust10","Top 10 customers, % of sales"],["supp10","Top 10 suppliers, % of purchases"],["exp","Exports, % of sales"],["util","Capacity in use, %"]].filter(([k])=>P[k]);if(!lab.length)return "";
+const suppOf=k=>{const t=String(((D&&D.per||{})[k]||{}).text||""),m=t.match(/%[^%]{0,60}?\bof\s+(?:(?:our|the|its|company[’']s|total|overall|aggregate|consolidated|restated|standalone)\s+)*(expen(?:ses|diture)|cost\s+of\s+goods\s+sold|cogs|(?:raw\s+)?materials?\s+(?:cost|consumed)|cost\s+of\s+(?:raw\s+)?materials?|sales|turnover|revenue|purchases?)\b/i),w=m?m[1].toLowerCase():"";
+  return /expen/.test(w)?"total expenses":/goods sold|cogs/.test(w)?"cost of goods sold":/material/.test(w)?"material costs":/sales|turnover|revenue/.test(w)?"sales":"purchases"};
+function perTable(rep){const P=D&&D.per;if(!P||!["cust1","cust5","cust10","supp10","util"].some(k=>P[k])&&!(P.exp&&Object.values(P.exp.vals).some(x=>x>=10)))return "";const lab=[["cust1","Largest customer, % of sales"],["cust5","Top 5 customers, % of sales"],["cust10","Top 10 customers, % of sales"],["supp10","Top 10 suppliers, % of "+suppOf("supp10")],["exp","Exports, % of sales"],["util","Capacity in use, %"]].filter(([k])=>P[k]);if(!lab.length)return "";
   const cols=[];lab.forEach(([k])=>Object.keys(P[k].vals).forEach(l=>{if(!cols.includes(l))cols.push(l)}));const key=l=>{const m=l.match(/^(FY|Q1|H1|(\d+)M)\s*(?:FY)?(\d{2})$/);const y=m?+m[3]:0;return y*100+(l.startsWith("FY")?99:m&&m[1]==="Q1"?3:m&&m[1]==="H1"?6:m&&m[2]?+m[2]:50)};cols.sort((a,b)=>key(a)-key(b));
   const u=P.util;const raw=u&&u.part.find(l=>u.scale&&u.scale[l]&&u.scale[l].adj===false);
   return `<table class="${rep?"t2 ":"tb "}lat"><thead><tr><th>From the RHP</th>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${lab.map(([k,l])=>`<tr><td>${l} ${rep?`<span class="pgr">${lk("p. "+P[k].page,P[k].page)}</span>`:pgBtn(P[k].page)}</td>${cols.map(c=>`<td>${fin(P[k].vals[c])?nf(P[k].vals[c],1)+(k==="util"&&raw===c?"*":""):"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>${raw?`<p class="${rep?"small2":"note"}">* ${esc(raw)} output measured against a full year’s capacity: about ${nf(u.scale[raw].yr,0)}% at a yearly pace.</p>`:""}`}
@@ -4640,7 +4642,7 @@ const FROWS=[
   ["capex",/^(?:(?:Purchase|Acquisition|Payments?\s+(?:for|towards)\s+(?:the\s+)?(?:purchase|acquisition))\s+of|(?:Payments?|(?:Capital\s+)?Expenditure)\s+(?:for|towards|on)(?:\s+(?:purchase|acquisition)\s+of)?)\s+(?:property,?\s*plant\s*(?:and|&)\s*equipment|PPE|fixed assets|tangible assets)/i],
   ["cash",/^[-–•]?\s*Cash\s+(?:and|&)\s+(?:[Cc]ash\s+[Ee]quivalents?|[Bb]ank\s+[Bb]alances?)\b(?!.{0,14}\b(?:at|for the|in the|comprise|includ|pursuant|beginning|end of|of subsidiar|derecogni))/],
   ["div",/^(?:Dividends?\s+(?:to\s+(?:equity\s+)?shareholders\s+)?(?:paid|distributed)|Dividends?\s+paid\s+(?:on|to)\s+equity|Payment\s+of\s+dividends?|Interim\s+dividend\s+paid)\b/i],
-  ["shiss",/^Proceeds\s+from\s+(?:the\s+)?(?:fresh\s+)?(?:issue|allotment)\s+of\s+(?:equity\s+)?(?:share(?:s|\s+capital)?|equity)\b/i],
+  ["shiss",/^Proceeds\s+from\s+(?:the\s+)?(?:(?:fresh|rights?|preferential|private|further)\s+)*(?:issue|issuance|allotment|placement)\s+of\s+(?:(?:fully[- ]paid(?:[- ]up)?|partly[- ]paid(?:[- ]up)?|compulsor(?:y|ily)|convertible|cumulative|participating|equity|preference)\s+)*(?:shares?(?:\s+capital)?|equity|CC?CPS)\b|^Proceeds\s+from\s+(?:the\s+)?exercise\s+of\s+(?:employee\s+)?(?:(?:stock|share)\s+)?options?\b/i],
   ["rec",/^Trade receivables\b/i],
   // work done but not yet billed: "Unbilled revenue", "Contract assets". Engineering, EPC and IT companies carry much of their sales here, outside trade receivables
   ["unb",/^(?:Other\s+Current\s+Financial\s+Assets?\s*[-–:]\s*|Contract\s+assets?\s*[-–:(]\s*)?Unbilled\s+revenues?\b(?!.{0,40}(?:\bfor\s+FY|%|age?ing|days|period))|^Contract\s+assets?\b(?!\s*(?:and|&|in|\/|as\s+a|days)\b)/i],
@@ -5051,11 +5053,14 @@ function finalizeFin(cand){
     const same=com.length>0&&com.every(y=>Math.abs(get0("debt",y)-sum(y))<=Math.max(0.06,Math.abs(sum(y))*0.01)),bs=!!(pick.ltb&&pick.stb&&pick.ltb.st===1&&pick.stb.st===1);
     const useSum=!!S&&(!P||P.st!==1&&bs&&(same||!com.length||!(P.ag>=1&&!(pick.ltb.ag>=1||pick.stb.ag>=1))));
     return {useSum,same,clash:com.length>0&&!same,at:y=>useSum?(sum(y)??get0("debt",y)):(get0("debt",y)??sum(y))}})();
+  // new shares: equity, preference shares and exercised options are lines of their own on the cash flow statement, so what came in is their sum.
+  // One line read twice (once with its columns shifted) shares a number with itself and counts once
+  const newSh=[];if(pick.shiss){const nz=c=>years.map(y=>Math.abs(c.vals[y]||0)).filter(x=>x>0),P=pick.shiss;[P,...(cand.shiss||[]).filter(c=>c!==P&&c.page===P.page&&c.unit===P.unit).sort((a,b)=>(b.g||0)-(a.g||0)||b.n-a.n)].forEach(c=>{if(!newSh.some(o=>o===c||nz(o).some(x=>nz(c).includes(x))||!nz(c).length))newSh.push(c)})}
   let exciseNet=false;const rows=years.map(y=>{const r={label:"FY"+String(y).slice(2)};["rev","ebitda","dep","fin","pat","nw","debt","cash","cfo","cfi","cff","capex","rec"].forEach(k=>r[k]=get(k,y));{const pb=get("pbt",y);if(pb!=null)r.pbt=pb}
     // working capital: inventories and trade payables (the payables line, or its two parts: MSME + other creditors)
     {const iv=get("invb",y);if(iv!=null)r.invb=iv;let py=get("pay",y);const a=get("payA",y),b=get("payB",y);if(a!=null&&b!=null&&(py==null||pick.payA.st===1&&pick.payB.st===1&&pick.pay.st!==1||Math.abs(py-(a+b))>Math.max(0.05,(a+b)*0.01)&&(pick.payA.st===1||!pick.pay.st))){py=sum2("payA","payB",y);payParts=true}if(py!=null)r.pay=py}
     {const ub=get("unb",y);if(ub!=null)r.unb=ub}
-    {const sh=get("shiss",y);if(sh!=null)r.shiss=sh;const dv=get("div",y);if(dv!=null&&dv!==0)r.div=Math.abs(dv)}
+    {const L=newSh.map(c=>c.vals[y]).filter(x=>x!=null);if(L.length)r.shiss=Math.round(L.reduce((t,x)=>t+x,0)/pick.shiss.unit*100+1e-6)/100;const dv=get("div",y);if(dv!=null&&dv!==0)r.div=Math.abs(dv)}
     // a total equity that stands once, outside the statements (a reconciliation, a note), gives way to the balance sheet's own two lines
     {const teOk=pick.te&&(pick.te.st===1||pick.te.ag>=1),bs2=get("eq",y)!=null&&get("oe",y)!=null;
      if(r.nw==null&&get("te",y)!=null&&(teOk||!bs2))r.nw=get("te",y);
@@ -5447,9 +5452,11 @@ function periodFacts(pages,sec,FIN,PART){const flat=pages.map(t=>String(t||"").r
   const N10="(?:10|ten)(?:\\s*\\(\\s*(?:10|ten)\\s*\\))?",N5="(?:5|five)(?:\\s*\\(\\s*(?:5|five)\\s*\\))?";
   const CU=n=>new RegExp("\\b(?:top|largest)\\s+"+n+"\\s+(?!suppliers?|vendors?)(?:[a-z]+\\s+){0,2}?customers?\\b","i"),CR=n=>new RegExp("^\\W*(?:revenue\\s+from\\s+(?:our\\s+)?)?(?:top|largest)\\s+"+n+"\\s*(?:largest\\s+)?customers?\\b","i");
   const SU=n=>new RegExp("\\b(?:top|largest)\\s+"+n+"\\s+(?:[a-z]+\\s+){0,4}?(?:suppliers?|vendors?)\\b","i"),SR=n=>new RegExp("^\\W*(?:top|largest)\\s+"+n+"\\s*(?:[a-z]+\\s+){0,3}?(?:suppliers?|vendors?)\\b","i");
-  get("cust10",CU(N10),CR(N10),{top:1});get("cust5",CU(N5),CR(N5),{top:1});
+  // "foreign suppliers among our top ten suppliers": a part of the group is not the group
+  const PART1=/\b(?:foreign|overseas|domestic|indian|related|unrelated|import(?:ed)?|international|repeat|new)\s+(?:suppliers?|vendors?|customers?|clients?|part(?:y|ies))\s+(?:(?:who|which|that)\s+(?:are|were)\s+)?(?:among(?:st)?|out\s+of|within|in|from|forming\s+part\s+of)\s+(?:our\s+|the\s+)?(?:top|largest)\b/i;
+  get("cust10",CU(N10),CR(N10),{top:1,not:PART1});get("cust5",CU(N5),CR(N5),{top:1,not:PART1});
   get("cust1",/\b(?:(?:single\s+)?largest\s+customer|top\s+(?:1|one)\s+customer)\b/i,/^\W*(?:revenue\s+from\s+(?:our\s+)?)?(?:(?:single\s+)?largest\s+customer|top\s+(?:1|one)\s+customer)\b/i,{top:1});
-  get("supp10",SU(N10),SR(N10),{top:1});get("supp5",SU(N5),SR(N5),{top:1});
+  get("supp10",SU(N10),SR(N10),{top:1,not:PART1});get("supp5",SU(N5),SR(N5),{top:1,not:PART1});
   get("exp",/\b(?:revenue|sales|turnover)\b[^.;%]{0,80}\b(?:exports?|outside\s+(?:of\s+)?India|overseas|international\s+(?:markets?|sales|customers))\b|\bexports?\s+(?:sales|revenues?|accounted|contributed|constituted|represented)\b/i,/^\W*(?:(?:revenue|sales)\s+from\s+)?(?:exports?(?:\s+(?:sales|revenue|market))?|outside\s+(?:of\s+)?India|overseas|international)\s*(?:\(?\s*(?:in|as\s+a)?\s*%[^)]*\)?)?\W*$/i,{not:/competit|industry|market size|peers?|import/i,own:1});
   // capacity use: the table's own total line first (its capacity and production are checked), then a sentence
   const nPart=PART?(PART.hasPrev?2:1):0;let U=null;
@@ -6624,7 +6631,11 @@ function noteClash(){const t=String(W.view&&W.view.thesis||"");if(!t.trim())retu
 // the company's own KPI table against the statements: revenue, profit and net worth are printed in both places
 function kpiClash(){const K=D&&D.kpi,out=[];if(!K||!K.rows)return out;const M=[["rev",/^(?:total\s+)?revenue(?:\s+from\s+operations?)?$/i,"Revenue"],["pat",/^(?:PAT|(?:restated\s+)?(?:net\s+)?profit\s+(?:after\s+tax|for\s+the\s+(?:years?|periods?)\b.*))$/i,"Profit after tax"],["nw",/^net\s*worth$/i,"Net worth"]];
   M.forEach(([k,re,l])=>{const r=K.rows.find(x=>re.test(String(x.name).replace(/\s*[(*].*$/,"").trim())&&crFactor(x.unit)!=null);if(!r)return;const f=crFactor(r.unit);const bad=(W.years||[]).filter(y=>{const x=cval(String((r.vals||{})[y.label]||"")),z=k==="rev"&&fin(num(y.revG))?num(y.revG):num(y[k]);return fin(x)&&fin(z)&&![num(y[k]),z].some(q=>Math.abs(x*f-q)<=Math.max(0.05,Math.abs(q)*0.01))});
-    if(bad.length){const y=bad[bad.length-1];out.push({k,t:`${l} ${y.label}: the ${docT()}’s KPI table says ${cr(cval(String(r.vals[y.label]))*f)}, the report ${cr(num(y[k]))}`,p:r.page})}});return out}
+    if(bad.length){const y=bad[bad.length-1];out.push({k,t:`${l} ${y.label}: the ${docT()}’s KPI table says ${cr(cval(String(r.vals[y.label]))*f)}, the report ${cr(num(y[k]))}`,p:r.page})}});
+  // net debt is borrowings (and leases) less cash: borrowings that nothing else confirms can't be far below it
+  {const s2=verState("debt"),r=s2&&s2.s==="ok"?null:K.rows.find(x=>/^net\s+(?:debt|borrowings?)$/i.test(String(x.name).replace(/\s*[(*].*$/,"").trim())&&crFactor(x.unit)!=null),y=(W.years||[]).slice(-1)[0];
+   if(r&&y){const x=cval(String((r.vals||{})[y.label]||"")),n=fin(x)?x*crFactor(r.unit):null,d=num(y.debt);if(fin(n)&&n>1&&fin(d)&&d<n*0.8)out.push({k:"debt",t:`Total borrowings ${y.label}: the report has ${d<0?"−":""}${cr(Math.abs(d))}, but the ${docT()}’s own net debt, after taking off cash, is ${cr(n)}`,p:r.page})}}
+  return out}
 function mustFix(){const out=[];if(!D)return out;const add=(t,p,act,actT)=>out.push({t,p:p||null,must:true,act,actT});const F=D.F||{},S=D.shares,O=W.offer,man=k=>!!(W.src&&W.src[k]==="manual");const P=num(O.price),sh=num(O.shares),fr=num(O.fresh);
   if(!(F.name&&F.name.v)&&(!W.company||W.company===String(D.file||"").replace(/\.pdf$/i,"")))add("The company’s name couldn’t be read from the cover, so the report carries the file’s name: type it in the Workbench",1);
   // the number of shares: every valuation figure rests on it
@@ -6645,6 +6656,9 @@ function mustFix(){const out=[];if(!D)return out;const add=(t,p,act,actT)=>out.p
   {const B=W.anchor;if(B&&B.rows&&B.rows.length&&!ancOut()){const tot=B.rows.reduce((t,r)=>t+(num(r.amt)||0),0),q=qibCr(),bp=num(B.price);if(fin(bp)&&fin(P)&&Math.abs(bp-P)>P*0.005)add(`The anchor letter’s price is ₹${nf(bp,pd1(bp))}; the report uses ₹${nf(P,pd1(P))}`,null,"ancGo","Open the anchor book");
     if(fin(q)&&q>0&&tot>q*0.6*1.05)add(`The anchor book comes to ${cr(tot)}; anchor investors can get at most 60% of the institutional part, about ${cr(q*0.6)}`,null,"ancGo","Open the anchor book")}}
   kpiClash().forEach(c=>add(c.t,c.p));
+  // balances that are never below zero, read or typed
+  [["debt","Total borrowings"],["cash","Cash and bank balances"],["rec","Trade receivables"],["invb","Inventories"],["pay","Trade payables"],["dep","Depreciation"]].forEach(([k,l])=>{const Y=W.years||[],i=Y.map(y=>fin(num(y[k]))&&num(y[k])<0).lastIndexOf(true);
+    if(i>=0)add(`${l} in ${Y[i].label} can’t be −${cr(Math.abs(num(Y[i][k])))}: this is never below zero. Correct it in the Workbench from the ${docT()}`,finPg(i,k)||D.fin&&D.fin.src&&D.fin.src[k])});
   {const z=D.fin&&D.fin.pbtOut,o=D.fin&&D.fin.ebOdd;if(z)add(`Profit before tax couldn’t be settled: the line found, with finance costs and depreciation, is ${nf(z.gap*100,0)}% away from the ${docT()}’s own EBITDA. It and the one-time items are left out of the report`,z.page);
    if(o)add(`The ${docT()}’s EBITDA is ${nf(o.gap*100,0)}% away from the profit before tax, finance costs and depreciation on its own statement (p. ${o.by}): check how it defines EBITDA before you rely on EV/EBITDA and the margin`,o.page)}
   // the peers an RHP names are listed companies: a name that no exchange knows was misread, or is spelled another way
@@ -6726,6 +6740,7 @@ const kpiUnit=u=>crFactor(u)!=null?"₹ cr":String(u||"").replace(/^days\s+(?:of
 const KUNIT="k?HL|KL|KLPD|ML|MLD|MTPA|TPA|TPD|MT|kVA|MVA|k?Wh|MWh|GWh|MWp?|GWp?|CKM|kms?|kgs?|tonnes?|tons?|litres?|met(?:er|re)s?|sq\\.?\\s*(?:ft|m|mt)s?\\.?|nos?\\.?|times|days";
 function kpiShow(r,ys){let n=String(r.name||"").replace(/(?<=[a-z)])\s+%$/,""),u=kpiUnit(r.unit).replace(/^\(\s*(?:in\s+)?([^()]+)\)$/i,"$1").replace(/^(?:no\.?|#)\s+of\s+times$/i,"times");
   if(!u){const m=n.match(new RegExp("^(.*?[A-Za-z)])\\s+(\\(\\s*(?:in\\s+)?)?("+KUNIT+")(\\s*p\\.?\\s*a\\.?|\\s+per\\s+(?:annum|year|month|day))?\\s*\\)?$","i"));if(m&&(m[2]||!/\b(?:per|of|in|and|or|to|for|a|the|capital|sales|receivables?|payables?|debtors?|creditors?|inventory|outstanding)$/i.test(m[1])&&!/^(?:days|times|nos?\.?)$/i.test(m[3]))){n=m[1];u=m[3]+(m[4]?/^\s*p/i.test(m[4])?" p.a.":m[4]:"")}}
+  if(/^(?:times|x)$/i.test(u))n=n.replace(/\s*\(\s*(?:in\s+)?times\s*\)$/i,"");
   const f=crFactor(r.unit),raw=ys.map(y=>r.vals[y]),whole=f==null&&!/%|times|ratio|^x$/i.test(u+" "+n)&&raw.some(Boolean)&&raw.every(s=>!s||/^\(?-?[\d,]+(?:\.0+)?\)?$/.test(String(s).trim())||/^NA$/i.test(s));
   return {n,u,c:raw.map(s=>!s?null:kpiCell(r.unit,whole?String(s).replace(/\.0+(?=\)?$)/,""):s))}}
 const LINKEDIN="https://www.linkedin.com/in/kunaljainkj/";
@@ -7825,7 +7840,7 @@ function aiRows(){if(!D||!D.pages)return [];const R=[],seen=new Set();
       if(k==="debt"&&!FN.nilDebt&&!/total borrowings|total debt|gross borrowings/i.test(D.pages[s.debt-1]||""))return;if(k==="debt"&&FN.nilDebt)return;
       add(s[k],AIL[k],"cr",cols(k),{k,abs:k==="capex"||k==="fin"||k==="dep"});
       if(PT&&PT.src&&PT.src[k]&&PT.src[k]!==s[k])add(PT.src[k],AIL[k],"cr",{[PT.lab]:pv(PT.cur,k),...(PT.hasPrev?{[PT.plab]:pv(PT.prev,k)}:{})},{k,part:true,abs:k==="capex"||k==="fin"||k==="dep"})})}
-  const P=D.per||{};Object.keys(AIP).forEach(k=>{if(P[k])add(P[k].page,AIP[k],"raw",P[k].vals,{pct:true,say:/respectively/i.test(P[k].text||"")})});
+  const P=D.per||{};Object.keys(AIP).forEach(k=>{if(P[k])add(P[k].page,/^supp/.test(k)?AIP[k].replace("purchases",suppOf(k)):AIP[k],"raw",P[k].vals,{pct:true,say:/respectively/i.test(P[k].text||"")})});
   const K=D.kpi;(K&&K.rows||[]).forEach(r=>add(r.page||K.page,r.name,"raw",r.vals,{kpi:true}));
   const S=D.shares,F=D.F||{};
   if(S&&S.ok)add(S.page,"Number of equity shares outstanding before the issue","sh",{value:S.n});if(S&&S.after&&S.after.page)add(S.after.page,"Number of equity shares outstanding after the issue","sh",{value:S.after.n});
