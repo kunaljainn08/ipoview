@@ -4711,9 +4711,11 @@ function extractFinancials(pages,sec){
       if(/^(?:\(?(?:\d{1,2}|[ivxIVX]{1,4}|[A-Za-z])[.)]?\s*)?Non[- ]current liabilities\b/i.test(clean))sect="ltb";else if(/^(?:\(?(?:\d{1,2}|[ivxIVX]{1,4}|[A-Za-z])[.)]?\s*)?Current liabilities\b/i.test(clean))sect="stb";else if(/^(?:\(?\w{1,3}[.)]\s*)?(?:Equity|Total equity and liabilities|Assets)\b/i.test(clean))sect=null;
       let key=(FROWS.find(([,re])=>re.test(clean))||[])[0];
       if(!key&&sect&&/^Borrowings\b(?!\s*(?:\(|from|of))/i.test(clean)&&isStmt)key=sect;
+      if(key&&li>0&&/^\s*[a-z]/.test(ln)){const pv=lines[li-1].replace(/\s+/g," ").trim();if(halfLabel(pv)){const k2=(FROWS.find(([,re])=>re.test(stripRowNo(pv)+" "+clean))||[])[0]||null;if(k2||key==="exc"){key=k2;if(k2)clean=stripRowNo(pv)+" "+clean}}}
       if(!key&&li>0&&/^[a-z(]/.test(clean)){const joined=(lines[li-1].replace(/\s+/g," ").trim()+" "+clean);const k2=(FROWS.find(([,re])=>re.test(joined))||[])[0];if(k2){key=k2;clean=joined}}
       if(!key&&li+1<lines.length){const nx=lines[li+1].replace(/\s+/g," ").trim();const nt0=numTail(clean);if(nt0&&nt0.label&&/^[a-z(]/.test(nx)&&nx.length<80&&!/\d{2,}/.test(nx)){const j=nt0.label+" "+nx;const k2=(FROWS.find(([,re])=>re.test(j))||[])[0];if(k2){key=k2;clean=clean.replace(nt0.label,j)}}}
       if(!key)return;
+      if(moveTable(lines.slice(Math.max(0,li-16),li).reverse()))return;
       const nt=numTail(clean);if(!nt||nt.nums.length<2)return;
       // header above this row
       let hdr=[];let started=false;
@@ -4942,6 +4944,14 @@ function fyKeep(kinds,first){
   if(first?cur.length>best.length:cur.length>=best.length)best=cur;best.forEach(i=>keep[i]=true);return keep;
 }
 function unitNear(rows,ri){for(let k=ri;k>=Math.max(0,ri-40);k--){const u=unitOf(rows[k].cells.map(c=>c.s).join(" "));if(u)return u}return null}
+// a line without figures that breaks off in the middle of a label: it ends in a comma or a small word, or is a profit line whose figures stand on the next
+const halfLabel=t=>/[a-z]{3}/i.test(t)&&!/\d[\d,]*\.\d/.test(t)&&!/[:.]$/.test(t)&&(/(?:,|\b(?:and|or|of|the|from|for|in|to|before|after|less|with|by|&|\/))$/i.test(t)||/^(?:\(?[IVXivx\d]{1,4}[.)]\s*)?\(?(?:Restated\s+)?(?:Profit|Loss)\b.{0,80}\bbefore\b/i.test(t));
+// "Opening balance · Cash flows · Non-cash changes · Closing balance" (the reconciliation of borrowings under the cash flow statement, the movement
+// of a provision): its columns are steps of one year, never years. up: the lines above the row, nearest first
+const YRS2=/(?:\b(?:19|20)\d{2}\b[^\d]*){2}|\bFY\s*'?\d{2}\b.*\bFY\s*'?\d{2}\b|\bFiscals?\b.*\b20\d{2}\b.*\b20\d{2}\b/i;
+function moveTable(up){for(const t0 of up.slice(0,16)){const t=String(t0||"").replace(/\s+/g," ");
+    if(/\bOpening\b/i.test(t)&&/\bClosing\b/i.test(t)&&!/\b(?:stock|inventor)/i.test(t)||/\bCash\s+flows?\b/i.test(t)&&/\bNon[- ]?cash\b/i.test(t)||/liabilities\s+arising\s+from\s+financing/i.test(t)&&/reconcil|movement|changes?\s+in|disclos/i.test(t))return true;
+    if(YRS2.test(t)&&!/[a-z]{3,}.*\d[\d,]*\.\d/i.test(t))return false}return false}
 function extractFinancialsGrid(grid,pages,sec){
   const GHM={}; // page → column count → year headings that worked for an earlier row (rows far below the heading)
   if(!grid)return null;const N=grid.length;const ranges=[];
@@ -4955,9 +4965,11 @@ function extractFinancialsGrid(grid,pages,sec){
       let label=stripRowNo(rowLabel(row,nc));
       let key=(FROWS.find(([,re])=>re.test(label))||[])[0];
       if(!key&&/^Borrowings\b(?!\s*(?:\(|from|of))/i.test(label)&&stmtPage(pages,p)){let sc=null;for(let k=i-1;k>=0;k--){const t=stripRowNo(rows[k].cells.map(c=>c.s).join(" "));if(/^(?:\(?(?:\d{1,2}|[ivxIVX]{1,4}|[A-Za-z])[.)]?\s*)?Non[- ]current liabilities\b/i.test(t)){sc="ltb";break}if(/^(?:\(?(?:\d{1,2}|[ivxIVX]{1,4}|[A-Za-z])[.)]?\s*)?Current liabilities\b/i.test(t)){sc="stb";break}}if(!sc)sc=sectAtStart(pages,p);if(sc)key=sc}
+      if(key&&i>0&&/^[a-z]/.test(rowLabel(row,nc))&&!numCells(rows[i-1]).length){const pv=rows[i-1].cells.map(c=>c.s).join(" ").replace(/\s+/g," ").trim();if(halfLabel(pv)){const j=stripRowNo(pv)+" "+label,k2=(FROWS.find(([,re])=>re.test(j))||[])[0]||null;if(k2||key==="exc"){key=k2;if(k2)label=j}}}
       if(!key&&i>0&&numCells(rows[i-1]).length===0){const prev=rows[i-1].cells.map(c=>c.s).join(" ");if(prev.length<80){const j=prev+" "+label;const k2=(FROWS.find(([,re])=>re.test(j))||[])[0];if(k2){key=k2;label=j}}}
       if(!key&&i+1<rows.length&&numCells(rows[i+1]).length===0){const nx=rows[i+1].cells.map(c=>c.s).join(" ").trim();if(nx.length<80&&/^[a-z(]/.test(nx)){const j=label+" "+nx;const k2=(FROWS.find(([,re])=>re.test(j))||[])[0];if(k2){key=k2;label=j}}}
       if(!key)return;
+      if(moveTable(rows.slice(Math.max(0,i-16),i).reverse().map(r=>r.cells.map(c=>c.s).join(" "))))return;
       let labs=headerLabels(rows,i,nc);{const n=yearCols(labs);if(n<nc.length){nc=nc.slice(0,n);labs=labs.slice(0,n)}}const kinds=labs.map(colKind);
       let K=kinds;{const fyN=K.filter(k=>k&&k.kind==="fy").length;
         if(fyN>=2)(GHM[p]=GHM[p]||{})[nc.length]=K;
@@ -4979,7 +4991,7 @@ const stmtPage=(pages,p)=>pageKind(pages[p-1])===1||(p>1&&pageKind(pages[p-2])==
 function sectAtStart(pages,p){const t=String(pages[p-2]||"");const a=t.search(/Non[- ]current liabilities(?![\s\S]*Non[- ]current liabilities)/i),b=t.search(/(?:^|\n)\s*(?:\(?(?:\d{1,2}|[ivxIVX]{1,4}|[A-Za-z])[.)]?\s*)?Current liabilities(?![\s\S]*(?:^|\n)\s*(?:\(?(?:\d{1,2}|[ivxIVX]{1,4}|[A-Za-z])[.)]?\s*)?Current liabilities)/im);
   if(a<0&&b<0)return null;return b>a?"stb":"ltb"}
 const pageKind=t=>{t=String(t||"").slice(0,900).replace(/\s+/g," ");if(/related\s+part(?:y|ies)\s+(?:transactions|disclosures)/i.test(t))return -1;
-  if(/\brestated\b/i.test(t)&&/Statement\s+of\s+(?:(?:Restated|Consolidated|Standalone|Summary)\s+){0,3}(?:Profit\s+(?:and|&)\s+Loss|Assets\s+and\s+Liabilities|Cash\s*Flows?|Balance\s+Sheet)|(?:Profit\s+(?:and|&)\s+Loss|Cash\s*Flow)\s+Statement/i.test(t))return 1;
+  if(/\brestated\b/i.test(t)&&/Statements?\s+of\s+(?:(?:Restated|Consolidated|Standalone|Summary)\s+){0,3}(?:Profit\s+(?:and|&)\s+Loss|Assets\s+and\s+Liabilities|Cash\s*Flows?|Balance\s+Sheet)|(?:Profit\s+(?:and|&)\s+Loss|Cash\s*Flow)\s+Statement/i.test(t))return 1;
   // "Restated Balance Sheet" on its own, over the assets
   if(/\brestated\s+(?:(?:consolidated|standalone|summary)\s+){0,2}balance\s+sheet\b/i.test(t)&&/\bnon[- ]current\s+assets\b|\bEQUITY\s+AND\s+LIABILITIES\b/i.test(t)&&!/\bnotes?\s+to\b/i.test(t.slice(0,300)))return 1;return 0};
 const cfPage=(pages,p)=>{const t=String(pages[p-1]||"");return /(?:from|used\s+in|generated)[^\n]{0,70}operating\s+activities|cash\s+flows?\s+from\s+operati/i.test(t)&&/Adjust(?:ment|ed)s?\s+(?:for|to)\b/i.test(t)&&!/Total\s+(?:assets|equity\s+and\s+liabilities)\b/i.test(t)&&!/Total\s+expen[sd]/i.test(t)?1:0};
@@ -4992,7 +5004,10 @@ function finalizeFin(cand){
   delete cand.tel;
   {const maxY=new Date().getFullYear()+1;Object.values(cand).forEach(arr=>arr.forEach(c=>{Object.keys(c.vals).forEach(y=>{if(+y>maxY||+y<1990)delete c.vals[y]});c.n=Object.keys(c.vals).length}))}
   // balance-sheet working capital lines are never negative; a negative figure is the cash flow statement's change in them
-  ["invb","pay","payA","payB","unb"].forEach(k=>{if(cand[k]){cand[k]=cand[k].filter(c=>Object.values(c.vals).every(x=>x>=0));if(!cand[k].length)delete cand[k]}});
+  // (borrowings, cash and receivables likewise: what is negative is a movement, not a balance)
+  ["invb","pay","payA","payB","unb","ltb","stb","debt","cash","rec"].forEach(k=>{if(cand[k]){cand[k]=cand[k].filter(c=>Object.values(c.vals).every(x=>x>=0));if(!cand[k].length)delete cand[k]}});
+  // an "exceptional items" figure that is one of the profit lines themselves was read from the end of that line's label
+  if(cand.exc){const P=["pbe","pbt","pba","pat"].flatMap(k=>cand[k]||[]);cand.exc=cand.exc.filter(c=>!Object.entries(c.vals).some(([y,x])=>x&&P.some(o=>o.page===c.page&&o.vals[y]!=null&&Math.abs(Math.abs(o.vals[y])-Math.abs(x))<0.011)));if(!cand.exc.length)delete cand.exc}
   // the cash flow statement lists the year's CHANGE in receivables, stock and payables under the same names as the balances: never the balance.
   // Profit, finance cost and depreciation are taken from it only when nothing else gives them
   ["rec","invb","pay","payA","payB","unb"].forEach(k=>{if(cand[k]){cand[k]=cand[k].filter(c=>!c.cf);if(!cand[k].length)delete cand[k]}});
@@ -5031,6 +5046,12 @@ function finalizeFin(cand){
   const cfDer=[];const get=(k,y)=>{let x=get0(k,y);if(x==null&&/^cf[oif]$/.test(k)){const o=["cfo","cfi","cff"].filter(z=>z!==k).map(z=>get0(z,y));const n=get0("ncf",y);
     if(n!=null&&o.every(z=>z!=null)){x=+(n-o[0]-o[1]).toFixed(2);cfDer.push(({cfo:"operating",cfi:"investing",cff:"financing"})[k]+" FY"+String(y).slice(2))}}return x};
   let payParts=false;
+  // total borrowings: the balance sheet's non-current + current lines and the document's own total should give one figure. When they don't,
+  // the balance sheet decides, unless only the total is repeated elsewhere in the document
+  const DB=(()=>{const P=pick.debt,S=pick.ltb||pick.stb,sum=y=>get0("ltb",y)!=null||get0("stb",y)!=null?sum2("ltb","stb",y):null,com=years.filter(y=>get0("debt",y)!=null&&sum(y)!=null);
+    const same=com.length>0&&com.every(y=>Math.abs(get0("debt",y)-sum(y))<=Math.max(0.06,Math.abs(sum(y))*0.01)),bs=!!(pick.ltb&&pick.stb&&pick.ltb.st===1&&pick.stb.st===1);
+    const useSum=!!S&&(!P||P.st!==1&&bs&&(same||!com.length||!(P.ag>=1&&!(pick.ltb.ag>=1||pick.stb.ag>=1))));
+    return {useSum,same,clash:com.length>0&&!same,at:y=>useSum?(sum(y)??get0("debt",y)):(get0("debt",y)??sum(y))}})();
   let exciseNet=false;const rows=years.map(y=>{const r={label:"FY"+String(y).slice(2)};["rev","ebitda","dep","fin","pat","nw","debt","cash","cfo","cfi","cff","capex","rec"].forEach(k=>r[k]=get(k,y));{const pb=get("pbt",y);if(pb!=null)r.pbt=pb}
     // working capital: inventories and trade payables (the payables line, or its two parts: MSME + other creditors)
     {const iv=get("invb",y);if(iv!=null)r.invb=iv;let py=get("pay",y);const a=get("payA",y),b=get("payB",y);if(a!=null&&b!=null&&(py==null||pick.payA.st===1&&pick.payB.st===1&&pick.pay.st!==1||Math.abs(py-(a+b))>Math.max(0.05,(a+b)*0.01)&&(pick.payA.st===1||!pick.pay.st))){py=sum2("payA","payB",y);payParts=true}if(py!=null)r.pay=py}
@@ -5040,8 +5061,7 @@ function finalizeFin(cand){
     {const teOk=pick.te&&(pick.te.st===1||pick.te.ag>=1),bs2=get("eq",y)!=null&&get("oe",y)!=null;
      if(r.nw==null&&get("te",y)!=null&&(teOk||!bs2))r.nw=get("te",y);
      if(r.nw==null&&bs2)r.nw=+(get("eq",y)+get("oe",y)).toFixed(2)}
-    // the balance sheet's non-current + current borrowings, when the "total borrowings" figure isn't from a restated statement
-    if((r.debt==null||(pick.debt&&pick.debt.st!==1&&pick.ltb&&pick.stb&&pick.ltb.st===1&&pick.stb.st===1))&&(get("ltb",y)!=null||get("stb",y)!=null))r.debt=sum2("ltb","stb",y);
+    r.debt=DB.at(y);
     if(r.ebitda==null&&get("pbt",y)!=null&&r.dep!=null&&r.fin!=null)r.ebitda=+(get("pbt",y)+r.dep+r.fin).toFixed(2);
     // excise duty (alcobev and the like): revenue from operations includes the duty collected for the government, shown
     // again as an expense. Growth and margins use revenue net of excise, as these companies and their peers report it;
@@ -5063,7 +5083,8 @@ function finalizeFin(cand){
   if(recon&&recon.ebOk)["ebitda","dep","fin"].forEach(k=>{if(pick[k])ver[k]={ok:true,why:"adds up: EBITDA = profit before tax + finance costs + D&A"+(recon.form||"")}});
   if(recon&&recon.cf&&recon.cf.ok)["cfo","cfi","cff"].forEach(k=>{if(pick[k])ver[k]={ok:true,why:"adds up: operating + investing + financing = net change in cash"}});
   {const sumOk=(a,b,t)=>pick[a]&&pick[b]&&pick[t]&&years.every(y=>{const x=pick[a].vals[y],z=pick[b].vals[y],w=pick[t].vals[y];return x==null||z==null||w==null||Math.abs(x/pick[a].unit+z/pick[b].unit-w/pick[t].unit)<=Math.max(0.06,Math.abs(w/pick[t].unit)*0.002)});
-   if(pick.ltb&&pick.stb&&pick.debt&&sumOk("ltb","stb","debt"))ver.debt={ok:true,why:"adds up: non-current + current borrowings = total"};}
+   if(pick.ltb&&pick.stb&&pick.debt&&sumOk("ltb","stb","debt"))ver.debt={ok:true,why:"adds up: non-current + current borrowings = total"};
+   else if(DB.clash)ver.debt={ok:false,why:`the balance sheet’s borrowings (p. ${(pick.stb||pick.ltb).page}) and the total on p. ${pick.debt.page} differ; check them there`};}
   // a line from the same restated statement page whose totals were checked (cash flow identity for capex) counts as checked
   const cfPage=recon&&recon.cf&&recon.cf.ok&&pick.cfo?pick.cfo.page:null;
   if(pick.capex&&!ver.capex&&pick.capex.st===1&&cfPage&&[pick.cfo,pick.cfi,pick.cff].some(c=>c&&c.page===pick.capex.page))ver.capex={ok:true,why:`on the restated cash flow statement (p. ${pick.capex.page}), whose totals add up`};
@@ -5073,7 +5094,7 @@ function finalizeFin(cand){
   if(!pick.nw&&(pick.te||pick.eq))ver.nw=agr(pick.te||pick.eq)?{ok:true,why:agr(pick.te||pick.eq)}:{ok:false,why:`worked out from the balance sheet (p. ${(pick.te||pick.eq).page}); check it there`};
   if(!pick.debt&&(pick.ltb||pick.stb))ver.debt={ok:!!(agr(pick.ltb)||agr(pick.stb)),why:`non-current + current borrowings (p. ${(pick.ltb||pick.stb).page})`};
   ver._src=src;
-  return {rows,src,unitName,eq:get("eq",ly),epsd:get("epsd",ly),found:Object.keys(pick),pick,years,cand,checks:recon,ver};
+  return {debtSum:DB.useSum,rows,src,unitName,eq:get("eq",ly),epsd:get("epsd",ly),found:Object.keys(pick),pick,years,cand,checks:recon,ver};
 }
 /* ---- the latest part-year (three, six or nine months) beside the full years ----
    The RHP's newest figures sit in the columns left of the full years. Each line's part-year figures come from the same row
@@ -5119,7 +5140,7 @@ function partYear(FIN,pages){if(!FIN||!FIN.pick||!FIN.years||!FIN.years.length)r
     ["dep","fin","pbt","pbe","pat","debt","cash","cfo","cfi","cff","rec","oi","exc"].forEach(k=>r[k]=v(k));
     r.nw=v("nw")!=null?v("nw"):v("te")!=null?v("te"):v("eq")!=null&&v("oe")!=null?v("eq")+v("oe"):null;
     // borrowings by the same rule as the full years: the printed total, or non-current + current from the balance sheet
-    {const K=FIN.pick,bs=K.ltb&&K.stb&&K.ltb.st===1&&K.stb.st===1;if((v("ltb")!=null||v("stb")!=null)&&(!K.debt||K.debt.st!==1&&bs))r.debt=(v("ltb")||0)+(v("stb")||0)}
+    if((v("ltb")!=null||v("stb")!=null)&&(!FIN.pick.debt||FIN.debtSum))r.debt=(v("ltb")||0)+(v("stb")||0);
     if(v("capex")!=null)r.capex=-Math.abs(v("capex"));if(v("invb")!=null&&v("invb")>=0)r.invb=v("invb");{const K=FIN.pick,two=v("payA")!=null&&v("payB")!=null,one=v("pay")!=null&&v("pay")>=0;r.pay=two&&(!one||K.payA.st===1&&K.payB.st===1&&K.pay.st!==1)?v("payA")+v("payB"):one&&!(K.payA&&K.payB&&K.pay.st!==1&&K.payA.st===1)?v("pay"):null}
     // EBITDA as the RHP prints it, checked against profit before tax + finance costs + D&A, with or without other income and
     // one-time items (companies differ); worked out before one-time items when it isn't printed
@@ -5313,7 +5334,8 @@ function oneTime(FIN,PART,pages){const pk=FIN&&FIN.pick;if(!pk||!pk.pbt||!pk.pbe
   const one=(lab,part,pbt,pbe,exc,rev)=>{let e=null,sure=true;if(exc==null&&(nil||X&&!part))exc=0;
     if(pbt!=null&&pbe!=null){const d=pbt-pbe;if(exc!=null&&Math.abs(Math.abs(d)-Math.abs(exc))<=Math.max(0.02,Math.abs(exc)*0.002))e=d;else if(exc===0||Math.abs(d)<0.004)return;
       // a part-year's own figure in that row may be the note number: the two profit lines decide
-      else if(exc==null||part){if(!pair.length)return;e=d}else{e=Math.abs(pbt-exc-pbe)<=Math.abs(pbt+exc-pbe)?exc:-exc;pbe=pbt-e}}
+      // … and an amount far larger than the gap between the two lines isn't what stands between them
+      else if(exc==null||part||pair.length&&Math.abs(exc)>Math.abs(d)*1.5+0.5){if(!pair.length)return;e=d}else{e=Math.abs(pbt-exc-pbe)<=Math.abs(pbt+exc-pbe)?exc:-exc;pbe=pbt-e}}
     else if(exc!=null){e=exc;sure=false}
     if(e==null||Math.abs(e)<Math.max(0.004,Math.abs(pbt||0)*0.0005))return;out.push({lab,part,pbt,pbe,e,sure,rev})};
   FIN.years.forEach((y,i)=>one(FIN.rows[i].label,false,f(pk.pbt,y),f(B,y),f(X,y),FIN.rows[i].rev));
