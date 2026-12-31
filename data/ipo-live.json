@@ -1,7 +1,7 @@
 {
-"checked": "2026-12-31T17:26+05:30",
+"checked": "2027-01-01T01:10+05:30",
 "source": "NSE public IPO pages",
-"past": "2026-12-31",
+"past": "2027-01-01",
 "issues": [
 {
 "sym": "OSWALCABLE",
@@ -363,7 +363,7 @@
 },
 "status": "closed",
 "lot": 1200,
-"tries": 1
+"tries": 2
 },
 {
 "sym": "SVATANTRA",
