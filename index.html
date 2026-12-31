@@ -11,7 +11,7 @@
 <meta charset="utf-8">
 <script>try{if("scrollRestoration" in history)history.scrollRestoration="manual";if(location.hash)history.replaceState(null,"",location.pathname+location.search);}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="ipoview-build" content="2026-12-31.1">
+<meta name="ipoview-build" content="2026-12-31.2">
 <title>IPOView: RHP & DRHP Analyser, IPO Rating, Peer Comparison & Unlisted Price Tracker</title>
 <meta name="description" content="Upload an Indian DRHP or RHP. Map its sections, list risk factors, scan for red flags, then analyse financials, valuation and offer structure in one workbench.">
 <meta property="og:title" content="IPOView: DRHP & RHP Analyser, IPO Rating and Unlisted Price Tracker">
@@ -1725,7 +1725,7 @@ async function loadDoc(file,re){
     D.kpi.rows.forEach(r=>{if(r.unit&&String(r.unit).trim())return;if(/#|\bratios?\b|%|margin|growth|\bEPS\b|\bper\b|days|times|\broce\b|\broe\b|ronw|return on|turnover|\bnos?\b|number|utili[sz]ation|count|headcount|\bbook[- ]to[- ]bill|employees?|staff|workers|personnel|customers?|clients?|\(x\)|\barea\b|\bsq\b|volume|capacity|\bproduced\b|\bproduction\b|\bsold\b|\binstalled\b|\btonnes?\b|\bMTP?A?\b|\b(?:units|keys|rooms|stores|outlets|branches|machines|facilities|plants|patents|countries|states|cities|DMFs|ANDAs|filings|approvals)\b/i.test(r.name))return;
       const vs=Object.values(r.vals||{}).map(String).filter(x=>/\d/.test(x));if(!vs.length||vs.some(x=>/%|x\s*$/i.test(x)))return;r.unit=u})},null);
   // "… as a percentage of Average AUM" is a percentage; a row without two figures is not a KPI
-  if(D.kpi&&D.kpi.rows){D.kpi.rows.forEach(r=>{if(!String(r.unit||"").trim()&&/\bpercentage of\b|\bas (?:a )?% of\b/i.test(r.name))r.unit="%"});D.kpi.rows=D.kpi.rows.filter(r=>Object.values(r.vals||{}).filter(x=>/\d/.test(String(x))).length>=1)}
+  if(D.kpi&&D.kpi.rows){D.kpi.rows.forEach(r=>{if(!String(r.unit||"").trim()&&(/\bpercentage of\b|\bas (?:a )?% of\b/i.test(r.name)||/\b(?:CRAR|capital\s+adequacy|G?NPAs?|GNPA|NNPA|yield|occupancy|utili[sz]ation)\b/i.test(r.name)&&!/\bper\b|coverage/i.test(r.name)&&Object.values(r.vals||{}).filter(x=>/\d/.test(x)).every(x=>/^\d{1,3}(?:\.\d+)?$/.test(String(x).trim())&&+x<=130)))r.unit="%"});D.kpi.rows=D.kpi.rows.filter(r=>Object.values(r.vals||{}).filter(x=>/\d/.test(String(x))).length>=1)}
   // "(Adjusted RoCE) Cash flow from operations" after "Adjusted return on": the bracket is the end of the row above
   if(D.kpi&&D.kpi.rows)D.kpi.rows.forEach((r,i,A)=>{const m=String(r.name).match(/^\(([^()]{3,40})\)\s+(?=[A-Z])/);if(!m||!i)return;const q=A[i-1];if(/\b(?:on|of|to|from|for|in|and|the|per|by|as)$/i.test(q.name)){q.name=m[1].trim();r.name=r.name.slice(m[0].length)}});
   // a rupee row whose unit cell wasn't on its line ("(₹ in" above, "million)" below) takes the unit the table's other rupee rows use
@@ -3539,7 +3539,9 @@ const PLAN=/^(?:(?:further|also|to|continu(?:e|ed|ing)(?:\s+to)?|\w{3,}ly)\s+)*(
 function stratHeads(grid,sec){const s=sec&&sec.business;if(!s||!grid)return null;const SG=/^\W*(?:[\dA-Z]{1,3}[.)]\s*)?(?:our\s+)?(?:(?:key|business|growth|future|corporate|principal|strategic)\s+){0,2}strateg(?:y|ies)\W*$/i;
   const tx=r=>r.cells.map(c=>c.s).join(" ").replace(/\s+/g," ").trim(),MK=/^(?:(\(?\d{1,2}[.)]\)?|\(?[a-z][.)]|\(?[ivx]{1,4}[.)])\s+|([•▪●◦➢✓\uf000-\uf0ff–-]|o(?=\s))\s*)(?=[A-Z“"(])/i;let best=null;
   const read=(p0,i0)=>{const L=[];for(let p=p0;p<=Math.min(grid.length,p0+11,s.end+1);p++)(grid[p-1]||[]).forEach((r,i)=>{if(p===p0&&i<=i0)return;const t=tx(r);if(/^\W*\d{0,4}\W*$/.test(t))return;const c=r.cells;L.push({t,p,i,y:r.y,x0:c[0].x0,x1:c[c.length-1].x1,tab:c.some((z,k)=>k&&z.x0-c[k-1].x1>14)})});if(L.length<8)return null;
-    const g={};L.forEach((l,k)=>{const a=L[k-1];if(a&&a.p===l.p&&a.y-l.y>5&&a.y-l.y<40){const q=Math.round(a.y-l.y);g[q]=(g[q]||0)+1}});const pitch=+Object.entries(g).sort((a,b)=>b[1]-a[1])[0][0],right=L.map(l=>l.x1).sort((a,b)=>a-b)[Math.floor(L.length*0.8)];
+    const g={};L.forEach((l,k)=>{const a=L[k-1];if(a&&a.p===l.p&&a.y-l.y>5&&a.y-l.y<40){const q=Math.round(a.y-l.y);g[q]=(g[q]||0)+1}});// the space between lines: the commonest among the smallest ones that are as high as the letters
+    const fz=(grid[p0-1][i0]||{}).fs||9,E=Object.entries(g).map(([q,n])=>[+q,n]).filter(z=>z[0]>=fz*0.95),tot=E.reduce((a,z)=>a+z[1],0),lo=E.filter(z=>z[1]>=Math.max(3,tot*0.06)).sort((a,b)=>a[0]-b[0])[0];if(!lo)return null;
+    const pitch=E.filter(z=>z[0]>=lo[0]&&z[0]<=lo[0]*1.35).sort((a,b)=>b[1]-a[1])[0][0],right=L.map(l=>l.x1).sort((a,b)=>a-b)[Math.floor(L.length*0.8)];
     const P=[];L.forEach((l,k)=>{const a=L[k-1],nw=!a||(a.p===l.p?a.y-l.y>pitch*1.3||a.y<l.y:/[.:;!?”)]$/.test(a.t)||a.x1<right-60&&!/^[a-z(]/.test(l.t));if(nw)P.push({L:[l]});else P[P.length-1].L.push(l)});
     P.forEach(x=>{x.t=x.L.map(l=>l.t).join(" ").replace(/([a-z])- (?=[a-z])/g,"$1-").replace(/\s+/g," ").trim();x.n=x.L.length;x.x0=Math.min(...x.L.map(l=>l.x0));x.tab=x.L.some(l=>l.tab)});
     const O=[];let kind=null,no=0;for(let k=0;k<P.length&&O.length<10&&no<12;k++){const x=P[k],m=x.t.match(MK),mk=m?(m[2]?"b":/\d/.test(m[1])?"n":"l"):"",t=x.t.slice(m?m[0].length:0).replace(/[\s:.]+$/,"").trim();
