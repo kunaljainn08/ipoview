@@ -1713,7 +1713,7 @@ async function loadDoc(file,re){
   // a table-wide unit line ("Amount in Lakhs, except EPS, % and ratios") applies to the rupee rows without their own unit
   if(D.kpi&&D.kpi.rows&&D.kpi.page)safe(()=>{const t=pages.slice(Math.max(0,D.kpi.page-2),D.kpi.page).join(" ").replace(/\s+/g," ");
     const m=t.match(/\((?:Amount|Amounts|All amounts|₹|Rs\.?|INR)\s*(?:are\s+)?in\s*(?:₹|Rs\.?|INR)?\s*(lakhs?|lacs?|million|crores?)\b[^)]{0,60}\)/i);if(!m)return;const u="₹ "+m[1].toLowerCase().replace(/s$/,"").replace(/^lac$/,"lakh");
-    D.kpi.rows.forEach(r=>{if(r.unit&&String(r.unit).trim())return;if(/#|\bratios?\b|%|margin|growth|\bEPS\b|\bper\b|days|times|\broce\b|\broe\b|ronw|return on|turnover|\bnos?\b|number|utili[sz]ation|count|headcount|employees|customers|\(x\)/i.test(r.name))return;
+    D.kpi.rows.forEach(r=>{if(r.unit&&String(r.unit).trim())return;if(/#|\bratios?\b|%|margin|growth|\bEPS\b|\bper\b|days|times|\broce\b|\broe\b|ronw|return on|turnover|\bnos?\b|number|utili[sz]ation|count|headcount|employees|customers|\(x\)|\barea\b|\bsq\b|volume|capacity|\bproduced\b|\bproduction\b|\bsold\b|\binstalled\b|\btonnes?\b|\bMTP?A?\b|\b(?:units|keys|rooms|stores|outlets|branches|machines|facilities|plants|patents|countries|states|cities|DMFs)\b/i.test(r.name))return;
       const vs=Object.values(r.vals||{}).map(String).filter(x=>/\d/.test(x));if(!vs.length||vs.some(x=>/%|x\s*$/i.test(x)))return;r.unit=u})},null);
   // "… as a percentage of Average AUM" is a percentage; a row without two figures is not a KPI
   if(D.kpi&&D.kpi.rows){D.kpi.rows.forEach(r=>{if(!String(r.unit||"").trim()&&/\bpercentage of\b|\bas (?:a )?% of\b/i.test(r.name))r.unit="%"});D.kpi.rows=D.kpi.rows.filter(r=>Object.values(r.vals||{}).filter(x=>/\d/.test(String(x))).length>=1)}
@@ -5895,6 +5895,17 @@ function kpiMend(S,grid){const P=[...new Set(S.filter(r=>kpiBroken(r.name)).map(
 function kpiUnitFix(name,unit,vals){if(crFactor(unit)==null||!Object.values(vals||{}).every(z=>{const x=cval(String(z));return x==null||Math.abs(x)<1000}))return unit;
   if(!/\bratio\b|turnover|(?:\/|\bto\b)\s*(?:total\s+)?equity\b|\b(?:capital|inventory|receivables?|payables?|outstanding)\s+days\b|\bEPS\b|earnings\s+per|per\s+(?:equity\s+)?share|\bNAV\b|^(?:number|no\.?)\s+of\b/i.test(name))return unit;
   return /\bdays\b/i.test(name)?"Days":/\bEPS\b|per\s+(?:equity\s+)?share|\bNAV\b/i.test(name)?"₹":/^(?:number|no)/i.test(name)?"":"Times"}
+// the company's own KPI table read twice: by its text (S) and by its geometry (G). Where both hold the same figures the better name stays; a row that only the
+// geometry found (its serial number was taken for a figure, its name stood on three lines) joins when its table is the company's own
+function kpiJoin(S,G){const q=s=>String(s||"").replace(/[\s,%₹x()*#^@]/gi,""),D1=v=>Object.keys(v).filter(y=>/\d/.test(q(v[y]))),Q=n=>kscore(0,String(n||""),[],11)-(kpiBroken(n)?4:0)-(/[₹%]|\b(?:Times|Days|Nos?)\b(?!\s*$)/.test(String(n).replace(/\([^)]*\)/g," "))?2:0);
+  const same=(a,b)=>{const Y=D1(a).filter(y=>/\d/.test(q(b[y])));return Y.length>=2&&Y.every(y=>q(a[y])===q(b[y]))};
+  const hit=G.map(g=>D1(g.vals).length<2?null:S.find(s=>Math.abs(s.page-g.page)<=1&&same(g.vals,s.vals))||null),own=new Set(G.filter((g,i)=>hit[i]).map(g=>g.t));
+  let at=-1;G.forEach((g,i)=>{if(D1(g.vals).length<2)return;const s=hit[i];g.name=cleanKpiName(g.name);
+    // (a name that only adds words to a sound one has taken in its unit or the next heading)
+    if(s){at=S.indexOf(s);if(g.name&&Q(g.name)>Q(s.name)+0.5&&!(g.name.toLowerCase().startsWith(s.name.toLowerCase())&&!kpiBroken(s.name)&&Q(s.name)>=0)){s.name=g.name;if(g.unit||/^(?:₹|$)/.test(s.unit||""))s.unit=g.unit||(kpiKind(g.name)?s.unit:"")}if(!s.unit&&g.unit&&!s.name.toLowerCase().startsWith(g.name.toLowerCase()+" "))s.unit=g.unit;Object.entries(g.vals).forEach(([y,v])=>{if(!s.vals[y]&&/\d/.test(v))s.vals[y]=v});return}
+    if(!own.has(g.t)||!/[A-Za-z]{2}/.test(g.name)||g.name.length>90||Q(g.name)<0||KPIJ.test(g.name)||/=|\binter-?\s*segment\s+elimination/i.test(g.name)||/^(?:three|six|nine|for\s+the|as\s+(?:at|of|on)|year|period|fiscal|particulars|notes?|source|total)\b/i.test(g.name)||S.some(x=>x.name.toLowerCase()===g.name.toLowerCase()))return;
+    S.splice(++at,0,{name:g.name,unit:g.unit,vals:g.vals,page:g.page,stub:"",stubLab:"",geo:true})});
+  return S}
 const KPIJ=/^(?:items?|others?|elimination|segments?|products?|details|amounts?|units?|operations?|million\)?|total|percentage|growth)$/i;
 function extractKPIs(grid,pages,sec,F,peers){
   const s=sec.basis;if(!s||!grid)return null;const end=Math.min(s.end+2,s.start+32,grid.length);
@@ -6002,6 +6013,7 @@ function extractKPIs(grid,pages,sec,F,peers){
   {const W1=n=>String(n).toLowerCase().replace(/\([^)]*\)/g," ").replace(/[^a-z ]+/g," ").trim().split(/\s+/).filter(x=>!/^(?:the|of|from|to|and|in|no|number)$/.test(x)),q=s=>String(s||"").replace(/[\s,%]/g,"");
    const same=(a,b)=>{const Y=Object.keys(a.vals).filter(y=>/\d/.test(q(a.vals[y])));if(Y.length<2||!Y.every(y=>{const x=q(a.vals[y]),z=q(b.vals[y]);return z&&(x===z||/\.\d*$/.test(x)&&z.startsWith(x))}))return false;const A=W1(a.name),B=W1(b.name),n=A.filter(x=>B.includes(x)).length;return n>0&&n>=Math.min(A.length,B.length)*0.6};
    for(let i=series.length-1;i>0;i--)if(series.some((b,j)=>j<i&&b.page<=series[i].page&&same(series[i],b)))series.splice(i,1)}
+  kpiJoin(series,safeV(()=>geoPK(kpiGeo(grid,pages,sec,F,peers,true),peers,true),null)||[]);
   const yrs=[...new Set(series.flatMap(r=>Object.keys(r.vals)))].sort();
   // newest full-year peer table
   peerTabs=peerTabs.filter(t=>t.rows.length>=2);peerTabs.sort((a,b)=>((b.yr%1===0?b.yr:0)-(a.yr%1===0?a.yr:0))||((b.yr||0)-(a.yr||0)));
@@ -6121,8 +6133,8 @@ function kscore(j,t,parts,pitch){if(!t)return -6;let s=0;const w=t.split(" ");
   const n=t.replace(/\((?:₹|%|in\b|Rs)[^)]*\)/gi," ").replace(/\(\s*(?:\d{1,2}|[a-z])\s*\)/g," ").replace(/[*#^@]+/g," ").replace(/-\s+/g,"-").replace(/\s+/g," ").trim();
   if(KDICT.test(n))s+=6;else if(/\b(?:margin|ratio|days|employed|equity|operations|turnover|growth|tax|EBITDA|EBIT|PAT|worth|borrowings|debt|income|profit|EPS|CAGR|coverage|utili[sz]ation|capacity|customers|employees|volume|sold|produced|book|assets|cycle|share)\)?$/i.test(n))s+=2;
   if(w.length>11)s-=2;if((t.match(/\(/g)||[]).length!==(t.match(/\)/g)||[]).length)s-=2;for(let k=1;k<parts.length;k++)if(parts[k-1]-parts[k]>pitch*1.45)s-=2.5;return s}
-function kpiGeo(grid,pages,sec,F,peers){
-  const s=sec&&sec.basis;if(!s||!grid||!peers||!peers.filter(p=>p.name).length)return null;const end=Math.min(s.end+2,s.start+36,grid.length);
+function kpiGeo(grid,pages,sec,F,peers,mine){peers=peers||[];
+  const s=sec&&sec.basis;if(!s||!grid||!mine&&!peers.filter(p=>p.name).length)return null;const end=Math.min(s.end+2,s.start+36,grid.length);
   const VAL=/^\(?[-–−]?\s*(?:₹\s*)?(?:\d[\d,]*(?:\.\d*)?|\.\d+)\s*\)?\s*(?:%|x|times|days)?\s*\)?\s*[*#^@$~]*$/i,NAV=/^(?:n\.?\s?a\.?|n\.?\s?m\.?|nil|negligible|[-–—]{1,2}|\[\s*[●•]\s*\]|not\s+(?:applicable|available|ascertainable|disclosed))\s*[*#^@$()\d]*$/i,YR=/^\(?(?:(?:19|20)\d{2}|[0-3]?\d,?)\)?[*#^]*$/;
   const MARK=/^(?:[(\[]?\s*(?:\d{1,2}|[a-z]|[ivx]{1,4}|[*#^@$~]+)\s*[)\]]|\d{1,2}|[*#^@$~]+)(?:[\s,]*(?:[(\[]?\s*(?:\d{1,2}|[a-z]|[*#^@$~]+)\s*[)\]]))*$/;
   const isV=c=>{const t=c.s.trim();return VAL.test(t)||NAV.test(t)},hasD=c=>/\d/.test(c.s),mid=c=>(c.x0+c.x1)/2,line=r=>r.cells.map(c=>c.s).join(" ").replace(/\s+/g," ").trim();
@@ -6181,6 +6193,11 @@ function kpiGeo(grid,pages,sec,F,peers){
     const wide=[];for(let k=a;k<i;k++){const t=line(V[k]);if(perOf(t)&&(V[k].cells.length<=2||/\b(?:as\s+(?:at|of|on)|for\s+the|ended|period)\b/i.test(t)))wide.push(t)}
     const per=txt.map(perOf),id=nam.map(who);let map=null,yr=null,kind=null;
     const set=new Set(id.filter(x=>x!=null)),sameP=per.filter(Boolean).length;
+    if(mine){const q=per.filter(Boolean).map(x=>x.y+(x.st?"s":"")),other=[...set].some(x=>x!=="own")||H.some(c=>{const x=who(c.s);return x!=null&&x!=="own"&&c.s.trim().length>=6});
+      if(!other&&q.length>=Math.max(2,K*0.7)&&new Set(q).size===q.length&&q.filter(x=>!/s$/.test(x)).length>=2)map=C.map((_,j)=>({id:"own",j,per:per[j]})).filter(m=>m.per);
+      else if(!other&&last&&last.kind==="o"&&last.p===p-1&&last.K===K&&i<=8&&last.C.every((x,j)=>Math.abs(x-mid(C[j]))<14))map=last.map;
+      else{last=null;return null}
+      const T={p,kind:"o",per:null,K,C:C.map(mid),rows:label(V,D,C,col,i,z,x0lab(V,D)),map};last=T;return T}
     // one company per column
     if(set.size>=2&&set.size>=K*0.5&&id.filter(x=>x!=null).length===set.size){kind="b";const P=per.filter(Boolean),t=wide.map(perOf).filter(Boolean).pop();const q=P.length>=K*0.6?P[0]:t;
       map=id.map((x,j)=>({id:x,j}));if(q){yr=q}else if(last&&last.kind==="b"&&last.p>=p-1)yr=last.per;id.forEach((x,j)=>{if(x==null&&/\b(?:Limited|Ltd)\b/i.test(nam[j])&&!/foreign|global/i.test(nam[j]))miss.push({n:nam[j].replace(/\s+/g," ").trim(),p})})}
@@ -6200,7 +6217,7 @@ function kpiGeo(grid,pages,sec,F,peers){
   function label(V,D,C,col,i,z,xl){const L0=C[0].x0,ux=[];for(let k=i;k<=z;k++)V[k].cells.forEach(c=>{const t=c.s.trim();const b=V[k].cells.filter(o=>o!==c&&Math.abs(o.y-c.y)<2&&o.x1<=c.x0+1).sort((x,y)=>y.x1-x.x1)[0];if(c.x0>xl+30&&c.x1<=L0+4&&(UN.test(t)||TY.test(t))&&!MARK.test(t)&&(!b||c.x0-b.x1>11||!/[A-Za-z)]/.test(b.s)))ux.push(c)});
     // two columns at most ("Unit", "GAAP / Non-GAAP"): cells that share a centre or an edge
     const near=c=>ux.filter(o=>Math.abs(mid(o)-mid(c))<8||Math.abs(o.x0-c.x0)<5).length,us=ux.filter(c=>near(c)>=Math.max(2,D.length*0.5)).map(c=>c.x0),lim=us.length?Math.min(...us)-2:L0-4;
-    const N=bandNames(V.slice(0,Math.min(V.length,z+5)),D,lim,{score:kscore,stop:t=>/^(?:financial|operational|operating|key|other|business|trading|listing|clearing|non[- ]?financial|gaap|non[- ]?gaap)\s+(?:kpis?|indicators|metrics|parameters|measures|performance\s+indicators)\b|^(?:notes?|source|particulars|kpis?)\b|^(?:financial|operational)\s*$/i.test(t)||t.length>85||/^(?:for\s+the\s+)?(?:fiscal|financial\s+year|FY|three|six|nine)\b/i.test(t),up:3,down:7,slack:us.length?18:6});
+    const N=bandNames(V.slice(0,Math.min(V.length,z+5)),D,lim,{score:kscore,stop:t=>/^(?:(?:non[- ]?)?gaap\s+)?(?:financial|operational|operating|key|other|business|trading|listing|clearing|non[- ]?financial|gaap|non[- ]?gaap)\s+(?:kpis?|indicators|metrics|parameters|measures|performance\s+indicators)\b|^(?:notes?|source|particulars|kpis?)\b|^(?:financial|operational)\s*$/i.test(t)||t.length>85||/^(?:for\s+the\s+)?(?:fiscal|financial\s+year|FY|three|six|nine)\b/i.test(t),up:3,down:7,slack:us.length?18:6});
     const dat0=new Set(D);return D.map((k,j)=>{const own={},nx=D[j+1]!=null?D[j+1]:z+1,pv=j?D[j-1]:i-1;
       // pieces of one figure in one column, from the top down
       const W={};V[k].cells.filter(c=>c.x0>=L0-6||isV(c)&&col(c)>=0&&c.x0>lim).forEach(c=>{if(!isV(c)&&!/^[\d,.]+%?$/.test(c.s.trim()))return;const q=col(c);if(q>=0)(W[q]=W[q]||[]).push(c)});
@@ -6215,10 +6232,12 @@ function kpiGeo(grid,pages,sec,F,peers){
 // the tables read by their geometry, put together year by year: one row per KPI, one column per company
 // units of things rather than of money: megavolt-amperes, tonnes a year, metres. They stay beside the KPI's name
 const KPHY=/^(?:MVA|KVA|MWh?|GWh|kWh|MTPA?|TPA|TPD|KLPD|KL|HL|KM|TB|meters?|metres?|litres?|tonnes?|tons?|pieces|sq\.?\s*(?:ft|feet|mtrs?|m))\.?(?:\s*(?:p\.?\s?a\.?|per\s+(?:annum|year|day|month)))?$/i;
-function geoPK(X,peers){if(!X||!X.T.length)return null;const Y={},UW=/\s*\(\s*(?:in\s+)?(?:₹|Rs\.?|INR)?\s*(?:in\s+)?(?:millions?|mn|lakhs?|lacs?|crores?|cr|billions?|bn|%|times|x|days|nos?\.?|numbers?)\s*\)\s*/gi;
+function geoPK(X,peers,mine){if(!X||!X.T.length)return null;const Y={},UW=/\s*\(\s*(?:in\s+)?(?:₹|Rs\.?|INR)?\s*(?:in\s+)?(?:millions?|mn|lakhs?|lacs?|crores?|cr|billions?|bn|%|times|x|days|nos?\.?|numbers?)\s*\)\s*/gi;
   const uOf=(u,n,vs)=>{const t=(u+" "+(n.match(/\([^)]*\)/g)||[]).join(" ")),m=t.match(/\b(millions?|mn|lakhs?|lacs?|crores?|cr|billions?|bn|trillions?)\b/i),v=vs.filter(s=>/\d/.test(s));if(v.some(s=>/%/.test(s))||/%/.test(t))return "%";if(v.some(s=>/x$/i.test(s))||/\btimes\b|(?:^|\s)x(?:\s|$)/i.test(t))return "x";if(/\bdays\b/i.test(t))return "days";
       const c=/\b(?:cases|litres|customers|subscribers|users|units|MT|tonnes|meters|metres)\b/i.test(t+" "+n);if(m&&!(c&&!/₹|Rs|INR/i.test(t))&&!/#|\bnumber/i.test(t)){const w=m[1].toLowerCase();return "₹ "+(/^m/.test(w)?"million":/^la/.test(w)?"lakh":/^c/.test(w)?"crore":/^b/.test(w)?"billion":"trillion")}if(/₹|\bRs\b|\bINR\b/i.test(t))return "₹";if(m)return m[1].toLowerCase();const ph=String(u||"").trim().replace(/^\((.*)\)$/,"$1").trim();return KPHY.test(ph)?ph.replace(/\s+/g," ").replace(/\s*\b(?:p\.?\s?a\.?|per\s+(?:annum|year))$/i," p.a."):""};
   const nm=n=>n.replace(UW," ").replace(/\(\s*(?:₹|Rs\.?|INR)[^)]*\)/gi," ").replace(/\s+%\s*$/," ").replace(/\s+(?:Count|Nos?\.?|MTPA|MT)(?=\s|$)/g," ").replace(/-\s+/g,"-").replace(/^[•●▪]\s*/,"").replace(/\(\s*\d{1,2}(?:\s*[(,][^)]*)?\)?/g," ").replace(/[*#^@†‡]+/g," ").replace(/\s*\([^)]*\b(?:FY|20\d\d|Fiscals?)\b[^)]*$/i,"").replace(/\s+/g," ").replace(/[\s:;,–-]+$/,"").trim(),key=n=>n.toLowerCase().replace(/[^a-z0-9%]+/g," ").trim();
+  // the company's own table: a row per KPI with its full years
+  if(mine)return X.T.flatMap((t,ti)=>t.rows.map(r=>{const vals={};t.map.forEach(m=>{if(!m.per.st&&r.v[m.j]!=null)vals["FY"+String(m.per.y).slice(2)]=r.v[m.j]});return {name:nm(r.name),unit:uOf(r.unit,r.name,Object.values(r.v)),vals,page:t.p,t:ti,sub:!!r.sub}}));
   X.T.forEach(t=>t.map.forEach(m=>{const q=m.per||t.per;if(m.id==null||!q||q.st)return;const R=Y[q.y]=Y[q.y]||[];t.rows.forEach(r=>{const v=r.v[m.j];if(v==null)return;const vs=Object.values(r.v),n=nm(r.name);if(!/[A-Za-z]{2}/.test(n))return;const k=key(n),u=uOf(r.unit,r.name,vs);let o=R.find(z=>z.k===k);if(!o){o={k,name:n,unit:u,vals:{},page:t.p,raw:r.name,sub:!!r.sub};R.push(o)}if(!o.unit&&u)o.unit=u;if(o.vals[m.id]==null||!/\d/.test(o.vals[m.id])&&/\d/.test(v))o.vals[m.id]=v})}));
   // one KPI under two wordings ("EBITDA before" on one page, "EBITDA before R&D expenses" on the next): the company's own figure is the same and no peer is in both
   Object.values(Y).forEach(R=>{for(let i=0;i<R.length;i++)for(let j=R.length-1;j>i;j--){const a=R[i],b=R[j];if(a.vals.own==null||a.vals.own!==b.vals.own||!/\d/.test(a.vals.own))continue;const A=new Set(a.k.split(" ")),B=b.k.split(" "),c=B.filter(x=>A.has(x)).length;if(c<Math.min(A.size,B.length)*0.75||(a.unit==="%")!==(b.unit==="%"))continue;if(Object.keys(b.vals).some(z=>z!=="own"&&a.vals[z]!=null&&/\d/.test(a.vals[z])&&/\d/.test(b.vals[z])&&a.vals[z]!==b.vals[z]))continue;
@@ -6746,10 +6765,11 @@ const crDp=v=>2;
 function kpiCell(unit,s){const f=crFactor(unit);
   if(f==null){const t=String(s||"").trim();if(/^\(?-?\d{1,3}(?:,\d{3})+(?:\.\d+)?\)?$/.test(t)){const x=cval(t);if(fin(x))return nf(x,(t.match(/\.(\d+)/)||["",""])[1].length)}{const m=t.match(/^\(\s*(\d[\d,]*(?:\.\d+)?)\s*([%x]?)\s*\)([%x]?)$/);if(m)return "−"+m[1]+(m[2]||m[3])}return esc(s||"—")}const v2=cval(String(s||""));return fin(v2)?nf(v2*f,crDp(v2*f)):esc(s||"—")}
 const kpiUnit=u=>crFactor(u)!=null?"₹ cr":String(u||"").replace(/^days\s+(?:of\s+)?sales$/i,"days of sales");
-const KUNIT="k?HL|KL|KLPD|ML|MLD|MTPA|TPA|TPD|MT|kVA|MVA|k?Wh|MWh|GWh|MWp?|GWp?|CKM|kms?|kgs?|tonnes?|tons?|litres?|met(?:er|re)s?|sq\\.?\\s*(?:ft|m|mt)s?\\.?|nos?\\.?|times|days";
+const KUNIT="k?HL|KL|KLPD|ML|MLD|MTPA|TPA|TPD|MT|kVA|MVA|k?Wh|MWh|GWh|MWp?|GWp?|CKM|kms?|kgs?|tonnes?|tons?|litres?|met(?:er|re)s?|sq\\.?\\s*(?:ft|feet|m|mt|mtr)s?\\.?|nos?\\.?|times|days";
 function kpiShow(r,ys){let n=String(r.name||"").replace(/(?<=[a-z)])\s+%$/,""),u=kpiUnit(r.unit).replace(/^\(\s*(?:in\s+)?([^()]+)\)$/i,"$1").replace(/^(?:no\.?|#)\s+of\s+times$/i,"times");
   if(!u){const m=n.match(new RegExp("^(.*?[A-Za-z)])\\s+(\\(\\s*(?:in\\s+)?)?("+KUNIT+")(\\s*p\\.?\\s*a\\.?|\\s+per\\s+(?:annum|year|month|day))?\\s*\\)?$","i"));if(m&&(m[2]||!/\b(?:per|of|in|and|or|to|for|a|the|capital|sales|receivables?|payables?|debtors?|creditors?|inventory|outstanding)$/i.test(m[1])&&!/^(?:days|times|nos?\.?)$/i.test(m[3]))){n=m[1];u=m[3]+(m[4]?/^\s*p/i.test(m[4])?" p.a.":m[4]:"")}}
   if(/^(?:times|x)$/i.test(u))n=n.replace(/\s*\(\s*(?:in\s+)?times\s*\)$/i,"");
+  if(u&&n.length>u.length+4&&n.toLowerCase().endsWith(" "+u.toLowerCase())&&!/\b(?:per|of|in|and|or|to)$/i.test(n.slice(0,-u.length).trim()))n=n.slice(0,-u.length).trim();
   const f=crFactor(r.unit),raw=ys.map(y=>r.vals[y]),whole=f==null&&!/%|times|ratio|^x$/i.test(u+" "+n)&&raw.some(Boolean)&&raw.every(s=>!s||/^\(?-?[\d,]+(?:\.0+)?\)?$/.test(String(s).trim())||/^NA$/i.test(s));
   return {n,u,c:raw.map(s=>!s?null:kpiCell(r.unit,whole?String(s).replace(/\.0+(?=\)?$)/,""):s))}}
 const LINKEDIN="https://www.linkedin.com/in/kunaljainkj/";
