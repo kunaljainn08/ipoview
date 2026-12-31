@@ -285,7 +285,9 @@ STAKE = r"""(()=>{const row=(t,...v)=>({cells:[{s:t,x0:20,x1:200},...v.map((s,i)
 const bs=[row("As at March 31,","2026","2025"),row("(a) Share Capital","1,000.00","1,000.00"),row("(b) Reserves and Surplus","4,200.50","2,900.25"),row("(2) Minority Interest","310.40","120.10"),row("(3) Non-current liabilities"),row("(a) Long-term borrowings","900.00","800.00")];
 const pl=[row("(b) Reserves and Surplus transferred","4,200.50","2,900.25"),row("Minority interest in profit for the year","55.00","44.00")];
 const f=pages=>{const grid=pages,txt=grid.map(g=>g.map(r=>r.cells.map(c=>c.s).join(" ")).join("\\n"));const F={years:[2025,2026],rows:[{ebitda:12},{ebitda:15}],src:{},pick:{nw:{unit:100,vals:{2025:3900.25,2026:5200.5}}}};outsideStake(F,grid,txt);return [F.rows.map(r=>r.nciB??null),F.src.nciB||null,F.nciBOpen||null]};
-return JSON.stringify([f([[],bs,pl,bs]),f([bs,pl]),f([pl])])})()"""
+// no total of equity at all: the whole side of the balance sheet, down to the total on the next page, proves the stake; with one line missing it does not
+const b1=[...bs,row("(b) Deferred tax liabilities","100.00","80.00"),row("","1,000.00","880.00")],b2=[row("(4) Current liabilities"),row("(a) Trade payables","700.00","600.00"),row("(b) Other current liabilities","300.00","250.00"),row("","1,000.00","850.00"),row("TOTAL","7,510.90","5,750.35"),row("ASSETS"),row("Non-current assets","4,000.00","3,000.00")];
+return JSON.stringify([f([[],bs,pl,bs]),f([bs,pl]),f([pl]),f([b1,b2]),f([b1,b2.filter((r,i)=>i!==2)])])})()"""
 
 
 # layouts that were once misread, as small made-up tables: columns that show the change between two years, a figure printed on a line of its own,
@@ -384,7 +386,7 @@ ${H}
 /* ---- the report's words: a KPI's unit, counts without decimals, what a supplier's share is a share of, amounts below zero ---- */
 {const k=(name,unit,...v)=>{const r=kpiShow({name,unit,vals:{FY25:v[0],FY26:v[1]}},["FY25","FY26"]);return [r.n,r.u,...r.c]};
  is("a unit at the end of a KPI's name",[k("Installed Capacity MVA p.a","","8,500.00","9,000.00"),k("Net Debt/ EBITDA (times)","times","1.37","2.51"),k("Number of API DMFs","Number","64.00","66.00"),k("Net Working Capital Days","","20","132"),k("Sales Volume (kHL)","","5,216.15","5,880.62")],
-  [["Installed Capacity","MVA p.a.","8,500","9,000"],["Net Debt/ EBITDA","times","1.37","2.51"],["Number of API DMFs","Number","64","66"],["Net Working Capital Days","","20","132"],["Sales Volume","kHL","5,216.15","5,880.62"]]);
+  [["Installed Capacity","MVA p.a.","8,500","9,000"],["Net Debt/ EBITDA","times","1.37","2.51"],["Number of API DMFs","number","64","66"],["Net Working Capital Days","","20","132"],["Sales Volume","kHL","5,216.15","5,880.62"]]);
  const f=t=>{D={per:{supp10:{text:t}}};return suppOf("supp10")};is("what the suppliers' share is a share of",[f("Our top ten suppliers accounted for 25.50% and 18.41% of our total expenses in Fiscals 2026 and 2025"),f("Our top 10 suppliers contributed 46.91% and 59.35% of our Raw Material Cost"),f("Purchases from our top ten suppliers were 70% and 74% of our total purchases")],["total expenses","material costs","purchases"]);
  const PF=x=>{const r=periodFacts([x],{},{years:[2025,2026],rows:[{rev:15},{rev:20}]},null);return r&&r.supp10?[r.supp10.vals.FY26,r.supp10.vals.FY25]:null};
  is("foreign suppliers among the top ten are not the top ten",PF("Purchases from foreign suppliers among our top ten suppliers accounted for 89.37% and 87.82% of our total purchases in Fiscal 2026 and Fiscal 2025. Our top ten suppliers accounted for 95.82% and 92.83% of our total purchases in Fiscal 2026 and Fiscal 2025."),[95.82,92.83]);D=keep[2]}
@@ -546,6 +548,98 @@ is("names spelled a little differently",["Aparmeya Engineering Limited","Dharmra
 /* ---- the name on the cover with a page number glued to it, and in a sentence ---- */
 is("the name with a page number glued to it",[(extractFacts([`RED HERRING PROSPECTUS\nSAMPLE CABLES LIMITED24\nCorporate Identity Number: U31300DL2005PLC138822\nOur Company was incorporated as a private limited company`,""],{})||{name:{}}).name.v],["Sample Cables Limited"]);
 is("a long name loses whole words",[cutWords("Transformers & Rectifiers (India)",40),kpLab("Operating Cash Flows before Working Capital Changes (₹ cr, FY26)",62)],["Transformers & Rectifiers (India)","Operating Cash Flows before Working Capital… (₹ cr, FY26)"]);
+const F0N={name:{v:"SAMPLE BUILDSPACE LIMITED"}};
+/* ---- uses of the money: a name that goes on under its amount, "a." alone in its cell, and an issue whose one object has no amount ---- */
+{const G=[pg(`500 72:The Net Proceeds are proposed to be utilised in accordance with the details provided in the table below:
+480 78:Sr. No. | 150:Particulars | 440:Amount
+470 432:(₹ in lakhs)
+455 82:1. | 111:Funding capital expenditure towards development of Asha | 440:4,000.00
+444 111:Corporate House at Moje Sample, Surat, Gujarat
+428 82:2. | 111:Repayment of certain borrowings availed by our Company | 440:1,500.00
+412 82:3. | 111:General Corporate Purposes(1) | 446:[●]
+396 111:Net Proceeds | 446:[●]`)];
+ const U=extractObjects(tx(G),{objects:{start:1,end:1}},false,G);is("an object's name goes on below its amount",(U&&U.objects||[]).map(o=>[o.label,o.amt]),[["Funding capital expenditure towards development of Asha Corporate House at Moje Sample, Surat, Gujarat",40],["Repayment of certain borrowings availed by our Company",15],["General Corporate Purposes",null]])}
+{const G=[pg(`500 72:The Net Proceeds are proposed to be utilised in accordance with the details provided in the table below:
+480 78:Sr. No. | 150:Particulars | 440:Amount (₹ in million)
+455 82:1. | 111:Funding capital expenditure for expansion of our facilities | 440:5,098.51
+440 82:a. | 111:Expansion of the Pune facility | 440:938.74
+425 82:b. | 111:New facility at Baddi | 440:4,159.77
+410 82:2. | 111:Repayment of certain borrowings availed by our Company | 440:1,500.00
+395 82:3. | 111:General corporate purposes | 446:[●]`)];
+ const U=extractObjects(tx(G),{objects:{start:1,end:1}},false,G);is("parts whose letter stands in a cell of its own",(U&&U.objects||[]).map(o=>o.amt),[509.85,150,null])}
+{const T=[`OBJECTS OF THE OFFER
+The Offer comprises a Fresh Issue of up to 90,000,000 Equity Shares aggregating up to ₹ 9,000.00 million and an Offer for Sale.
+Our Company proposes to utilise the Net Proceeds from the Fresh Issue towards augmenting our capital base to meet our future capital requirements arising out of the growth of our business and assets (referred to herein as the “Objects”).
+Particulars   As at March 31, 2026
+Loan assets   21,868.80
+General corporate purposes   [●]
+Tier I capital   18,400.20`];
+ const U=extractObjects(T,{objects:{start:1,end:1}},false,null)||{objects:[]};is("some amount is read from this page",U.objects.some(o=>o.amt>900),true);const V=extractObjects(T,{objects:{start:1,end:1}},false,null,900)||{};is("no object costs more than the whole issue",V.objects,[]);
+ const Q=objectsFromText(T);is("the object named in a sentence",Q&&(Q.objects||Q).map?(Q.objects||Q).map(o=>o.label):Q,["Augmenting our capital base to meet our future capital requirements arising out of the growth of our business and assets"])}
+/* ---- dates: a footnote mark between the day and the year, and a timetable that runs over the page ---- */
+{const a=`An indicative timetable in respect of the Offer is set out below:
+BID/OFFER OPENS ON   Friday, December 4,
+(1)
+2026
+BID/OFFER CLOSES ON   Tuesday, December 8,
+(2)
+2026
+Finalisation of Basis of Allotment with the Designated Stock Exchange   On   or   about
+Wednesday, December
+9, 2026
+396`,b=`Initiation of refunds (if any, for Anchor Investors)/unblocking of funds from ASBA Account   On or about Thursday,
+December 10, 2026
+Credit of Equity Shares to dematerialized accounts of Allottees   On or about Thursday,
+December 10, 2026
+Commencement of trading of the Equity Shares on the Stock Exchanges   On or about Friday,
+December 11, 2026`;
+ const B=bidDates(["",a,b],parseDate("November 28, 2026")),R=rhpDates(["",a,b]);is("a footnote mark before the year",B&&[B.open.v,B.close.v],["December 4, 2026","December 8, 2026"]);is("a timetable over two pages",R&&[R.allot,R.credit,R.list],["December 9, 2026","December 10, 2026","December 11, 2026"])}
+/* ---- one peer printed as "… Ltd" and as "… Limited" ---- */
+{const k0=peersFromDoc0;try{peersFromDoc0=()=>({page:1,rows:[{name:"Garnet Civil Projects Ltd",pe:24.1},{name:"Opal Construction Limited",pe:12},{name:"Garnet Civil Projects Limited",pe:24.1,nav:40.2}]});
+ is("one peer, one row",peersFromDoc([],[],{},F0N).rows.map(r=>[r.name,r.pe,r.nav??null]),[["Garnet Civil Projects Limited",24.1,40.2],["Opal Construction Limited",12,null]])}finally{peersFromDoc0=k0}}
+/* ---- the company's own KPIs: names that run over lines, a unit in its own column or in the label, the serial number, and none from the comparison with its peers ---- */
+{W.years=[{label:"FY24",rev:80,pat:8,ebitda:12,nw:40},{label:"FY25",rev:100,pat:10,ebitda:15,nw:50},{label:"FY26",rev:120,pat:12,ebitda:18,nw:62}];W.peers=[{name:"Garnet Construction and Engineering Limited",rev:300},{name:"Opal Finance Limited",rev:200}];W.company="Sample Buildspace Limited";
+ const G=[pg(`800 72:Key Performance Indicators of our Company
+785 72:S. No. | 100:Particulars | 290:Unit | 340:Fiscal 2026 | 410:Fiscal 2025 | 480:Fiscal 2024
+770 72:1 | 100:Revenue from operations | 290:₹ million | 340:1,200.00 | 410:1,000.00 | 480:800.00
+755 72:2 | 100:EBITDA | 290:₹ million | 340:180.00 | 410:150.00 | 480:120.00
+740 72:3 | 100:Profit after tax | 290:₹ million | 340:120.00 | 410:100.00 | 480:80.00
+725 72:4 | 100:Net debt to
+716 290:times | 340:1.10 | 410:1.45 | 480:1.72
+707 100:EBITDA
+692 72:5 | 100:Order book | 290:₹ million | 340:2,450.00 | 410:1,900.00 | 480:1,500.00
+677 72:6 | 100:Number of projects | 290:Number | 340:42 | 410:36 | 480:31`),pg(`800 72:Comparison of our key performance indicators with our listed industry peers
+785 72:Opal Finance Limited
+770 72:Particulars | 340:Fiscal 2026 | 410:Fiscal 2025 | 480:Fiscal 2024
+755 72:Profit for the year | 340:2,201.90 | 410:1,910.40 | 480:1,650.10
+740 72:Gross stage 3 ratio | 340:2.10% | 410:2.40% | 480:2.90%
+725 72:Net stage 3 ratio | 340:0.80% | 410:0.90% | 480:1.10%`)];
+ const K=extractKPIs(G,tx(G),{basis:{start:1,end:2}},F0N,W.peers);is("own KPIs, none of a peer's",K&&K.rows.map(r=>[r.name,r.unit,r.vals.FY26]),[["Revenue from operations","₹ million","1,200.00"],["EBITDA","₹ million","180.00"],["Profit after tax","₹ million","120.00"],["Net debt to EBITDA","x","1.10"],["Order book","₹ million","2,450.00"],["Number of projects","","42"]])}
+/* ---- the peers' KPIs: company names over their blocks of years at two heights ---- */
+{const G=[pg(`800 72:Comparison of KPIs with listed industry peers
+775 190:Sample | 310:Garnet Construction
+770 430:Opal Finance Limited
+765 180:Buildspace Limited | 305:and Engineering Limited
+755 72:Particulars | 170:FY 2026 | 210:FY 2025 | 250:FY 2024 | 300:FY 2026 | 340:FY 2025 | 380:FY 2024 | 430:FY 2026 | 470:FY 2025 | 510:FY 2024
+740 72:Revenue | 170:1,200.00 | 210:1,000.00 | 250:800.00 | 300:3,000.00 | 340:2,700.00 | 380:2,500.00 | 430:2,000.00 | 470:1,800.00 | 510:1,700.00
+725 72:EBITDA margin (%) | 177:15.00 | 217:14.00 | 257:13.10 | 307:12.50 | 347:12.10 | 387:11.80 | 437:18.20 | 477:17.90 | 517:17.10
+710 72:Return on equity (%) | 177:21.40 | 217:20.10 | 257:19.50 | 307:14.10 | 347:13.50 | 387:12.90 | 437:16.90 | 477:16.20 | 517:15.10
+695 72:Order book | 170:2,450.00 | 210:1,900.00 | 250:1,500.00 | 300:8,100.00 | 340:7,300.00 | 380:6,900.00 | 430:5,300.00 | 470:5,100.00 | 510:4,900.00`)];
+ const T=(kpiGeo(G,tx(G),{basis:{start:1,end:1}},F0N,W.peers)||{}).T;is("company names at two heights",T&&T.length&&T[0].map.map(m=>[m.id,m.j]),[["own",0],["own",1],["own",2],[0,3],[0,4],[0,5],[1,6],[1,7],[1,8]])}
+/* ---- the face value the capital table proves, and a strength without its sub-bullets ---- */
+{const F={fv:{v:100,page:1}},T=["FACE VALUE OF ₹ 100 EACH",`Sr. No. Particulars Aggregate value at face value (₹ in lakhs)
+B. Issued, Subscribed and Paid-up Equity Share Capital before the Offer
+1,50,00,000 Equity Shares of face value of ₹ 10 each   1,500.00   -
+C. Present Offer in terms of this Red Herring Prospectus`];provenFv(F,T,{capital:{start:2,end:2}});is("a face value proven by the share count",[F.fv.v,F.fv.page],[10,2]);
+ const Q=qualFactors([`Qualitative factors
+Some of the qualitative factors which form the basis for computing the Offer Price are:
+• Leading maker of sample cables with a wide product range
+o Largest maker of sample cables in the west of India
+• Two integrated plants o One in Pune, one in Surat
+• Experienced promoters and management team
+Quantitative factors`],{basis:{start:1,end:1}});is("strengths without their sub-bullets",Q&&Q.list,["Leading maker of sample cables with a wide product range","Two integrated plants","Experienced promoters and management team"])}
+is("a KPI's unit, one word for each",[kpiShow({name:"Net Debt to Equity",unit:"Ratio",vals:{FY25:"1.41x",FY26:"-1.44x"}},["FY25","FY26"]),kpiShow({name:"Net Working Capital Days",unit:"Days",vals:{FY25:"27",FY26:"48"}},["FY25","FY26"])].map(k=>[k.n,k.u,...k.c]),[["Net Debt to Equity","times","1.41","−1.44"],["Net Working Capital Days","Days","27","48"]]);
+is("customers counted in millions are no rupees",[["Total Customer Base",true],["Revenue per customer",false],["Capital employed per user",false]].map(([n])=>KCOUNT.test(n)&&!KMONEY.test(n)),[true,false,false]);
 }finally{[W.peers,W.years,D,W.kpis,W.company]=keep}
 return JSON.stringify(bad)})()"""
 
@@ -667,7 +761,7 @@ def main():
                 print(f"marks      {'OK' if marks == want else f'{marks}, should be {want}'}", flush=True)
                 failed += marks != want
                 stake = json.loads(pg.evaluate("s=>window.__ev(s)", STAKE))
-                want = [[[1.2, 3.1], 4, None], [[None, None], None, 1], [[None, None], None, None]]
+                want = [[[1.2, 3.1], 4, None], [[None, None], None, 1], [[None, None], None, None], [[1.2, 3.1], 1, None], [[None, None], None, 1]]
                 print(f"stake      {'OK' if stake == want else f'{stake}, should be {want}'}", flush=True)
                 failed += stake != want
                 wrong = json.loads(pg.evaluate("s=>window.__ev(s)", PRICES))
