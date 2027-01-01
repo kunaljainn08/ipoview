@@ -1,5 +1,5 @@
 {
-"checked": "2027-01-01T01:10+05:30",
+"checked": "2027-01-01T17:43+05:30",
 "source": "NSE public IPO pages",
 "past": "2027-01-01",
 "issues": [
@@ -363,7 +363,7 @@
 },
 "status": "closed",
 "lot": 1200,
-"tries": 2
+"tries": 3
 },
 {
 "sym": "SVATANTRA",
