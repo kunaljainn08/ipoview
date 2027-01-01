@@ -35,7 +35,8 @@ on a line of its own, brackets and numbering in a label; and what RHPs read for 
 company's, the 20% that promoters lock in, the parts of an object, names and figures broken over several lines, a table of the peers' KPIs
 that contradicts the company's own figures, which has to be left out, and a table that moves from an opening to a closing balance, whose cash
 flows were once printed as borrowings, a stake of outside shareholders that only the whole balance sheet proves, a timetable that runs over the page,
-sellers named in an annexure, plans whose heading runs over two lines); every numbered point of the report has to start on a page of its own, with space above the foot, no
+sellers named in an annexure, plans whose heading runs over two lines, an offer for sale given in shares beside a fresh issue in rupees, little
+tables of capacity headed by their product, a capacity in tonnes that was once printed in rupees); every numbered point of the report has to start on a page of its own, with space above the foot, no
 page nearly empty and nothing sticking out of a page or a box; and no two functions may share a name:
 
     python3 tests/check_facts.py FOLDER_WITH_RHP_PDFS [names]
