@@ -714,6 +714,49 @@ Quantitative factors`],{basis:{start:1,end:1}});is("strengths without their sub-
 326 40:As certified by Sample & Co., Chartered Accountants.`),M=sellerTable([mid],tx([mid]),{cover:{ofs:{sh:null,cr:2830}}});is("names beside the middle of their lines",M&&M.list.map(x=>[x.name,x.cr,x.cost,x.kind]),[["Mehul Sample",1830,0.08,"P"],["Frontier Garnet Holdings Pte. Ltd.",1000,199.31,"X"]])}
 is("a KPI's unit, one word for each",[kpiShow({name:"Net Debt to Equity",unit:"Ratio",vals:{FY25:"1.41x",FY26:"-1.44x"}},["FY25","FY26"]),kpiShow({name:"Net Working Capital Days",unit:"Days",vals:{FY25:"27",FY26:"48"}},["FY25","FY26"])].map(k=>[k.n,k.u,...k.c]),[["Net Debt to Equity","times","1.41","−1.44"],["Net Working Capital Days","days","27","48"]]);
 is("customers counted in millions are no rupees",[["Total Customer Base",true],["Revenue per customer",false],["Capital employed per user",false]].map(([n])=>KCOUNT.test(n)&&!KMONEY.test(n)),[true,false,false]);
+/* ---- 1 January 2027: fourteen RHPs read again. An offer for sale given in shares was printed as "Nil" or "0%" of the issue ---- */
+{const c=t=>coverOffer([t]),a=c("INITIAL PUBLIC OFFERING OF UP TO [●] EQUITY SHARES OF FACE VALUE OF ₹1 EACH OF SAMPLE LIMITED AGGREGATING UP TO ₹[●] MILLION COMPRISING A FRESH ISSUE OF UP TO [●] EQUITY SHARES OF FACE VALUE OF ₹1 EACH AGGREGATING UP TO ₹6,000.00 MILLION (THE “FRESH ISSUE”) AND AN OFFER FOR SALE (THE “OFFER FOR SALE”) OF UP TO 1,000,266 EQUITY SHARES OF FACE VALUE OF ₹1 EACH AGGREGATING UP TO ₹[●] MILLION BY GARNET HOLDINGS PTE. LTD. ( THE “PROMOTER SELLING SHAREHOLDER”). THE FACE VALUE OF EQUITY SHARES IS ₹1 EACH."),
+ b=c("INITIAL PUBLIC OFFERING OF UP TO [●] EQUITY SHARES OF FACE VALUE ₹1 EACH AGGREGATING UP TO ₹[●] MILLION COMPRISING A FRESH ISSUE OF UP TO [●] EQUITY SHARES OF FACE VALUE ₹1 EACH AGGREGATING UP TO ₹2,000.00 MILLION (“FRESH ISSUE”) AND AN OFFER FOR SALE OF UP TO 8,000,000 EQUITY SHARES OF FACE VALUE OF ₹1 EACH AGGREGATING UP TO ₹[●] MILLION AND UPTO 1,000,236 EQUITY SHARES OF FACE VALUE OF ₹1 EACH AGGREGATING UP TO ₹[●] MILLION, BY THE PROMOTER SELLING SHAREHOLDERS AND INVESTOR SELLING SHAREHOLDERS, RESPECTIVELY (AS DEFINED HEREINAFTER) (THE “OFFER FOR SALE”). THE FACE VALUE OF THE EQUITY SHARES IS ₹1 EACH.");
+ is("an offer for sale behind its own bracket",a&&a.ofs&&a.ofs.sh,1000266);is("two parts of an offer for sale together",b&&b.ofs&&b.ofs.sh,9000236);
+ is("a total only when both parts are in rupees",[[{fresh:{v:750},ofsShares:{v:3e7},hasOFS:true},{fresh:750,ofs:null}],[{fresh:{v:750},ofsShares:{v:3e7},hasOFS:true},{fresh:750,ofs:300}],[{fresh:{v:750},hasOFS:false},{fresh:750,ofs:0}]].map(([f,o])=>offerOpen(f,o)),[true,false,false]);
+ is("no share of half an issue",splitText({hasOFS:true,ofsShares:{v:3e7},split:{qib:{pct:50,how:"not more than"},nii:{pct:15,how:"not less than"},retail:{pct:35,how:"not less than"}}},{offer:{fresh:750,ofs:null}}).includes("₹"),false)}
+/* ---- little tables headed by their product, a table of the peers' own below them, a unit in every column ---- */
+{const K0=(T,T2)=>{const G=[pg(T),...(T2?[pg(T2)]:[])];W.peers=[];W.years=[];return extractKPIs(G,tx(G),{basis:{start:1,end:G.length}},{name:{v:"Sample Rubber Limited"}},[{name:"Opal Tyre Limited"}])};
+ const H=`Particulars | 250:Fiscal 2026 | 330:Fiscal 2025 | 410:Fiscal 2024`,K=K0(`760 72:Operational KPIs
+745 72:Tyre Flap
+730 200:(Figures in Million unit)
+715 72:${H}
+700 72:Capacity | 260:43.20 | 340:43.20 | 420:43.20
+685 72:Production | 260:34.05 | 340:30.32 | 420:33.02
+640 72:Tyre Tube
+625 200:(Figures in Million unit)
+610 72:${H}
+595 72:Capacity | 260:27.61 | 340:25.00 | 420:25.00
+580 72:Production | 260:23.06 | 340:23.59 | 420:20.72
+540 72:Operational KPI of Peers
+525 72:Opal Tyre Limited
+510 72:${H}
+495 72:Capacity | 260:1.51 | 340:1.40 | 420:0.15
+480 72:Production | 260:0.68 | 340:0.61 | 420:0.05`);
+ is("capacity of each product, none of a peer's",K&&K.rows.map(r=>[r.name,r.unit,r.vals.FY26]),[["Tyre Flap: Capacity","million units","43.20"],["Tyre Flap: Production","million units","34.05"],["Tyre Tube: Capacity","million units","27.61"],["Tyre Tube: Production","million units","23.06"]]);
+ const M=kpiGrid([pg(`700 72:Manufacturing Capacity | 260:9160 MTPA | 340:8160 MTPA | 420:8616 MTPA`)],1,1);is("tonnes are no rupees",M[0][0].cells.map(c=>c.s),["Manufacturing Capacity (MTPA)","9160","8160","8616"])}
+/* ---- risk factor without its s, a company's own past is not its business ---- */
+is("a heading in the singular",HEADS.risk[1].test("SECTION II - RISK FACTOR\nAn investment in Equity Shares"),true);
+{const A=aboutFromDoc([`OUR BUSINESS\nOverview\nOur company was incorporated in the year 2004 as “Sample Rubber Private Limited” pursuant to Certificate of Incorporation issued by the Registrar of Companies.\nThe company got converted into a public company and its name was changed by a special resolution passed in the general meeting of our shareholders.\nWe are engaged in the business of manufacturing of tyres, tubes and rubber compound for the makers of commercial vehicles.\nOur tubes are sold in eleven states of India through a network of ninety dealers and our own four depots.`],{business:{start:1,end:1}},false);is("the business, not the certificate",/^We are engaged/.test(A),true)}
+/* ---- lists of strengths and plans ---- */
+{const Q=qualFactors([`BASIS FOR OFFER PRICE\nQualitative Factors\n1. A Proven, Acquisition-Led Expansion Strategy Driving Scale and Diversification\n2. Comprehensive Laboratory Solutions Platform With End-To-End Value Chain Capabilities, Long-Standing Supplier\nPartnerships, And A Broad Portfolio\n3. Largest contract manufacturer in the large and fast-growing hygiene manufacturing industry in Fiscal\n2025, per the Sample Report\n4. Experienced leadership team in transformer manufacturing-Led by an experienced Promoter\nQuantitative Factors`],{basis:{start:1,end:1}});
+ is("strengths whole",Q&&Q.list,["A Proven, Acquisition-Led Expansion Strategy Driving Scale and Diversification","Comprehensive Laboratory Solutions Platform With End-To-End Value Chain Capabilities, Long-Standing Supplier Partnerships, And A Broad Portfolio","Largest contract manufacturer in the large and fast-growing hygiene manufacturing industry in Fiscal 2025, per the Sample Report","Experienced leadership team in transformer manufacturing"]);
+ const L=[];let y=760;const put=(x,t,d)=>{y-=d;L.push(y+" "+x+":"+t)};put(72,"Our Strategies",0);["Strategic expansion into value-added processing and complementary manufacturing","Expanding our presence across domestic and international markets","Pursue strategic acquisitions and inorganic growth"].forEach((h,i)=>{y-=24;L.push(y+" 72:• | 100:"+h);if(!i)put(100,"capabilities",12);put(100,"We intend to strengthen our presence in complementary segments of the sample industry by",24);put(100,"progressively expanding our participation in processing and manufacturing activities, while",12);put(100,"continuing to use our existing operations and the relationships we have built over years.",12)});
+ const S=stratHeads([pg(L.join("\n"))],{business:{start:1,end:1}});is("plans behind a bullet set apart",S&&S.list.map(h=>h.t),["Strategic expansion into value-added processing and complementary manufacturing capabilities","Expanding our presence across domestic and international markets","Pursue strategic acquisitions and inorganic growth"])}
+/* ---- a name and "[●] Equity Shares" in one cell ---- */
+{const an=pg(`510 36:ANNEXURE A – DETAILS OF THE SELLING SHAREHOLDERS
+450 39:Promoter Selling Shareholders
+438 39:1. | 62:Asha Sample | 264:[●] Equity Shares aggregating up to ₹1,500.00 million | 563:0.01
+426 39:TOTAL (A) | 264:[●] Equity Shares aggregating up to ₹1,500.00 million
+414 39:Other Selling Shareholders
+402 39:2. | 62:Opal Partners | 264:[●] Equity Shares aggregating up to ₹600.00 million | 563:5.71
+390 39:3. | 62:GARNET India Opportunities Scheme 1 [●] Equity Shares aggregating up to ₹5,300.00 million | 563:10.87
+378 39:TOTAL (B) | 264:[●] Equity Shares aggregating up to ₹5,900.00 million`),T=sellerTable([[],[],[],[],an],tx([[],[],[],[],an]),{cover:{ofs:{sh:null,cr:740}}});is("every seller of the annexure",T&&T.list.map(x=>[x.name,x.cr]),[["Asha Sample",150],["Opal Partners",60],["GARNET India Opportunities Scheme 1",530]])}
 }finally{[W.peers,W.years,D,W.kpis,W.company]=keep}
 return JSON.stringify(bad)})()"""
 

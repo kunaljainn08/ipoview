@@ -6006,7 +6006,7 @@ function kpiLabels(R){
 const kpiBroken=n=>{const t=String(n||"").trim();const o=(t.match(/\(/g)||[]).length,c=(t.match(/\)/g)||[]).length;return !/[A-Za-z]{2}/.test(t)||/^[a-z(]/.test(t)&&!/^(?:e|i|m)[A-Z]/.test(t)||o!==c||/(?:\b(?:and|or|of|for|to|the|as|in|on|from|with|by|at|excluding|including|before|after|continuing|exceptional|incremental)|[-–,&\/])$/i.test(t)||/(?:^|\s)(\S{2,}(?:\s\S+){0,3})\s\1$/i.test(t)||/%\s+(?:percentage|instruments)|\bpercentage of average\b.*\bpercentage of average\b/i.test(t)};
 // a page with a broken label has all its labels read again
 function kpiMend(S,grid){const P=[...new Set(S.filter(r=>kpiBroken(r.name)).map(r=>r.page))];
-  P.forEach(p=>{const L=kpiLabels(grid[p-1]||[]);S.filter(r=>r.page===p).forEach(r=>{let t=L[r.ri];if(!t)return;
+  P.forEach(p=>{const L=kpiLabels(grid[p-1]||[]);S.filter(r=>r.page===p&&!r.prod).forEach(r=>{let t=L[r.ri];if(!t)return;
     if(r.ri===L.last&&grid[p]&&/\b(?:and|or|of|for|to|the|as|in|on|from|with|by|at|per|excluding|including)$/i.test(t)){const n=kpiLabels(grid[p]).lead;if(n)t+=" "+n}
     t=cleanKpiName(t.replace(/\(?\s*(?:₹|Rs\.?|INR)\s*(?:in\s*)?(?:millions?|crores?|lakhs?|billions?)\s*\)?/gi," ").replace(/\((?:%|x|times|days|number|Nos\.?)\)/gi," ").replace(/\(\d{1,2}\)/g," "));if(!/[A-Za-z]{2}/.test(t)||t.length>110||kpiBroken(t)&&!kpiBroken(r.name))return;
     if(kpiBroken(r.name)||t.toLowerCase().startsWith(r.name.toLowerCase())||r.name.toLowerCase().endsWith(t.toLowerCase()))r.name=t})});
@@ -6123,7 +6123,9 @@ function extractKPIs(grid,pages,sec,F,peers){
       // b) year-wise table for the company (not rows of the company-by-company comparison with peers, nor columns headed by a peer)
       if(fyIdx.length>=2){
         {const nk=/\(\s*(?:from|within|outside|domestic|exports?|(?:in|excl\w*|incl\w*)\b(?!\s*(?:₹|Rs|INR|%)))/i.test(name)?"":name.replace(/\((?:[a-z]|\d{1,2})\)/gi," ").replace(/\s+(?:₹|Rs\.?|INR)\s*(?:in\s+)?(?:millions?|lakhs?|crores?)?\s*$/i,"").replace(/\s*[(*].*$/,"").replace(/\s+/g," ").trim();const a=/^(?:total\s+|net\s+)?revenue(?:\s+from\s+operations?)?$/i.test(nk)?"rev":/^(?:(?:restated\s+)?profit\s+after\s+tax|PAT)$/i.test(nk)?"pat":/^net\s*worth$/i.test(nk)?"nw":null;if(a)anchors.push({k:a,b:blk,v:Object.fromEntries(fyIdx.map(j=>["FY"+String(kinds[j].y).slice(2),nc[j]?cval(nc[j].s):null]))})}
-        let prod=null;if(KPRODN.test(name.replace(/^(?:20\d\d|ended)\s+/i,"").trim())){name=name.replace(/^(?:20\d\d|ended)\s+/i,"");prod=kpiProduct(R,i);if(prod){if(/\b(?:limited|ltd)\b/i.test(prod.n))return;name=prod.n+": "+name.trim()}}
+        let prod=null;{// (the heading of the next little table is no part of the name)
+          const o=cleanKpiName(lc.filter(c=>!c.u).map(c=>c.s).join(" "));if(KPRODN.test(o)&&!/utili/i.test(name.slice(o.length))&&name!==o&&/^[A-Z]/.test(name.slice(o.length).trim()))name=o}
+        if(KPRODN.test(name.replace(/^(?:20\d\d|ended)\s+/i,"").trim())){name=name.replace(/^(?:20\d\d|ended)\s+/i,"");prod=kpiProduct(R,i);if(prod){if(/\b(?:limited|ltd)\b/i.test(prod.n))return;name=prod.n+": "+name.trim()}}
         if(seen.has(name.toLowerCase()))return;
         // columns grouped by company (ours, then each peer): only our own block counts; a row whose first block is a peer's is skipped
         {const isPeer=l=>{const k=pkey(String(l).replace(/\b(?:Consolidated|Standalone)\b|(?:As at and for|Three|Six|Nine)\b[^]*$|Fiscal[^]*$/gi,""));return !!k&&k.length>=5&&pk.some(q=>q&&(q.startsWith(k.slice(0,6))||k.startsWith(q.slice(0,6))))};
@@ -6937,6 +6939,7 @@ const kpiUnit=u=>crFactor(u)!=null?"₹ cr":String(u||"").replace(/^days\s+(?:of
 const KUNIT="k?HL|KL|KLPD|ML|MLD|MTPA|TPA|TPD|MT|kVA|MVA|k?Wh|MWh|GWh|MWp?|GWp?|CKM|kms?|kgs?|tonnes?|tons?|litres?|met(?:er|re)s?|sq\\.?\\s*(?:ft|feet|m|mt|mtr)s?\\.?|nos?\\.?|times|days";
 function kpiShow(r,ys){let n=String(r.name||"").replace(/(?<=[a-z)])\s+%$/,""),u=kpiUnit(r.unit).replace(/^\(\s*(?:in\s+)?([^()]+)\)$/i,"$1").replace(/^(?:no\.?|#)\s+of\s+times$/i,"times").replace(/^(?:numbers?|nos?\.?)\s+of$/i,"number");
   if(!u){const m=n.match(new RegExp("^(.*?[A-Za-z)])\\s+(\\(\\s*(?:in\\s+)?)?("+KUNIT+")(\\s*p\\.?\\s*a\\.?|\\s+per\\s+(?:annum|year|month|day))?\\s*\\)?$","i"));if(m&&(m[2]||!/\b(?:per|of|in|and|or|to|for|a|the|capital|sales|receivables?|payables?|debtors?|creditors?|inventory|outstanding)$/i.test(m[1])&&!/^(?:days|times|nos?\.?)$/i.test(m[3]))){n=m[1];u=m[3]+(m[4]?/^\s*p/i.test(m[4])?" p.a.":m[4]:"")}}
+  if(/^(?:in\s+)?numbers?$/i.test(u))n=n.replace(/\s+in\s+numbers?$/i,"");
   if(/^(?:times|x)$/i.test(u))n=n.replace(/\s*\(\s*(?:in\s+)?times\s*\)$/i,"");
   if(/^ratios?$/i.test(u))u="times";if(u&&!/^days$/i.test(u)&&n.length>u.length+4&&n.toLowerCase().endsWith(" "+u.toLowerCase())&&!/\b(?:per|of|in|and|or|to)$/i.test(n.slice(0,-u.length).trim()))n=n.slice(0,-u.length).trim();
   // one word for each unit: "1.39x" under "Ratio" is 1.39 times
