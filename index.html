@@ -1305,6 +1305,7 @@ function sellerTable(grid,pages,F){const C=F&&F.cover||{},tot=C.ofs&&C.ofs.sh!=n
     L.forEach(l=>{if(l.g)return;const k=B.findIndex((b,i)=>l.y>(i<B.length-1?(b.bot+B[i+1].top)/2:b.bot-20));if(k<0||!k&&l.y>B[0].top+20)return;const b=B[k];l.c.forEach(z=>{if(NO.test(z.s))return;if(z.x0<tyx-4&&!TY.test(z.s)){if(z.x1<=tyx+14)b.nm.push(z.s)}else if(z.x0<nx-6)b.ty.push(z.s);else{const m=z.x0>nx+40&&z.s.match(CO);if(m&&!b.cost)b.cost=/\d/.test(m[1])?{v:num(m[1])}:{v:0,neg:/^neg/i.test(m[1])}}})});
     const U0=B.map(b=>{const t=b.n.join(" ").replace(/\s+/g," "),q=t.match(/(\[\s*[●•]?\s*\]|\d[\d,]*)\s*[*#^]*\s*equity\b/i),a=t.match(/aggregating\s*(?:up\s*to|upto|to)?\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)\s*(millions?|crores?|lakhs?|lacs?)/i),k=(b.ty.join(" ")+" "+b.g).replace(/\s+/g," ");
       return {name:b.nm.join(" ").replace(/[*#^@$†‡]+/g," ").replace(/\(\d{1,2}\)/g," ").replace(/^\s*\d{1,3}[.)]\s+/,"").replace(/\s+/g," ").trim(),sh:q&&!/\[/.test(q[1])?num(q[1]):null,cr:a?toCr(a[1],a[2].toLowerCase()):null,...(b.cost?{cost:b.cost.v,...(b.cost.neg?{neg:1}:{})}:{}),kind:/promoters?\s+group/i.test(k)?"PG":/promoter/i.test(k)&&!/non/i.test(k)?"P":/investor|corporate|individual|other|public|non|existing/i.test(k)?"X":null}});
+    for(let k=0;k<U0.length-1;k++){const m=U0[k+1].name.match(/^((?:Holdings?\s+|Private\s+|Pvt\.?\s+|Pte\.?\s+|Capital\s+)*(?:Limited|Ltd\.?|LLP|LLC|L\.?P\.?|Inc\.?))\s+(?=[A-Z][^]{5})/);if(m&&!NSUF.test(U0[k].name)&&/[A-Za-z]{2}/.test(U0[k].name)){U0[k].name+=" "+m[1];U0[k+1].name=U0[k+1].name.slice(m[0].length)}}
     const U=U0.filter(x=>/[A-Za-z]{2}/.test(x.name)),S=k=>U.reduce((a,x)=>a+(x[k]||0),0);if(!U.length||U.length<U0.length)continue;
     if(tot>0&&U.every(x=>x.sh!=null)&&Math.abs(S("sh")-tot)<=U.length||cr>0&&U.every(x=>x.cr!=null)&&Math.abs(S("cr")-cr)<0.02)return {list:U,page:f.p}}
   return null}
@@ -6047,7 +6048,8 @@ function kpiGrid(grid,a,z){const U=/^(\(?\d[\d,]*(?:\.\d+)?\)?)\s+(MTPA|MMTPA|TP
   // "Events Catering business as % of in %": in a table with a column "Units" the unit at the end of a name is a cell of its own
   const UC=/^(.*?[A-Za-z)%])\s+((?:₹|Rs\.?|INR)\s+in\s+(?:millions?|lakhs?|crores?)|in\s+(?:%|numbers?|times|days))$/i;
   for(let p=a;p<=Math.min(z,grid.length);p++){const R=grid[p-1];if(!R||!R.some(r=>r.cells.some(c=>/^units?$/i.test(c.s.trim())))||R.filter(r=>r.cells[0]&&UC.test(r.cells[0].s.trim())).length<3)continue;if(G===grid)G=grid.slice();
-    G[p-1]=R.map(r=>{const c=r.cells[0],m=c&&c.s.trim().match(UC);if(!m||m[1].length<3)return r;const u=(c.x1-c.x0)/c.s.length,x=c.x1-m[2].length*u;return {...r,cells:[{...c,s:m[1],x1:Math.min(x-12,c.x0+m[1].length*u)},{...c,s:m[2],x0:x},...r.cells.slice(1)]}})}
+    const X=R.flatMap(r=>r.cells.slice(1).filter(c=>/^(?:(?:₹|Rs\.?|INR)\s+in\s+(?:millions?|lakhs?|crores?)|in\s+(?:%|numbers?|times|days))$/i.test(c.s.trim())).map(c=>c.x0)).sort((a,b)=>a-b),ux=X.length?X[X.length>>1]:null;
+    G[p-1]=R.map(r=>{const c=r.cells[0],m=c&&c.s.trim().match(UC);if(!m||m[1].length<3)return r;const u=(c.x1-c.x0)/c.s.length,x=ux&&ux>c.x0+10&&ux<c.x1?ux:c.x1-m[2].length*u;return {...r,cells:[{...c,s:m[1],x1:Math.min(x-12,c.x0+m[1].length*u)},{...c,s:m[2],x0:x,u:1},...r.cells.slice(1)]}})}
   for(let p=a;p<=Math.min(z,grid.length);p++){const R=G[p-1];if(!R||!R.some(r=>r.cells.filter(c=>U.test(c.s.trim())).length>=2))continue;if(G===grid)G=grid.slice();
     G[p-1]=R.map(r=>{const H=r.cells.filter(c=>U.test(c.s.trim()));if(H.length<2)return r;const u=H[0].s.trim().match(U)[2],l=r.cells[0];if(U.test(l.s.trim())||!/[A-Za-z]{3}/.test(l.s)||H.some(c=>c.s.trim().match(U)[2].toLowerCase()!==u.toLowerCase()))return r;
       return {...r,cells:r.cells.map((c,i)=>!i?{...c,s:c.s.trim().replace(/\s*\*+$/,"")+" ("+u+")"}:U.test(c.s.trim())?{...c,s:c.s.trim().match(U)[1]}:c)}})}
@@ -6088,7 +6090,7 @@ function extractKPIs(grid,pages,sec,F,peers){
        const nLab=ni<R.length&&uCols.length?(()=>{const n2=numCells(R[ni]);return !R[ni].cells.some(c=>n2.length&&c.x1<n2[0].x0-4&&!inU(c,ni)&&!/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(c.s.trim()))})():false;
        for(let k=i+1;k<ni&&k-i<=4;k++){if(nLab&&k===ni-1)break;const t=lab(R[k]);if(!t){if(/^[(\[]?[\d*#]{1,3}[)\]]?$/.test(R[k].cells.map(c=>c.s).join("").trim()))continue;break}if(ni<R.length&&Math.abs(R[k].y-row.y)>Math.abs(R[k].y-R[ni].y))break;below.push(t)}
        belowN=below.length;
-       if(above.length||below.length)name=cleanKpiName([...above,lc.filter(c=>c.x1<nc[0].x0-4&&!(uCols.length&&inU(c,i))&&!dsn(c)).map(c=>c.s).join(" "),...below].join(" "))
+       if(above.length||below.length)name=cleanKpiName([...above,lc.filter(c=>!c.u&&c.x1<nc[0].x0-4&&!(uCols.length&&inU(c,i))&&!dsn(c)).map(c=>c.s).join(" "),...below].join(" "))
        else if(lc.some(dsn))name=cleanKpiName(lc.filter(c=>!dsn(c)).map(c=>c.s).join(" "))
        else if(uCols.length&&lc.some(c=>inU(c,i)))name=cleanKpiName(lc.filter(c=>!inU(c,i)).map(c=>c.s).join(" "))}
       let unitHint="";
@@ -6117,14 +6119,15 @@ function extractKPIs(grid,pages,sec,F,peers){
       // b) year-wise table for the company (not rows of the company-by-company comparison with peers, nor columns headed by a peer)
       if(fyIdx.length>=2){
         {const nk=/\(\s*(?:from|within|outside|domestic|exports?|(?:in|excl\w*|incl\w*)\b(?!\s*(?:₹|Rs|INR|%)))/i.test(name)?"":name.replace(/\((?:[a-z]|\d{1,2})\)/gi," ").replace(/\s+(?:₹|Rs\.?|INR)\s*(?:in\s+)?(?:millions?|lakhs?|crores?)?\s*$/i,"").replace(/\s*[(*].*$/,"").replace(/\s+/g," ").trim();const a=/^(?:total\s+|net\s+)?revenue(?:\s+from\s+operations?)?$/i.test(nk)?"rev":/^(?:(?:restated\s+)?profit\s+after\s+tax|PAT)$/i.test(nk)?"pat":/^net\s*worth$/i.test(nk)?"nw":null;if(a)anchors.push({k:a,b:blk,v:Object.fromEntries(fyIdx.map(j=>["FY"+String(kinds[j].y).slice(2),nc[j]?cval(nc[j].s):null]))})}
-        let prod=null;if(KPRODN.test(name.trim())){prod=kpiProduct(R,i);if(prod){if(/\b(?:limited|ltd)\b/i.test(prod.n))return;name=prod.n+": "+name.trim()}}
+        let prod=null;if(KPRODN.test(name.replace(/^(?:20\d\d|ended)\s+/i,"").trim())){name=name.replace(/^(?:20\d\d|ended)\s+/i,"");prod=kpiProduct(R,i);if(prod){if(/\b(?:limited|ltd)\b/i.test(prod.n))return;name=prod.n+": "+name.trim()}}
         if(seen.has(name.toLowerCase()))return;
         // columns grouped by company (ours, then each peer): only our own block counts; a row whose first block is a peer's is skipped
         {const isPeer=l=>{const k=pkey(String(l).replace(/\b(?:Consolidated|Standalone)\b|(?:As at and for|Three|Six|Nine)\b[^]*$|Fiscal[^]*$/gi,""));return !!k&&k.length>=5&&pk.some(q=>q&&(q.startsWith(k.slice(0,6))||k.startsWith(q.slice(0,6))))};
          const pj=labs.findIndex(isPeer);if(pj>=0){const mine=fyIdx.filter(j=>j<pj);if(mine.length<2)return;fyIdx.length=0;fyIdx.push(...mine)}}
         if(pk.some(k=>k&&pkey(name).startsWith(k.slice(0,6))))return;
         let unit="";
-        let uc=lc.length>1?lc.slice(1).filter(c=>c.x0>lc[0].x1+8):[];
+        const uu=lc.find(c=>c.u);if(uu)unit=uu.s.trim().replace(/^(₹|Rs\.?|INR)\s+in\s+/i,"₹ ").replace(/^in\s+/i,"");
+        let uc=uu?[]:lc.length>1?lc.slice(1).filter(c=>c.x0>lc[0].x1+8):[];
         if(uCols.length){const u1=lc.filter(c=>inU(c,i));const all=[...u1.map(c=>({s:c.s,y:i})),...uExtra].sort((a,b)=>a.y-b.y);uc=[];if(all.length){unit=all.map(c=>c.s).join(" ").trim();
           // the row's own unit cell decides; words from a neighbouring row's wrapped unit ("million") are dropped
           const own=u1.map(c=>c.s).join(" ").trim();const sc=/(?:millions?|lakhs?|lacs?|crores?|billions?|trillions?)/i;
@@ -6327,7 +6330,7 @@ function kpiGeo(grid,pages,sec,F,peers,mine){peers=peers||[];
     // the columns: the row with the most values shows them all
     let best=null;D.forEach(k=>{const v=vals(V[k]).slice().sort((x,y)=>x.x0-y.x0),u=[];v.forEach(c=>{const q=u.find(o=>Math.abs(mid(o)-mid(c))<9||Math.abs(o.x1-c.x1)<5||c.x0>=o.x0-3&&c.x1<=o.x1+3||o.x0>=c.x0-3&&o.x1<=c.x1+3);if(!q)u.push({x0:c.x0,x1:c.x1});else{q.x0=Math.min(q.x0,c.x0);q.x1=Math.max(q.x1,c.x1)}});if(!best||u.length>best.length)best=u});if(!best)return null;
     // footnote marks on the line of the figures ("Volume (16)  24.46  NA") look like a column of their own
-    {const V2=D.flatMap(k=>vals(V[k])),at=o=>V2.filter(c=>Math.abs(mid(o)-mid(c))<9||Math.abs(o.x1-c.x1)<5),FN=/^[(\[]\s*\d{1,2}\s*[)\]]?$/;const bad=best.filter(o=>{const L=at(o);return L.length&&L.every(c=>FN.test(c.s.trim()))});
+    {const V2=D.flatMap(k=>vals(V[k])),at=o=>V2.filter(c=>Math.abs(mid(o)-mid(c))<9||Math.abs(o.x1-c.x1)<5),FN=/^[(\[]\s*\d{1,2}\s*[)\]]?\s*[*#^]*$/;const bad=best.filter(o=>{const L=at(o);return L.length&&L.every(c=>FN.test(c.s.trim()))});
       if(bad.length){best=best.filter(o=>!bad.includes(o));D.forEach(k=>{V[k].cells=V[k].cells.filter(c=>!(FN.test(c.s.trim())&&bad.some(o=>Math.abs(mid(o)-mid(c))<9||Math.abs(o.x1-c.x1)<5)))})}
       // and one that stands left of all the columns
       const l=Math.min(...best.map(o=>o.x0));D.forEach(k=>{V[k].cells=V[k].cells.filter(c=>!(FN.test(c.s.trim())&&c.x1<l-12))})}
